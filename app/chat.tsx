@@ -24,7 +24,7 @@ export default function Chat() {
   return (
     <main style={{ maxWidth: 600, margin: "40px auto", padding: "0 16px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>Mój chatbot</h1>
+        <h1>Agencyja</h1>
         <button type="button" onClick={handleLogout} style={{ padding: "6px 12px" }}>
           Wyjdź
         </button>
@@ -60,8 +60,7 @@ export default function Chat() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Napisz wiadomość..."
-          disabled={isBusy}
+          placeholder="Prosze nic nie pisz, bo mi sie nie chce odpowiadac..."
           style={{ flex: 1, padding: 8 }}
         />
         <button
