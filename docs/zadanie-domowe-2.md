@@ -2,8 +2,8 @@
 
 ## Linki
 
-- **Kod (GitHub):** https://github.com/KubAI8/Laba
-- **Ten dokument w repozytorium:** https://github.com/KubAI8/Laba/blob/main/docs/zadanie-domowe-2.md
+- **Kod (GitHub):** https://github.com/KubAI8/laba_project
+- **Ten dokument w repozytorium:** https://github.com/KubAI8/laba_project/blob/main/docs/zadanie-domowe-2.md
 - **Aplikacja (Vercel):** https://laba-project-gamma.vercel.app/
 
 ## 1. Instrukcja systemowa: persona, zasady, przykłady
