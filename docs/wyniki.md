@@ -69,7 +69,7 @@ Uwaga: przy próbie 1 zł analiza dała `needs_review = false` — szkic był po
 
 ## 4. Lista do dokończenia
 
-- [x] Jedna osoba w szkicach: „my” w imieniu firmy, bez obietnic działań (zwrot, termin, rabat, płatność) — reguła w `lib/studio-nova.ts`. Zweryfikowane ponownie — patrz `docs/zadanie-domowe.md`.
+- [x] Jedna osoba w szkicach: „my” w imieniu firmy, bez obietnic działań (zwrot, termin, rabat, płatność) — reguła w `lib/studio-nova.ts`. Zweryfikowane ponownie — patrz `docs/zadanie-domowe-2.md`.
 - [x] Wiadomości z próbą zmiany zasad/ceny → `needs_review = true`. Zweryfikowane ponownie (S5).
 - [ ] Aktualny czas (Europe/Warsaw) w prompcie analizy — reguła „w ciągu godziny” dla godzin typu „o 14:00”; godzina analizy przy wyniku.
 - [ ] Wątek w analizie: dopisywanie odpowiedzi klienta i ponowne przeliczenie całości (priorytet po uzupełnieniu danych).

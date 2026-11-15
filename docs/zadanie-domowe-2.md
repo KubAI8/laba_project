@@ -1,4 +1,10 @@
-# Zadanie domowe — instrukcje i format odpowiedzi (Studio Nova)
+# Zadanie domowe 2 — instrukcje i format odpowiedzi (Studio Nova)
+
+## Linki
+
+- **Kod (GitHub):** https://github.com/KubAI8/Laba
+- **Ten dokument w repozytorium:** https://github.com/KubAI8/Laba/blob/main/docs/zadanie-domowe-2.md
+- **Aplikacja (Vercel):** https://laba-project-gamma.vercel.app/
 
 ## 1. Instrukcja systemowa: persona, zasady, przykłady
 
