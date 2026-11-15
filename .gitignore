@@ -1,0 +1,14 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+
+# sekrety — nigdy do Gita
+.env
+.env.local
+.env*.local
+
+# pliki lokalne
+.DS_Store
+.claude/settings.local.json
+.vercel
