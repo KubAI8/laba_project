@@ -25,7 +25,6 @@ export default function Login() {
       return;
     }
 
-    // TODO(human): ustaw komunikat błędu (setError) zależnie od res.status: 401, 429, 503
     switch(res.status) {
 	case 401:
 		setError("Nieprawidlowe rzes zrobil!");
