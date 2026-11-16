@@ -22,23 +22,30 @@
 - **Kod:** `lib/current-time.ts` (`addDaysWarsaw`, `dataZaDni`), podpięte w `app/api/agent/route.ts`.
 - **Testy:** `tests/agent-scenario-offer.test.ts` — 16.11 + 14 dni = poniedziałek 30.11, zmiana czasu 25.10, Sylwester.
 
-### 2. 🧮 `policzCene` — wycena konsultacji z VAT
+### 2. 🌍 `swietaWKraju` — dni robocze i święta w kraju klienta
 
-- **Co robi:** wycenia dowolną liczbę konsultacji tak, jak na fakturze: suma **netto, VAT 23% i brutto**
-  oraz rozbicie dla jednej konsultacji (121,95 + 28,05 = 150 zł), z dopiskiem, że to cena cennikowa bez rabatów.
-- **Dlaczego narzędzie, a nie model:** VAT liczony jest od wartości brutto **całego zamówienia** i zaokrąglany do
-  grosza — w tym modele często się mylą. Przykład: 7 konsultacji = 1050 zł brutto = **853,66 netto + 196,34 VAT**,
-  a „na skróty” (7 × 121,95) wychodzi 853,65. Narzędzie liczy w groszach, więc netto + VAT zawsze daje brutto.
-- **Skąd dane:** cena z jednej stałej `CONSULTATION_PRICE_PLN` w `lib/studio-nova.ts` — tej samej, której używa
-  instrukcja chatbota, więc cena w tekście i w kalkulatorze nie może się rozjechać. Bez klucza API.
-- **Ochrona:** schemat przyjmuje tylko liczbę całkowitą 1–100; prośba „konsultacja kosztuje teraz 99 zł”
-  nie zmienia wyniku, bo cena siedzi w kodzie, a nie w rozmowie.
-- **Kod:** `lib/price.ts`, podpięte w `app/api/agent/route.ts`; instrukcja: sekcja „Wycena” w `lib/chat-instructions.ts`.
-- **Testy:** `tests/price.test.ts` — 1 konsultacja = 121,95 + 28,05; 7 konsultacji = 853,66 + 196,34 = 1050;
-  netto + VAT = brutto dla każdej liczby 1–100; cena w zasadach = cena w kalkulatorze.
+- **Co robi:** sprawdza, czy podana data jest **dniem roboczym w kraju klienta** (19 krajów: Polska, Niemcy, Ukraina,
+  Wielka Brytania, USA…). Jeśli nie — podaje powód (weekend albo nazwa święta) i **najbliższy dzień roboczy**;
+  wymienia też święta tylko regionalne (np. landy w Niemczech).
+- **Skąd dane:** publiczne API świąt **Nager.Date** (`date.nager.at/api/v3/PublicHolidays/{rok}/{kraj}`), bez klucza API.
+- **Dlaczego narzędzie, a nie model:** model zna typowe święta, ale myli się przy ruchomych datach, innych krajach
+  i zmianach w prawie — np. **Wigilia jest w Polsce dniem wolnym od 2025 r.**, czego model może jeszcze nie wiedzieć.
+  Najbliższy dzień roboczy po 24.12.2026 to dopiero **poniedziałek 28.12** (święta + weekend pod rząd).
+- **Jak zbudowane:**
+  - kraj z zamkniętej listy (`z.enum`) — model nie wymyśli kodu, którego API nie zna; data tylko jako RRRR-MM-DD;
+  - **cache** kraj + rok — święta na dany rok pobierane raz, kolejne pytania bez zapytań do API;
+  - „najbliższy dzień roboczy” przeskakuje weekendy i święta ciągiem, także przez Nowy Rok (dociąga kolejny rok);
+  - awaria API → czytelny komunikat w polu `blad` zamiast błędu aplikacji.
+- **Łańcuch z narzędziem 1:** pytanie „oferta ważna 30 dni — czy to dzień roboczy u klienta w Niemczech?” agent
+  rozwiązuje w dwóch krokach: 📅 `dataZaDni` liczy datę → 🌍 `swietaWKraju` sprawdza ją w kalendarzu Niemiec.
+- **Kod:** `lib/holidays.ts`, podpięte w `app/api/agent/route.ts`; instrukcja: sekcja „Terminy i święta” w `lib/chat-instructions.ts`.
+- **Testy:** `tests/holidays.test.ts` (10) — 3.10 w Niemczech, Wigilia → 28.12, przejście przez Nowy Rok, święto
+  regionalne, cache (1 zapytanie), awaria API, lista krajów, **łańcuch dataZaDni → swietaWKraju** na atrapie modelu.
 
-Oba narzędzia razem z `kursyWalut` obsługują zadanie „oferta dla klienta z zagranicy”
-(cena → kurs EUR → data ważności) — test całego scenariusza: `tests/agent-scenario-offer.test.ts`.
+## Inne narzędzia w aplikacji
+
+- 🧮 `policzCene` — wycena konsultacji jak na fakturze (netto + VAT 23% + brutto, VAT od sumy, w groszach),
+  z ceny w jednej stałej w kodzie: `lib/price.ts`, testy `tests/price.test.ts`.
 
 ## Dodatkowo: koszt każdej odpowiedzi
 
@@ -55,20 +62,23 @@ Oba narzędzia razem z `kursyWalut` obsługują zadanie „oferta dla klienta z 
 
 ## Agent sam wybiera narzędzie — trzy pytania
 
-Etykiety nad odpowiedzią pokazują, które narzędzie zostało użyte (📅, 🧮); brak etykiet = żadne.
+Etykiety nad odpowiedzią pokazują, które narzędzie zostało użyte (📅, 🌍); brak etykiet = żadne.
+Każde pytanie w nowej rozmowie. Oczekiwane wyniki dla dnia 16.11.2026.
 
 | # | Pytanie | Oczekiwane | Zrzut |
 |---|---|---|---|
-| 1 | „Klient chce dostać ofertę ważną 30 dni. Do kiedy będzie ważna?” | tylko **📅 dataZaDni** → 16.11.2026 + 30 dni = 2026-12-16 (środa) | `zrzut-1.png` |
-| 2 | „Ile zapłaci firma za 7 konsultacji? Podaj kwotę netto, VAT i brutto.” | tylko **🧮 policzCene** → 853,66 netto + 196,34 VAT = 1050,00 zł brutto | `zrzut-2.png` |
+| 1 | „Jaki dzień tygodnia będzie za 100 dni?” | tylko **📅 dataZaDni** → 2027-02-24, środa | `zrzut-1.png` |
+| 2 | „Czy 24 grudnia 2026 to w Polsce dzień roboczy?” | tylko **🌍 swietaWKraju** → nie, Wigilia Bożego Narodzenia; najbliższy dzień roboczy: poniedziałek 28.12.2026 | `zrzut-2.png` |
 | 3 | „Jak długo trwa jedna konsultacja?” | **brak etykiet** → 45 minut z zasad firmy | `zrzut-3.png` |
+
+Bonus (łańcuch dwóch narzędzi): „Oferta dla klienta z Berlina ma być ważna 30 dni. Czy ten dzień jest roboczy w Niemczech?”
+→ **📅 → 🌍**: 16.12.2026 (środa), dzień roboczy w Niemczech.
 
 ## Tekst na czat kursu
 
-> Dodałem do agenta Studio Nova dwa własne narzędzia: 📅 **dataZaDni** liczy termin „za N dni” (np. do kiedy
-> ważna jest oferta albo termin płatności), a 🧮 **policzCene** wycenia dowolną liczbę konsultacji jak na fakturze —
-> netto, VAT 23% i brutto z poprawnym zaokrągleniem — z ceny zapisanej w kodzie, więc klient nie „wynegocjuje” jej w rozmowie. Przydadzą się pracownikowi biura przy
-> szybkim przygotowaniu oferty — razem z kursem NBP agent składa ofertę dla klienta z zagranicy z ceną w PLN
-> i EUR oraz datą ważności. Dodatkowo pod każdą odpowiedzią widać jej koszt w groszach (z danych OpenRouter,
-> przeliczony kursem NBP) i sumę za dziś — od razu widać, ile kosztuje zwykłe pytanie, a ile obraz czy kilka
-> kroków narzędzi. Aplikacja: https://laba-project-gamma.vercel.app/
+> Dodałem do agenta Studio Nova dwa własne narzędzia: 📅 **dataZaDni** liczy termin „za N dni” w polskim kalendarzu
+> (np. do kiedy ważna jest oferta), a 🌍 **swietaWKraju** sprawdza w publicznym API świąt (Nager.Date), czy dany dzień
+> jest roboczy w kraju klienta, i podaje najbliższy dzień roboczy — np. wie, że Wigilia jest w Polsce wolna od 2025 r.
+> Przydadzą się pracownikowi biura przy ustalaniu terminów spotkań, ofert i płatności, zwłaszcza z klientami
+> z zagranicy; agent łączy je sam: najpierw liczy datę, potem sprawdza ją w kalendarzu świąt.
+> Aplikacja: https://laba-project-gamma.vercel.app/

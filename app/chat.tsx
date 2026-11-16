@@ -124,6 +124,7 @@ const TOOL_LABELS: Record<string, string> = {
   web_search: "🔎",
   aktualnyCzas: "🕒",
   dataZaDni: "📅",
+  swietaWKraju: "🌍",
   kursyWalut: "💱",
   policzCene: "🧮",
   generujObraz: "🎨",

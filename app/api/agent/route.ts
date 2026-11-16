@@ -15,6 +15,7 @@ import { LAST_STEP_INSTRUCTIONS, MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../
 import { aktualnyCzas, dataZaDni } from "../../../lib/current-time";
 import { kursyWalut } from "../../../lib/nbp-rates";
 import { policzCene } from "../../../lib/price";
+import { swietaWKraju } from "../../../lib/holidays";
 import { createImageTool } from "../../../lib/image-tool";
 import { analysisResponse, analyzeMessage } from "../../../lib/analyze";
 import { createChatMetadata } from "../../../lib/step-limit";
@@ -96,6 +97,7 @@ async function chat(body: { messages?: unknown }, apiKey: string, model: string)
     dataZaDni,
     kursyWalut,
     policzCene,
+    swietaWKraju,
     generujObraz: createImageTool(
       imageProvider.imageModel(IMAGE_MODEL_ID),
       () => reportedImageModel,
