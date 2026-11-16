@@ -36,6 +36,19 @@
 Oba narzędzia razem z `kursyWalut` obsługują zadanie „oferta dla klienta z zagranicy”
 (cena → kurs EUR → data ważności) — test całego scenariusza: `tests/agent-scenario-offer.test.ts`.
 
+## Dodatkowo: koszt każdej odpowiedzi
+
+- **Co robi:** pod każdą odpowiedzią agenta widać koszt i liczbę tokenów, np. „≈ 0,42 gr · 1 830 tokenów”,
+  a w nagłówku sumę za dziś („Dziś: ≈ 1,56 gr”). Po najechaniu myszką — dokładny koszt w USD i kurs NBP.
+- **Skąd dane:** koszt podaje OpenRouter w odpowiedzi API (`usage.cost`, w USD) — dla modelu, który faktycznie
+  odpowiedział, więc po zmianie modelu kwoty zmieniają się same, bez cennika w kodzie. Przeliczenie na złotówki:
+  kurs USD z NBP (nasze narzędzie `kursyWalut`), pobierany raz dziennie. Bez dodatkowego klucza API.
+- **Co liczy:** wszystkie kroki odpowiedzi czatu, obraz z narzędzia 🎨 (osobne zapytanie), przycisk
+  „Wygeneruj obraz” i odczyt dokumentu do JSON. Suma za dziś zapisuje się w przeglądarce i zeruje następnego dnia.
+- **Po co:** od razu widać, że pytanie z pięcioma krokami narzędzi albo obraz kosztuje wielokrotnie więcej
+  niż zwykła odpowiedź — przydatne przy wyborze modelu i pilnowaniu budżetu.
+- **Kod:** `lib/cost.ts`, `lib/cost-format.ts`, `lib/step-limit.ts` (sumowanie kroków). **Testy:** `tests/cost.test.ts`.
+
 ## Agent sam wybiera narzędzie — trzy pytania
 
 Etykiety nad odpowiedzią pokazują, które narzędzie zostało użyte (📅, 🧮); brak etykiet = żadne.
@@ -52,4 +65,6 @@ Etykiety nad odpowiedzią pokazują, które narzędzie zostało użyte (📅, �
 > ważna jest oferta albo termin płatności), a 🧮 **policzCene** wycenia dowolną liczbę konsultacji z ceny
 > zapisanej w kodzie, więc klient nie „wynegocjuje” jej w rozmowie. Przydadzą się pracownikowi biura przy
 > szybkim przygotowaniu oferty — razem z kursem NBP agent składa ofertę dla klienta z zagranicy z ceną w PLN
-> i EUR oraz datą ważności. Aplikacja: https://laba-project-gamma.vercel.app/
+> i EUR oraz datą ważności. Dodatkowo pod każdą odpowiedzią widać jej koszt w groszach (z danych OpenRouter,
+> przeliczony kursem NBP) i sumę za dziś — od razu widać, ile kosztuje zwykłe pytanie, a ile obraz czy kilka
+> kroków narzędzi. Aplikacja: https://laba-project-gamma.vercel.app/
