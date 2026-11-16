@@ -1,0 +1,332 @@
+/* Profesjonalnie z nutą acid: spokojna, ciemna baza, a psychodelia tylko w akcentach
+   (rozmyte plamy w tle, gradient w tytule, połysk przycisków po najechaniu). Jedna paleta w zmiennych. */
+:root {
+  --bg: #0f0d1a;
+  --surface: rgba(24, 20, 40, 0.78);
+  --surface-strong: rgba(30, 25, 50, 0.95);
+  --text: #f1eef8;
+  --muted: #a49bbd;
+  --lime: #c6ff00;
+  --magenta: #ff3fd8;
+  --cyan: #2ee6ff;
+  --violet: #7c4dff;
+  --border: rgba(164, 155, 189, 0.22);
+  --danger: #ff5c7a;
+  --warn: #ffd23f;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background: var(--bg);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+}
+
+/* Acid w tle: dwie rozmyte plamy koloru, które bardzo powoli dryfują. Ledwo widoczne — klimat, nie atrakcja. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(90px);
+}
+body::before {
+  background:
+    radial-gradient(circle at 15% 20%, var(--magenta), transparent 38%),
+    radial-gradient(circle at 85% 75%, var(--cyan), transparent 40%);
+  opacity: 0.18;
+  animation: drift 60s ease-in-out infinite alternate;
+}
+body::after {
+  background:
+    radial-gradient(circle at 75% 15%, var(--lime), transparent 30%),
+    radial-gradient(circle at 20% 85%, var(--violet), transparent 42%);
+  opacity: 0.12;
+  animation: drift 75s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes drift {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(4vmax, -3vmax) rotate(12deg); }
+}
+@keyframes shimmer {
+  to { background-position: 200% 50%; }
+}
+
+/* ---------- układ ---------- */
+
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, var(--lime), var(--cyan), var(--magenta), var(--lime));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 14s linear infinite;
+}
+
+.subtle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px);
+  padding: 14px;
+}
+
+/* ---------- przyciski: spokojne, a po najechaniu gradient lekko „płynie” — jedyna nuta acid ---------- */
+
+.btn {
+  display: inline-block; /* także dla <a class="btn"> */
+  padding: 9px 16px;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  color: #fff;
+  background: linear-gradient(110deg, var(--violet), var(--magenta), var(--cyan), var(--violet));
+  background-size: 300% 100%;
+  background-position: 0% 50%;
+  cursor: pointer;
+  transition: background-position 1.2s ease, box-shadow 0.25s, transform 0.15s;
+}
+.btn:hover:not(:disabled) {
+  background-position: 100% 50%;
+  box-shadow: 0 0 18px rgba(255, 63, 216, 0.35);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.btn-ghost {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(124, 77, 255, 0.15);
+  border-color: var(--violet);
+  box-shadow: none;
+}
+
+/* Aktywna zakładka = przycisk wyłączony; ma wyglądać na „wybraną”, nie na nieaktywną. */
+.tabs .btn:disabled {
+  opacity: 1;
+  cursor: default;
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.tabs .btn:not(:disabled) {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.btn-small {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.chip {
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: rgba(124, 77, 255, 0.14);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.25s, background 0.25s;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--cyan);
+  background: rgba(46, 230, 255, 0.12);
+}
+
+/* ---------- pola tekstowe ---------- */
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(46, 230, 255, 0.18);
+}
+
+/* ---------- czat ---------- */
+
+.chat-box {
+  height: min(55vh, 520px);
+  min-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.empty {
+  margin: auto;
+  color: var(--muted);
+  text-align: center;
+  font-style: italic;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  line-height: 1.45;
+  border-radius: 20px;
+}
+.msg-user {
+  align-self: flex-end;
+  color: #fff;
+  background: linear-gradient(135deg, var(--violet), #a24dff);
+  border-bottom-right-radius: 4px;
+}
+.msg-ai {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+.msg-user a {
+  color: #e6dcff;
+}
+.msg-ai a {
+  color: var(--cyan);
+}
+
+.msg-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.msg-user .msg-meta {
+  color: #d9ccff;
+}
+
+.tool-chip {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: rgba(46, 230, 255, 0.1);
+  border: 1px solid rgba(46, 230, 255, 0.35);
+}
+
+.json {
+  font-size: 11px;
+  color: var(--lime);
+  background: rgba(0, 0, 0, 0.45);
+  padding: 8px;
+  border-radius: 10px;
+  max-height: 180px;
+  overflow: auto;
+  margin: 4px 0;
+}
+
+.status {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.error {
+  color: var(--danger);
+  font-weight: 600;
+}
+.warn {
+  color: var(--warn);
+}
+
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.composer .input {
+  flex-basis: 100%;
+}
+
+/* ---------- logowanie ---------- */
+
+.login {
+  max-width: 420px;
+  margin: 12vh auto 0;
+  padding: 0 16px;
+  text-align: center;
+}
+.login form {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Dostępność: kto wyłączył animacje w systemie, dostaje wersję bez ruchu. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

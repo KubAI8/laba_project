@@ -25,35 +25,37 @@ export default function Login() {
       return;
     }
 
-    switch(res.status) {
-	case 401:
-		setError("Nieprawidlowe rzes zrobil!");
-		break;
-	case 429:
-		setError("wrzuc na luss!");
-		break;
-	case 503:
-		setError("ech o czyms zapomniales");
-		break;
-	default:
-		setError("ic sobie!")
+    switch (res.status) {
+      case 401:
+        setError("Nieprawidłowe hasło.");
+        break;
+      case 429:
+        setError("Za dużo prób. Odczekaj chwilę i spróbuj ponownie.");
+        break;
+      case 503:
+        setError("Logowanie jest chwilowo niedostępne — brak konfiguracji serwera.");
+        break;
+      default:
+        setError("Nie udało się zalogować. Spróbuj ponownie.");
     }
     setIsBusy(false);
   }
 
   return (
-    <main style={{ maxWidth: 400, margin: "80px auto", padding: "0 16px" }}>
-      <h1>Znowu Ty? A ic pan!</h1>
-      <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8 }}>
+    <main className="login">
+      <h1 className="title">Studio Nova · Agent</h1>
+      <p className="subtle">Panel dla zespołu. Hasło, proszę — kawa czeka po drugiej stronie.</p>
+      <form onSubmit={handleSubmit}>
         {/* Kontener "relative" — oczko jest pozycjonowane względem niego, wewnątrz pola */}
         <div style={{ position: "relative", flex: 1 }}>
           <input
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Try me"
+            placeholder="Hasło zespołu"
             autoFocus
-            style={{ width: "100%", padding: 8, paddingRight: 36, boxSizing: "border-box" }}
+            className="input"
+            style={{ width: "100%", paddingRight: 40 }}
           />
           {/* type="button" — kliknięcie oczka nie wysyła formularza */}
           <button
@@ -78,12 +80,12 @@ export default function Login() {
         <button
           type="submit"
           disabled={isBusy || password === ""}
-          style={{ padding: "8px 16px" }}
+          className="btn"
         >
-          Wyjdz!
+          {isBusy ? "Sprawdzam…" : "Zaloguj"}
         </button>
       </form>
-      {error && <p style={{ color: "#b00020" }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
     </main>
   );
 }

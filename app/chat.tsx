@@ -106,7 +106,7 @@ function readDailyCost(): DailyCost {
 function CostLine({ cost }: { cost: Cost }) {
   return (
     <div
-      style={{ fontSize: 11, color: "#888", marginTop: 2 }}
+      className="msg-meta"
       title={`Koszt OpenRouter: $${cost.costUsd.toFixed(6)}${cost.usdPln ? ` · kurs NBP USD ${cost.usdPln}` : ""}`}
     >
       ≈ {formatCost(cost.costUsd, cost.usdPln)} · {formatTokens(cost.tokens)}
@@ -287,28 +287,34 @@ export default function Chat() {
   }
 
   return (
-    <main style={{ maxWidth: 600, margin: "40px auto", padding: "0 16px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <main className="app">
+      <div className="header">
         <div>
-          <h1 style={{ marginBottom: 0 }}>Agencyja</h1>
+          <h1 className="title">Studio Nova · Agent</h1>
           <div
-            style={{ fontSize: 12, color: "#888" }}
+            className="subtle"
             title={`Suma kosztów OpenRouter z tej przeglądarki za ${dailyCost.date}: $${dailyCost.costUsd.toFixed(6)}`}
           >
-            Dziś: ≈ {formatCost(dailyCost.costUsd, dailyCost.usdPln)}
+            Koszt dziś: ≈ {formatCost(dailyCost.costUsd, dailyCost.usdPln)}
           </div>
         </div>
-        <button type="button" onClick={handleLogout} style={{ padding: "6px 12px" }}>
-          Mam dosc...
+        <button type="button" onClick={handleLogout} className="btn btn-ghost btn-small" title="Wyloguj">
+          Wyloguj
         </button>
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <button type="button" onClick={() => setMode("chat")} disabled={mode === "chat"}>
-          Czat
+      <div className="tabs">
+        <button type="button" onClick={() => setMode("chat")} disabled={mode === "chat"} className="btn" title="Czat">
+          Czat 💬
         </button>
-        <button type="button" onClick={() => setMode("analysis")} disabled={mode === "analysis"}>
-          Analiza wiadomości
+        <button
+          type="button"
+          onClick={() => setMode("analysis")}
+          disabled={mode === "analysis"}
+          className="btn"
+          title="Analiza wiadomości"
+        >
+          Analiza wiadomości 🔍
         </button>
       </div>
 
@@ -318,16 +324,10 @@ export default function Chat() {
       </div>
 
       <div style={{ display: mode === "chat" ? "block" : "none" }}>
-        <div
-          style={{
-            border: "1px solid #ccc",
-            borderRadius: 8,
-            height: 300,
-            padding: 12,
-            marginBottom: 12,
-            overflowY: "auto",
-          }}
-        >
+        <div className="panel chat-box">
+          {messages.length === 0 && (
+            <p className="empty">Agent gotowy, kawa też. Napisz pytanie, dodaj zdjęcie dokumentu albo opisz obraz do wygenerowania.</p>
+          )}
           {messages.map((message, index) => {
             const hasText = message.parts.some((part) => part.type === "text" && part.text.trim() !== "");
             const isLast = index === messages.length - 1;
@@ -345,22 +345,16 @@ export default function Chat() {
               message.metadata?.modelId &&
               (message.metadata.kind === "generated-image" || message.metadata.kind === "extracted-json" || answersPhoto);
             return (
-              <div key={message.id} style={{ marginBottom: 8, whiteSpace: "pre-wrap" }}>
+              <div key={message.id} className={`msg ${message.role === "user" ? "msg-user" : "msg-ai"}`}>
                 {toolSequence.length > 0 && (
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginBottom: 4 }}>
                     {toolSequence.map((name, step) => (
                       <span key={`${name}-${step}`} style={{ display: "contents" }}>
-                        {step > 0 && <span style={{ color: "#aab", fontSize: 11 }}>→</span>}
+                        {step > 0 && <span className="msg-meta">→</span>}
                         <span
                           title={`${step + 1}. ${name}`}
                           aria-label={`${step + 1}. ${name}`}
-                          style={{
-                            fontSize: 12,
-                            padding: "2px 8px",
-                            borderRadius: 12,
-                            background: "#eef2f7",
-                            color: "#334",
-                          }}
+                          className="tool-chip"
                         >
                           {TOOL_LABELS[name] ?? name}
                         </span>
@@ -368,12 +362,12 @@ export default function Chat() {
                     ))}
                   </div>
                 )}
-                <strong>{message.role === "user" ? "Ty: " : "AI: "}</strong>
+                <strong>{message.role === "user" ? "Ty: " : "Agent: "}</strong>
                 {message.parts.map((part, i) =>
                   part.type === "text" ? <span key={i}>{part.text}</span> : null,
                 )}
                 {stepLimitReached && hasText && (
-                  <div style={{ fontSize: 12, color: "#9a6700", marginTop: 4 }}>
+                  <div className="warn" style={{ fontSize: 12, marginTop: 4 }}>
                     ⚠ Przerwałem po {message.metadata?.steps} krokach — odpowiedź może być niepełna.
                   </div>
                 )}
@@ -422,10 +416,10 @@ export default function Chat() {
                 {message.parts.map((part, i) => {
                   if (part.type !== "tool-generujObraz") return null;
                   if (part.state === "input-streaming" || part.state === "input-available") {
-                    return <div key={`gen-${i}`} style={{ color: "#888" }}>Generuję obraz…</div>;
+                    return <div key={`gen-${i}`} className="status">Generuję obraz… (chwilę to trwa, ale warto)</div>;
                   }
                   if (part.state === "output-error") {
-                    return <div key={`gen-${i}`} style={{ color: "#b00020" }}>Nie udało się wygenerować obrazu.</div>;
+                    return <div key={`gen-${i}`} className="error">Pędzel się złamał. Obrazu nie będzie.</div>;
                   }
                   const output = part.output as GeneratedImageOutput | undefined;
                   if (part.state !== "output-available" || !output?.url) return null;
@@ -457,7 +451,7 @@ export default function Chat() {
                       >
                         ⬇ Pobierz
                       </a>
-                      <div style={{ fontSize: 11, color: "#888" }}>
+                      <div className="msg-meta">
                         styl: {output.style} · model: {output.modelId}
                       </div>
                     </div>
@@ -468,27 +462,22 @@ export default function Chat() {
                     <div style={{ fontSize: 13 }}>
                       📄 <strong>{extracted.typ}</strong> · pewność: {extracted.pewnosc}
                     </div>
-                    <pre
-                      style={{
-                        fontSize: 11,
-                        background: "#f6f7fb",
-                        padding: 8,
-                        borderRadius: 6,
-                        maxHeight: 180,
-                        overflow: "auto",
-                        margin: "4px 0",
-                      }}
-                    >
+                    <pre className="json">
                       {JSON.stringify(extracted, null, 2)}
                     </pre>
-                    <button type="button" onClick={() => downloadJson(extracted, extracted.typ)} style={{ fontSize: 13 }}>
-                      ⬇ Pobierz JSON
+                    <button
+                      type="button"
+                      onClick={() => downloadJson(extracted, extracted.typ)}
+                      className="btn btn-small"
+                      title="Pobierz JSON"
+                    >
+                      ⬇ Zabierz JSON do domu
                     </button>
                   </div>
                 )}
                 {message.role === "assistant" && !hasText && files.length === 0 && !extracted &&
                   !message.parts.some((part) => part.type === "tool-generujObraz") && (
-                  <span style={{ color: "#888" }}>
+                  <span className="status">
                     {/* Trwa odpowiedź = model jeszcze używa narzędzi; skończona bez tekstu = zabezpieczenie. */}
                     {isLast && isBusy
                       ? "Korzystam z narzędzi, to może chwilę potrwać…"
@@ -498,7 +487,7 @@ export default function Chat() {
                   </span>
                 )}
                 {showModelId && (
-                  <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                  <div className="msg-meta">
                     {message.metadata?.imageStyle && <>styl: {message.metadata.imageStyle} · </>}
                     model: {message.metadata?.modelId}
                   </div>
@@ -519,7 +508,7 @@ export default function Chat() {
                       ))}
                     </ul>
                     {fetchedAt && (
-                      <span style={{ color: "#888" }}>
+                      <span className="msg-meta">
                         pobrano: {new Date(fetchedAt).toLocaleString("pl-PL")}
                       </span>
                     )}
@@ -528,37 +517,51 @@ export default function Chat() {
               </div>
             );
           })}
-          {status === "submitted" && <p style={{ color: "#888" }}>Czekam na odpowiedź…</p>}
-          {isGenerating && <p style={{ color: "#888" }}>Generuję obraz…</p>}
-          {isExtracting && <p style={{ color: "#888" }}>Odczytuję dane z dokumentu…</p>}
+          {status === "submitted" && <p className="status">Agent myśli…</p>}
+          {isGenerating && <p className="status">Mieszam farby, maluję…</p>}
+          {isExtracting && <p className="status">Odczytuję dane z dokumentu…</p>}
         </div>
 
         {error && (
-          <p style={{ color: "#b00020", marginBottom: 12 }}>Błąd: {error.message}</p>
+          <p className="error" style={{ marginBottom: 12 }}>Coś poszło nie tak: {error.message}</p>
         )}
-        {photoError && <p style={{ color: "#b00020", marginBottom: 12 }}>{photoError}</p>}
+        {photoError && <p className="error" style={{ marginBottom: 12 }}>{photoError}</p>}
 
         {photo && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- podgląd z data URL */}
             <img src={photo.url} alt={photo.filename ?? "zdjęcie"} style={{ height: 48, borderRadius: 4 }} />
             <span style={{ fontSize: 13 }}>{photo.filename}</span>
-            <button type="button" onClick={() => setPhoto(null)} aria-label="Usuń zdjęcie" disabled={isBusy}>
+            <button
+              type="button"
+              onClick={() => setPhoto(null)}
+              aria-label="Usuń zdjęcie"
+              title="Usuń zdjęcie"
+              disabled={isBusy}
+              className="btn btn-ghost btn-small"
+            >
               ✕
             </button>
-            <button type="button" onClick={handleExtractJson} disabled={isBusy} style={{ marginLeft: "auto" }}>
+            <button
+              type="button"
+              onClick={handleExtractJson}
+              disabled={isBusy}
+              className="btn btn-small"
+              title="Odczytaj dane z dokumentu (JSON)"
+              style={{ marginLeft: "auto" }}
+            >
               {isExtracting ? "Odczytuję…" : "Odczytaj dane (JSON)"}
             </button>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8 }}>
+        <form onSubmit={handleSubmit} className="composer">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Prosze nic nie pisz, bo mi sie nie chce odpowiadac..."
-            style={{ flex: 1, padding: 8 }}
+            placeholder="Napisz wiadomość albo opisz obraz do wygenerowania…"
+            className="input"
           />
           <input
             ref={fileInputRef}
@@ -567,28 +570,37 @@ export default function Chat() {
             onChange={handlePhotoChange}
             style={{ display: "none" }}
           />
-          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isBusy}>
-            Dodaj zdjęcie
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isBusy}
+            className="btn btn-ghost"
+            title="Dodaj zdjęcie"
+          >
+            Dodaj zdjęcie 📎
           </button>
           <button
             type="button"
             onClick={handleGenerateImage}
             disabled={isBusy || input.trim() === "" || input.trim().length > MAX_IMAGE_PROMPT_LENGTH || photo !== null}
-            title={`Opis obrazu: do ${MAX_IMAGE_PROMPT_LENGTH} znaków`}
+            title={`Wygeneruj obraz z opisu (do ${MAX_IMAGE_PROMPT_LENGTH} znaków)`}
+            className="btn btn-ghost"
           >
-            {isGenerating ? "Generuję obraz…" : "Wygeneruj obraz"}
+            {isGenerating ? "Generuję…" : "Wygeneruj obraz 🎨"}
           </button>
           <button
             type="submit"
             disabled={isBusy || (input.trim() === "" && !photo)}
-            style={{ padding: "8px 16px" }}
+            className="btn"
+            title="Wyślij wiadomość"
+            style={{ marginLeft: "auto" }}
           >
-            {isBusy ? "I po co ci to bylo…?" : "Ehh, jak musisz…"}
+            {isBusy ? "Pracuję…" : "Wyślij"}
           </button>
         </form>
 
         <div style={{ marginTop: 8, fontSize: 13 }}>
-          <span style={{ color: "#888" }}>Pomysły na obraz (kliknij, żeby wstawić opis):</span>
+          <span className="subtle">Pomysły na obraz (kliknij, żeby wstawić opis):</span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
             {IMAGE_PROMPT_SUGGESTIONS.map((suggestion) => (
               <button
@@ -597,7 +609,7 @@ export default function Chat() {
                 onClick={() => setInput(suggestion)}
                 disabled={isBusy}
                 title={suggestion}
-                style={{ fontSize: 12, padding: "4px 10px", borderRadius: 12, border: "1px solid #ccd", background: "#f6f7fb" }}
+                className="chip"
               >
                 {suggestion.split(":")[0]}
               </button>

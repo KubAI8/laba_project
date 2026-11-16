@@ -57,29 +57,30 @@ export default function Analysis() {
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Wklej wiadomość od klienta…"
+          placeholder="Wklej wiadomość od klienta — ocenimy ją rzeczowo (no, prawie)."
           rows={6}
-          style={{ padding: 8, fontFamily: "inherit" }}
+          className="input"
+          style={{ resize: "vertical" }}
         />
         <button
           type="submit"
           disabled={isBusy || message.trim() === ""}
-          style={{ padding: "8px 16px", alignSelf: "flex-end" }}
+          className="btn"
+          title="Analizuj wiadomość"
+          style={{ alignSelf: "flex-end" }}
         >
-          {isBusy ? "Analizuję…" : "Analizuj"}
+          {isBusy ? "Analizuję…" : "Analizuj 🔍"}
         </button>
       </form>
 
       {error && (
-        <p style={{ color: "#b00020", marginTop: 12 }}>Błąd analizy: {error}</p>
+        <p className="error" style={{ marginTop: 12 }}>Nie udało się przeanalizować: {error}</p>
       )}
 
       {result && (
         <dl
+          className="panel"
           style={{
-            border: "1px solid #ccc",
-            borderRadius: 8,
-            padding: 12,
             marginTop: 12,
             display: "grid",
             gridTemplateColumns: "max-content 1fr",
@@ -90,7 +91,7 @@ export default function Analysis() {
           <dd style={{ margin: 0 }}>{CATEGORY_LABELS[result.category]}</dd>
 
           <dt><strong>Priorytet</strong></dt>
-          <dd style={{ margin: 0, color: result.priority === "high" ? "#b00020" : undefined }}>
+          <dd style={{ margin: 0, color: result.priority === "high" ? "var(--danger)" : undefined }}>
             {result.priority === "high" ? "Wysoki" : "Normalny"}
           </dd>
 

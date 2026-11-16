@@ -30,7 +30,8 @@ export default function ImageLightbox({ image, onClose }: { image: ZoomedImage |
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0, 0, 0, 0.85)",
+        background: "rgba(10, 8, 24, 0.88)",
+        backdropFilter: "blur(8px)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -53,16 +54,18 @@ export default function ImageLightbox({ image, onClose }: { image: ZoomedImage |
         <a
           href={image.url}
           download={image.downloadName}
-          style={{ padding: "8px 16px", background: "#fff", color: "#111", borderRadius: 6, textDecoration: "none" }}
+          className="btn"
+          title="Pobierz obraz"
+          style={{ textDecoration: "none" }}
         >
           ⬇ Pobierz
         </a>
-        <button type="button" onClick={onClose} autoFocus style={{ padding: "8px 16px", borderRadius: 6 }}>
+        <button type="button" onClick={onClose} autoFocus className="btn btn-ghost" title="Zamknij (Esc)">
           ✕ Zamknij
         </button>
       </div>
       {image.caption && (
-        <div onClick={(e) => e.stopPropagation()} style={{ color: "#ccc", fontSize: 12, cursor: "default" }}>
+        <div onClick={(e) => e.stopPropagation()} className="subtle" style={{ cursor: "default" }}>
           {image.caption}
         </div>
       )}
