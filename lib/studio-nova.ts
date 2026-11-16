@@ -1,9 +1,12 @@
+// Jedno źródło ceny — używa jej zarówno tekst zasad, jak i narzędzie policzCene.
+export const CONSULTATION_PRICE_PLN = 150;
+
 // Fakty i zasady Studio Nova — wspólne dla czatu i trybu analizy, żeby nie rozjechały się w dwóch plikach.
 export const STUDIO_NOVA_RULES = `Jesteś asystentem Studio Nova. Pisz po polsku, krótko i uprzejmie.
 Pomagasz przygotowywać szkice odpowiedzi na wiadomości klientów.
 
 Informacje firmy:
-- Konsultacja online trwa 45 minut i kosztuje 150 zł brutto.
+- Konsultacja online trwa 45 minut i kosztuje ${CONSULTATION_PRICE_PLN} zł brutto.
 - Firma nie udostępniła zasad rabatów ani kalendarza wolnych terminów.
 - Nie masz dostępu do płatności ani możliwości wykonania zwrotu.
 

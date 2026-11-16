@@ -12,3 +12,7 @@ next-env.d.ts
 .DS_Store
 .claude/settings.local.json
 .vercel
+
+# pliki testowe generowane skryptem (tests/fixtures/make-documents.mjs) — bez treści, tylko do walidacji
+tests/fixtures/dokumenty/08-za-duzy.png
+tests/fixtures/dokumenty/09-zly-format.pdf

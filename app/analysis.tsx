@@ -30,10 +30,10 @@ export default function Analysis() {
     setError(null);
 
     try {
-      const res = await fetch("/api/analyze", {
+      const res = await fetch("/api/agent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ mode: "analyze", message }),
       });
       const data: ApiResponse | null = await res.json().catch(() => null);
 

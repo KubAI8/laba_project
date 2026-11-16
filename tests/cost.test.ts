@@ -1,0 +1,49 @@
+// Koszt odpowiedzi: odczyt z OpenRouter, przeliczenie na PLN, sumowanie kroków i obrazów.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { getUsdPlnRate, readOpenRouterCost } from "../lib/cost.ts";
+import { formatCost, formatTokens } from "../lib/cost-format.ts";
+import { createChatMetadata } from "../lib/step-limit.ts";
+
+test("koszt: odczyt z providerMetadata.openrouter.usage.cost, brak = 0", () => {
+  assert.equal(readOpenRouterCost({ openrouter: { usage: { cost: 0.00123 } } }), 0.00123);
+  assert.equal(readOpenRouterCost(undefined), 0);
+  assert.equal(readOpenRouterCost({ openrouter: { usage: { cost: "dużo" } } }), 0);
+});
+
+test("format: grosze dla drobnych kwot, złote od 1 zł, dolary bez kursu", () => {
+  assert.equal(formatCost(0.001, 4), "0,40 gr"); // $0.001 × 4 = 0,004 zł
+  assert.equal(formatCost(0.0001, 4), "0,040 gr"); // poniżej 0,1 gr — więcej miejsc po przecinku
+  assert.equal(formatCost(0.5, 4), "2,00 zł");
+  assert.equal(formatCost(0.0012, undefined), "$0.00120");
+  assert.match(formatTokens(1830), /^1\s?830 tokenów$/); // separator tysięcy zależy od wersji ICU
+  assert.equal(formatTokens(1), "1 token");
+});
+
+test("metadane: koszt i tokeny sumują się po krokach i obrazie z narzędzia", () => {
+  const metadata = createChatMetadata(5, { now: () => 1, usdPln: 4 });
+  metadata({ part: { type: "start" } });
+  metadata({ part: { type: "finish-step", usage: { totalTokens: 1000 }, providerMetadata: { openrouter: { usage: { cost: 0.001 } } } } });
+  metadata({ part: { type: "tool-result", toolName: "generujObraz", output: { costUsd: 0.04, tokens: 1290 } } });
+  metadata({ part: { type: "finish-step", usage: { totalTokens: 500 }, providerMetadata: { openrouter: { usage: { cost: 0.0005 } } } } });
+  const end = metadata({ part: { type: "finish" } }) as { cost: { costUsd: number; tokens: number; usdPln: number } };
+  assert.ok(Math.abs(end.cost.costUsd - 0.0415) < 1e-12);
+  assert.equal(end.cost.tokens, 2790);
+  assert.equal(end.cost.usdPln, 4);
+});
+
+test("kurs USD/PLN: jedno zapytanie do NBP na dzień, potem pamięć", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ code: "USD", currency: "dolar amerykański", rates: [{ effectiveDate: "2026-11-16", mid: 4.0007 }] }),
+  );
+  assert.equal(await getUsdPlnRate("2099-01-01"), 4.0007);
+  assert.equal(await getUsdPlnRate("2099-01-01"), 4.0007);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test("kurs USD/PLN: NBP nie odpowiada → zostaje ostatni znany kurs", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new TypeError("fetch failed");
+  });
+  assert.equal(await getUsdPlnRate("2099-01-02"), 4.0007);
+});
