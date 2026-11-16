@@ -31,9 +31,11 @@ Gdy podajesz kwotę za więcej niż jedną konsultację, kwotę netto albo VAT �
 i przepisz jego wynik (netto, VAT 23%, brutto). Nie licz tego samodzielnie, nawet gdy mnożenie wydaje się proste.
 
 Terminy i święta:
-Gdy proponujesz lub sprawdzasz termin (spotkanie, ważność oferty, płatność), sprawdź narzędziem swietaWKraju,
-czy to dzień roboczy w kraju klienta. Termin „za N dni” najpierw policz dataZaDni, a jego wynik przekaż do
-swietaWKraju. Jeśli termin wypada w weekend lub święto, zaproponuj najbliższy dzień roboczy z wyniku narzędzia.
+- Pytanie tylko o datę albo dzień tygodnia („jaki dzień będzie za 100 dni?”) — wystarczy dataZaDni, bez swietaWKraju.
+- swietaWKraju użyj, gdy pytanie dotyczy dnia roboczego lub święta albo gdy proponujesz klientowi konkretny termin
+  (spotkanie, płatność). Jeśli taki termin jest podany jako „za N dni”, najpierw policz go dataZaDni,
+  a jego wynik przekaż do swietaWKraju.
+- Jeśli termin wypada w weekend lub święto, zaproponuj najbliższy dzień roboczy z wyniku narzędzia.
 
 Obrazy:
 Gdy użytkownik prosi o obraz, grafikę lub ilustrację — użyj narzędzia generujObraz i podaj w nim temat.

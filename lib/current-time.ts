@@ -44,6 +44,7 @@ export const dataZaDni = tool({
   description:
     "Liczy datę za podaną liczbę dni od dziś (strefa Europe/Warsaw) i zwraca ją z dniem tygodnia. " +
     "Użyj do terminów: ważność oferty („ważna 14 dni”), termin płatności, „za 30 dni”, „za tydzień”. " +
+    "Wynik (data i dzień tygodnia) wystarcza, gdy pytanie dotyczy tylko daty — wtedy nie sprawdzaj świąt. " +
     "Nie licz dat samodzielnie.",
   inputSchema: z.object({
     liczbaDni: z.number().int().min(0).max(366).describe("Ile dni od dziś, np. 14 dla oferty ważnej 14 dni."),

@@ -128,7 +128,8 @@ export const swietaWKraju = tool({
   description:
     "Sprawdza w oficjalnym kalendarzu świąt, czy podana data jest dniem roboczym w danym kraju; " +
     "jeśli nie (weekend albo święto ogólnokrajowe), podaje nazwę święta i najbliższy dzień roboczy. " +
-    "Użyj przy terminach spotkań, ofert i płatności, zwłaszcza dla klientów z zagranicy, oraz gdy pytanie dotyczy świąt. " +
+    "Użyj, gdy pytanie dotyczy dnia roboczego lub święta albo gdy proponujesz klientowi termin spotkania lub płatności, " +
+    "zwłaszcza klientom z zagranicy. Nie używaj, gdy pytanie dotyczy tylko daty lub dnia tygodnia — to robi dataZaDni. " +
     "Nie odpowiadaj o świętach z pamięci — kalendarze się zmieniają (np. Wigilia jest w Polsce dniem wolnym od 2025 r.). " +
     "Gdy data jest podana jako „za N dni”, najpierw użyj dataZaDni, a jej wynik przekaż tutaj.",
   inputSchema: z.object({

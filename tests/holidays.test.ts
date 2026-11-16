@@ -134,5 +134,6 @@ test("łańcuch: agent liczy termin dataZaDni, potem sprawdza go w swietaWKraju"
 
 test("instrukcja: terminy sprawdzane w swietaWKraju, „za N dni” najpierw przez dataZaDni", () => {
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /swietaWKraju/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /najpierw policz dataZaDni/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /najpierw policz go dataZaDni/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /tylko o datę albo dzień tygodnia[^\n]*bez swietaWKraju/);
 });
