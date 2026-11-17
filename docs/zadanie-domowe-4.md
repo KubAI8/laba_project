@@ -5,7 +5,7 @@
 - **Kod (GitHub):** https://github.com/KubAI8/laba_project
 - **Ten dokument w repozytorium:** https://github.com/KubAI8/laba_project/blob/main/docs/zadanie-domowe-4.md
 - **Aplikacja (Vercel):** https://laba-project-gamma.vercel.app/ (czat, zakładka „Podróż”, strona `/dashboard`)
-- **Commit z tą pracą:** COMMIT_URL
+- **Commit z tą pracą:** https://github.com/KubAI8/laba_project/commit/fcbab1f
 
 ## Zadanie 4 — kryteria i gdzie je widać
 
