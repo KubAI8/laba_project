@@ -40,3 +40,18 @@ test("instrukcja: roast to wyjątek od uprzejmości, nie przy zwykłej frustracj
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /przeprosi[^\n]*kończysz roast/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /w polu Szkic najpierw roast/);
 });
+
+test("ton: luźny i z humorem także w sprawach firmowych, liczby bez żartów; narzędzia na luzie łączą się z wyceną", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Pisz luźno i z humorem — także w sprawach firmowych/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /liczby, ceny, terminy i zasady firmy podawaj zawsze dokładnie/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Gdy klient ma realny problem[^\n]*\n?[^\n]*najpierw konkret i spokój/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /także w tej samej wiadomości co wycena, termin czy kurs/);
+  assert.doesNotMatch(STUDIO_NOVA_INSTRUCTIONS, /nie wtrącaj ich do rozmów o konsultacjach i cenach/);
+  // Przykład tonu ma poprawne liczby (6 × 150 zł brutto) — humor nie zmienia faktów.
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Przykład 3 \(ton\)[\s\S]*900 zł brutto \(731,71 zł netto \+ 168,29 zł VAT 23%\)/);
+});
+
+test("praca krok po kroku: prośba o N rzeczy = N wywołań, bez cichego skracania zadania", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /wykonaj każdą osobnym wywołaniem — nie zastępuj prośby\njedną wspólną wersją/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /zrób tyle, ile się da, i powiedz, ile zdążyłeś/);
+});

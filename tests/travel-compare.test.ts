@@ -43,6 +43,10 @@ test("porównanie: prompt ma oba miasta z etykietami A i B i dane kart", () => {
   assert.match(prompt, /- Waluta: brak danych/);
   assert.match(COMPARE_INSTRUCTIONS, /opierać się na konkretnych danych z kart/);
   assert.match(COMPARE_INSTRUCTIONS, /Nie wymyślaj liczb/);
+  // Uzasadnienie spójne: wady wybranego miasta jako zastrzeżenie, a odległość do święta nie jest argumentem.
+  assert.match(COMPARE_INSTRUCTIONS, /najpierw pogoda/);
+  assert.match(COMPARE_INSTRUCTIONS, /nie jest zaletą ani wadą/);
+  assert.match(COMPARE_INSTRUCTIONS, /Zastrzeżenie/);
 });
 
 test("porównanie: wybór „B” daje drugie miasto, uzasadnienie i notatkę o braku waluty", async () => {

@@ -92,6 +92,6 @@ test("radaNaDzis: temat znaleziony → rada z tematu; brak → losowa z pasujeDo
 });
 
 test("instrukcja: narzędzia na luzie tylko na prośbę i z dopiskiem, że tarot to zabawa", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Na luzie \(tylko gdy użytkownik sam o to poprosi/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Na luzie \(na prośbę użytkownika — także w tej samej wiadomości co wycena/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /kartaDnia:[^\n]*zabawa, nie porada/);
 });
