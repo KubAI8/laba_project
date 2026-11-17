@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 
 export const SESSION_COOKIE = "chat_session";
 export const SESSION_MAX_AGE = 60 * 60 * 8; // 8 godzin, w sekundach
@@ -50,3 +51,11 @@ export const cookieOptions = {
   path: "/",
   maxAge: SESSION_MAX_AGE,
 };
+
+// Bramka dla endpointów API: odpowiedź 401, gdy brak ważnej sesji, albo null, gdy można działać dalej.
+// Wywoływana jako pierwsza — przed modelem i przed zewnętrznymi API.
+export async function requireSession(): Promise<Response | null> {
+  const cookieStore = await cookies();
+  if (isValidSession(cookieStore.get(SESSION_COOKIE)?.value)) return null;
+  return Response.json({ ok: false, message: "Brak dostępu. Zaloguj się hasłem warsztatowym." }, { status: 401 });
+}

@@ -1,6 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { getWarsawTime } from "./current-time.ts";
+import { fetchedAt } from "./current-time.ts";
 
 // Tabela A NBP = kursy średnie. Odpowiedź: { code, currency, rates: [{ no, effectiveDate, mid }] }.
 const NBP_URL = "https://api.nbp.pl/api/exchangerates/rates/a";
@@ -11,11 +11,6 @@ const nbpResponseSchema = z.object({
   currency: z.string(),
   rates: z.array(z.object({ effectiveDate: z.string(), mid: z.number() })).min(1),
 });
-
-function fetchedAt() {
-  const { data, godzina } = getWarsawTime();
-  return `${data} ${godzina}`;
-}
 
 // `fetchFn` jako parametr — w testach podmieniamy sieć na udawane odpowiedzi.
 export async function getNbpRate(code: string, fetchFn: typeof fetch = fetch) {
@@ -53,16 +48,46 @@ export async function getNbpRate(code: string, fetchFn: typeof fetch = fetch) {
   };
 }
 
-export const kursyWalut = tool({
+// Przeliczenie w groszach/centach z zaokrągleniem do 2 miejsc — jak w kantorze, nie 4,3999999.
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+export async function convertCurrency(
+  code: string,
+  kwota: number | undefined,
+  kierunek: "naPLN" | "zPLN",
+  fetchFn: typeof fetch = fetch,
+) {
+  if (code.toUpperCase() === "PLN") {
+    return { blad: "PLN to złoty — kurs wobec złotego wynosi 1. Podaj inną walutę, np. EUR.", pobrano: fetchedAt() };
+  }
+  const rate = await getNbpRate(code, fetchFn);
+  if ("blad" in rate || kwota === undefined) return rate;
+  const wynik = kierunek === "naPLN" ? round2(kwota * rate.kursSredniPLN) : round2(kwota / rate.kursSredniPLN);
+  return {
+    ...rate,
+    przeliczenie:
+      kierunek === "naPLN"
+        ? { kwota, z: rate.waluta, wynik, na: "PLN" }
+        : { kwota, z: "PLN", wynik, na: rate.waluta },
+  };
+}
+
+export const waluty = tool({
   description:
-    "Pobiera aktualny średni kurs waluty w złotych (PLN) z Narodowego Banku Polskiego (tabela A). " +
-    "Użyj, gdy klient pyta o kurs waluty albo chce przeliczyć cenę z PLN na inną walutę lub odwrotnie. " +
+    "Pobiera aktualny średni kurs waluty wobec złotego (PLN) z Narodowego Banku Polskiego (tabela A) " +
+    "i opcjonalnie przelicza kwotę. Użyj, gdy ktoś pyta o kurs waluty albo chce przeliczyć kwotę " +
+    "z innej waluty na złote lub ze złotych na inną walutę. Przeliczenie zostaw narzędziu — nie mnoż samodzielnie. " +
     "W odpowiedzi podaj kurs, datę tabeli NBP i zaznacz, że to kurs średni NBP. Nie podawaj kursów z pamięci.",
   inputSchema: z.object({
     waluta: z
       .string()
       .regex(/^[A-Za-z]{3}$/)
       .describe("Trzyliterowy kod waluty ISO 4217, np. EUR, USD, GBP, CHF."),
+    kwota: z.number().positive().max(1_000_000_000).optional().describe("Kwota do przeliczenia; pomiń, gdy pytanie dotyczy tylko kursu."),
+    kierunek: z
+      .enum(["naPLN", "zPLN"])
+      .default("naPLN")
+      .describe("naPLN: kwota jest w walucie, wynik w złotych. zPLN: kwota jest w złotych, wynik w walucie."),
   }),
-  execute: async ({ waluta }) => getNbpRate(waluta),
+  execute: async ({ waluta, kwota, kierunek }) => convertCurrency(waluta, kwota, kierunek),
 });

@@ -1,7 +1,7 @@
 // Testy zabezpieczeń obrazów — bez wywoływania modelu.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APICallError } from "ai";
+import { APICallError, StreamProviderError } from "ai";
 import { describeModelError, findInvalidImagePart, readImagePrompt } from "../lib/images.ts";
 
 const withFile = (mediaType: string, url: string) => [
@@ -31,4 +31,16 @@ test("błąd modelu: 404 daje zrozumiały komunikat po polsku", () => {
   assert.match(describeModelError(error, "image"), /niedostępny/);
   const vision = new APICallError({ message: "No endpoints found that support image input", url: "x", requestBodyValues: {}, statusCode: 404 });
   assert.match(describeModelError(vision, "chat"), /nie obsługuje zdjęć/);
+});
+
+test("błąd modelu: 429 w trakcie streamu (po narzędziu) to przeciążenie, nie zły klucz", () => {
+  const error = new StreamProviderError({
+    message: "google/gemini-3.8-flash is temporarily rate-limited upstream.",
+    code: 429,
+    statusCode: 429,
+    isRetryable: true,
+  });
+  const text = describeModelError(error, "chat");
+  assert.match(text, /przeciążony/);
+  assert.doesNotMatch(text, /klucz/);
 });

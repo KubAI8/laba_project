@@ -1,19 +1,109 @@
 /* Profesjonalnie z nutą acid: spokojna, ciemna baza, a psychodelia tylko w akcentach
    (rozmyte plamy w tle, gradient w tytule, połysk przycisków po najechaniu). Jedna paleta w zmiennych. */
+/* Motyw: domyślnie ciemny; jasny, gdy system go woli (chyba że ktoś wybrał „ciemny”) albo gdy wybrał „jasny”.
+   Wybór zapisuje przełącznik w nagłówku (data-theme na <html>, patrz lib/theme.ts).
+   Kontrast par tekst/tło pilnuje tests/theme-contrast.test.ts — zmieniając kolor, uruchom testy. */
 :root {
+  color-scheme: dark;
   --bg: #0f0d1a;
   --surface: rgba(24, 20, 40, 0.78);
   --surface-strong: rgba(30, 25, 50, 0.95);
   --text: #f1eef8;
   --muted: #a49bbd;
+  --border: rgba(164, 155, 189, 0.22);
+  --danger: #ff5c7a;
+  --warn: #ffd23f;
+  --link: #2ee6ff;
+  --focus: #2ee6ff;
+  --code-text: #c6ff00;
+  --code-bg: rgba(0, 0, 0, 0.45);
+  --msg-ai-bg: rgba(255, 255, 255, 0.05);
+  --chip-bg: rgba(124, 77, 255, 0.14);
+  --tool-chip-bg: rgba(46, 230, 255, 0.1);
+  --tool-chip-border: rgba(46, 230, 255, 0.35);
+  --title-1: #c6ff00;
+  --title-2: #2ee6ff;
+  --title-3: #ff3fd8;
+  --shadow: rgba(0, 0, 0, 0.35);
+  --blob-opacity-a: 0.18;
+  --blob-opacity-b: 0.12;
+  --star-bright: rgba(255, 255, 255, 0.5);
+  --star: rgba(226, 218, 255, 0.3);
+  --star-soft: rgba(200, 190, 240, 0.18);
+  /* Wspólne dla obu motywów: plamy w tle (dekoracja) i przyciski z białym tekstem. */
   --lime: #c6ff00;
   --magenta: #ff3fd8;
   --cyan: #2ee6ff;
   --violet: #7c4dff;
-  --border: rgba(164, 155, 189, 0.22);
-  --danger: #ff5c7a;
-  --warn: #ffd23f;
+  --on-accent: #ffffff;
+  --btn-1: #6a3df0;
+  --btn-2: #b5179e;
+  --btn-3: #2f5bd8;
+  --user-1: #6a3df0;
+  --user-2: #8a35d6;
+  --user-meta: #e6dcff;
   --radius: 14px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f4fb;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-strong: #ffffff;
+  --text: #1b1530;
+  --muted: #5a5272;
+  --border: rgba(90, 82, 114, 0.25);
+  --danger: #c0122f;
+  --warn: #8a5a00;
+  --link: #006b85;
+  --focus: #006b85;
+  --code-text: #3d6600;
+  --code-bg: rgba(61, 102, 0, 0.08);
+  --msg-ai-bg: rgba(124, 77, 255, 0.06);
+  --chip-bg: rgba(124, 77, 255, 0.1);
+  --tool-chip-bg: rgba(0, 107, 133, 0.08);
+  --tool-chip-border: rgba(0, 107, 133, 0.35);
+  --title-1: #6a3df0;
+  --title-2: #b5179e;
+  --title-3: #006b85;
+  --shadow: rgba(60, 40, 120, 0.12);
+  --blob-opacity-a: 0.22;
+  --blob-opacity-b: 0.16;
+  --star-bright: rgba(40, 28, 90, 0.3);
+  --star: rgba(60, 45, 120, 0.18);
+  --star-soft: rgba(80, 70, 130, 0.12);
+}
+
+/* „Auto”: brak zapisanego wyboru → jasny, gdy system jest jasny. Te same wartości co wyżej (pilnuje test). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f6f4fb;
+    --surface: rgba(255, 255, 255, 0.82);
+    --surface-strong: #ffffff;
+    --text: #1b1530;
+    --muted: #5a5272;
+    --border: rgba(90, 82, 114, 0.25);
+    --danger: #c0122f;
+    --warn: #8a5a00;
+    --link: #006b85;
+    --focus: #006b85;
+    --code-text: #3d6600;
+    --code-bg: rgba(61, 102, 0, 0.08);
+    --msg-ai-bg: rgba(124, 77, 255, 0.06);
+    --chip-bg: rgba(124, 77, 255, 0.1);
+    --tool-chip-bg: rgba(0, 107, 133, 0.08);
+    --tool-chip-border: rgba(0, 107, 133, 0.35);
+    --title-1: #6a3df0;
+    --title-2: #b5179e;
+    --title-3: #006b85;
+    --shadow: rgba(60, 40, 120, 0.12);
+    --blob-opacity-a: 0.22;
+    --blob-opacity-b: 0.16;
+    --star-bright: rgba(40, 28, 90, 0.3);
+    --star: rgba(60, 45, 120, 0.18);
+    --star-soft: rgba(80, 70, 130, 0.12);
+  }
 }
 
 * {
@@ -43,14 +133,14 @@ body::before {
   background:
     radial-gradient(circle at 15% 20%, var(--magenta), transparent 38%),
     radial-gradient(circle at 85% 75%, var(--cyan), transparent 40%);
-  opacity: 0.18;
+  opacity: var(--blob-opacity-a);
   animation: drift 60s ease-in-out infinite alternate;
 }
 body::after {
   background:
     radial-gradient(circle at 75% 15%, var(--lime), transparent 30%),
     radial-gradient(circle at 20% 85%, var(--violet), transparent 42%);
-  opacity: 0.12;
+  opacity: var(--blob-opacity-b);
   animation: drift 75s ease-in-out infinite alternate-reverse;
 }
 
@@ -62,12 +152,58 @@ body::after {
   to { background-position: 200% 50%; }
 }
 
+/* Gwiazdki: nieregularne kropki różnej wielkości i jasności. Trzy warstwy kafelków o rozmiarach-liczbach
+   pierwszych (241/379/523 px) — po nałożeniu wzór praktycznie się nie powtarza. Leżą pod panelami
+   (pół-przezroczyste tło + blur), więc nie przeszkadzają w czytaniu. Kolor i siła: --star* w motywie. */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 44% 22%, var(--star-bright) 0 0.8px, transparent 1.6px),
+    radial-gradient(circle at 9% 12%, var(--star-bright) 0 1.01px, transparent 1.81px),
+    radial-gradient(circle at 15% 49%, var(--star-bright) 0 0.89px, transparent 1.69px),
+    radial-gradient(circle at 67% 30%, var(--star-bright) 0 0.62px, transparent 1.42px),
+    radial-gradient(circle at 58% 56%, var(--star) 0 0.53px, transparent 1.33px),
+    radial-gradient(circle at 14% 73%, var(--star) 0 0.67px, transparent 1.47px),
+    radial-gradient(circle at 75% 18%, var(--star) 0 0.88px, transparent 1.68px),
+    radial-gradient(circle at 83% 83%, var(--star) 0 0.73px, transparent 1.53px),
+    radial-gradient(circle at 10% 76%, var(--star) 0 0.73px, transparent 1.53px),
+    radial-gradient(circle at 9% 31%, var(--star) 0 0.52px, transparent 1.32px),
+    radial-gradient(circle at 20% 40%, var(--star) 0 0.67px, transparent 1.47px),
+    radial-gradient(circle at 72% 18%, var(--star-soft) 0 0.63px, transparent 1.43px),
+    radial-gradient(circle at 74% 90%, var(--star-soft) 0 0.47px, transparent 1.27px),
+    radial-gradient(circle at 77% 76%, var(--star-soft) 0 0.66px, transparent 1.46px),
+    radial-gradient(circle at 50% 15%, var(--star-soft) 0 0.62px, transparent 1.42px),
+    radial-gradient(circle at 11% 75%, var(--star-soft) 0 0.42px, transparent 1.22px),
+    radial-gradient(circle at 29% 66%, var(--star-soft) 0 0.67px, transparent 1.47px),
+    radial-gradient(circle at 57% 43%, var(--star-soft) 0 0.59px, transparent 1.39px),
+    radial-gradient(circle at 61% 49%, var(--star-soft) 0 0.52px, transparent 1.32px),
+    radial-gradient(circle at 26% 92%, var(--star-soft) 0 0.71px, transparent 1.51px),
+    radial-gradient(circle at 13% 76%, var(--star-soft) 0 0.52px, transparent 1.32px),
+    radial-gradient(circle at 73% 53%, var(--star-bright) 0 1.4px, transparent 2.4px),
+    radial-gradient(circle at 67% 46%, var(--star) 0 1.4px, transparent 2.4px);
+  background-size: 241px 241px, 241px 241px, 241px 241px, 241px 241px, 379px 379px, 379px 379px, 379px 379px, 379px 379px, 379px 379px, 379px 379px, 379px 379px, 523px 523px, 523px 523px, 523px 523px, 523px 523px, 523px 523px, 523px 523px, 523px 523px, 523px 523px, 523px 523px, 523px 523px, 379px 379px, 523px 523px;
+  animation: twinkle 11s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  0% { opacity: 0.75; }
+  100% { opacity: 1; }
+}
+
 /* ---------- układ ---------- */
 
 .app {
   max-width: 720px;
   margin: 0 auto;
   padding: 32px 16px 48px;
+}
+
+.app-wide {
+  max-width: 1040px;
 }
 
 .header {
@@ -83,12 +219,18 @@ body::after {
   font-size: clamp(1.6rem, 5vw, 2.2rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  background: linear-gradient(90deg, var(--lime), var(--cyan), var(--magenta), var(--lime));
+  background: linear-gradient(90deg, var(--title-1), var(--title-2), var(--title-3), var(--title-1));
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   animation: shimmer 14s linear infinite;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
 .subtle {
@@ -107,7 +249,7 @@ body::after {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 40px var(--shadow);
   backdrop-filter: blur(14px);
   padding: 14px;
 }
@@ -122,8 +264,8 @@ body::after {
   font: inherit;
   font-weight: 600;
   font-size: 14px;
-  color: #fff;
-  background: linear-gradient(110deg, var(--violet), var(--magenta), var(--cyan), var(--violet));
+  color: var(--on-accent);
+  background: linear-gradient(110deg, var(--btn-1), var(--btn-2), var(--btn-3), var(--btn-1));
   background-size: 300% 100%;
   background-position: 0% 50%;
   cursor: pointer;
@@ -137,7 +279,7 @@ body::after {
   transform: translateY(1px);
 }
 .btn:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 .btn:disabled {
@@ -160,13 +302,25 @@ body::after {
 .tabs .btn:disabled {
   opacity: 1;
   cursor: default;
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .tabs .btn:not(:disabled) {
   color: var(--text);
   background: transparent;
   border: 1px solid var(--border);
+}
+
+/* Stop: ten sam kształt co ghost, kolor ostrzegawczy — widać go od razu, ale nie krzyczy. */
+.btn-stop {
+  margin-left: auto;
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid var(--danger);
+}
+.btn-stop:hover:not(:disabled) {
+  background: var(--chip-bg);
+  box-shadow: none;
 }
 
 .btn-small {
@@ -179,14 +333,14 @@ body::after {
   font: inherit;
   font-size: 12px;
   color: var(--text);
-  background: rgba(124, 77, 255, 0.14);
+  background: var(--chip-bg);
   border: 1px solid var(--border);
   border-radius: 999px;
   cursor: pointer;
   transition: transform 0.25s, background 0.25s;
 }
 .chip:hover:not(:disabled) {
-  border-color: var(--cyan);
+  border-color: var(--focus);
   background: rgba(46, 230, 255, 0.12);
 }
 
@@ -208,8 +362,8 @@ body::after {
 }
 .input:focus {
   outline: none;
-  border-color: var(--cyan);
-  box-shadow: 0 0 0 3px rgba(46, 230, 255, 0.18);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px var(--tool-chip-bg);
 }
 
 /* ---------- czat ---------- */
@@ -240,21 +394,21 @@ body::after {
 }
 .msg-user {
   align-self: flex-end;
-  color: #fff;
-  background: linear-gradient(135deg, var(--violet), #a24dff);
+  color: var(--on-accent);
+  background: linear-gradient(135deg, var(--user-1), var(--user-2));
   border-bottom-right-radius: 4px;
 }
 .msg-ai {
   align-self: flex-start;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--msg-ai-bg);
   border: 1px solid var(--border);
   border-bottom-left-radius: 4px;
 }
 .msg-user a {
-  color: #e6dcff;
+  color: var(--user-meta);
 }
 .msg-ai a {
-  color: var(--cyan);
+  color: var(--link);
 }
 
 .msg-meta {
@@ -263,21 +417,21 @@ body::after {
   margin-top: 2px;
 }
 .msg-user .msg-meta {
-  color: #d9ccff;
+  color: var(--user-meta);
 }
 
 .tool-chip {
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 12px;
-  background: rgba(46, 230, 255, 0.1);
-  border: 1px solid rgba(46, 230, 255, 0.35);
+  background: var(--tool-chip-bg);
+  border: 1px solid var(--tool-chip-border);
 }
 
 .json {
   font-size: 11px;
-  color: var(--lime);
-  background: rgba(0, 0, 0, 0.45);
+  color: var(--code-text);
+  background: var(--code-bg);
   padding: 8px;
   border-radius: 10px;
   max-height: 180px;
@@ -315,6 +469,11 @@ body::after {
   padding: 0 16px;
   text-align: center;
 }
+.login-theme {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
 .login form {
   display: flex;
   gap: 8px;
@@ -328,5 +487,131 @@ body::after {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Asystent podróży (/dashboard) */
+.travel-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.travel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 2 1 220px;
+}
+.travel-field-date {
+  flex: 1 1 160px;
+}
+.travel-actions {
+  display: flex;
+  gap: 8px;
+}
+.travel-heading {
+  font-size: 1.1rem;
+  margin: 8px 0 12px;
+}
+.travel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.travel-card[aria-busy="true"] {
+  opacity: 0.7;
+}
+.travel-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* Znaczek stanu karty: kolor + tekst (sam kolor nie wystarczy dla osób, które go nie rozróżniają). */
+.travel-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+}
+.travel-badge-ok {
+  color: var(--link);
+}
+.travel-badge-loading {
+  color: var(--muted);
+}
+.travel-badge-missing {
+  color: var(--warn);
+}
+.travel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.travel-card-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.travel-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.travel-detail {
+  margin: 0;
+  font-size: 13px;
+}
+.travel-card-error {
+  margin: 0;
+  font-size: 13px;
+}
+.travel-meta {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.travel-summary {
+  margin-bottom: 16px;
+}
+
+/* Tryb „Porównaj”: dwie kolumny, karty tej samej kategorii w jednym rzędzie. Na wąskim ekranie układają się pod sobą. */
+.travel-modes {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.travel-modes .btn:disabled {
+  opacity: 1;
+  cursor: default;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.compare-head .travel-heading {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.compare-pick {
+  font-size: 12px;
+}
+.travel-card-city {
+  font-weight: 400;
+}
+@media (max-width: 560px) {
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

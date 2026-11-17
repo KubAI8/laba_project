@@ -1,16 +1,13 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, isValidSession } from "../../../lib/session";
+import { requireSession } from "../../../lib/session";
 import { validateImageDataUrl } from "../../../lib/images";
 import { extractDocument } from "../../../lib/extract-document";
 import { getUsdPlnRate } from "../../../lib/cost";
 
 export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy OpenRouter.
-  const cookieStore = await cookies();
-  if (!isValidSession(cookieStore.get(SESSION_COOKIE)?.value)) {
-    return Response.json({ ok: false, message: "Brak dostępu. Zaloguj się hasłem warsztatowym." }, { status: 401 });
-  }
+  const denied = await requireSession();
+  if (denied) return denied;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;

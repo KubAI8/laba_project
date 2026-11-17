@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { generateText, isStepCount } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { addDaysWarsaw, dataZaDni } from "../lib/current-time.ts";
-import { kursyWalut } from "../lib/nbp-rates.ts";
+import { waluty } from "../lib/nbp-rates.ts";
 import { policzCene } from "../lib/price.ts";
 import { MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
@@ -28,7 +28,7 @@ test("oferta dla Berlina: cena → kurs NBP → data ważności → szkic", asyn
   // Atrapa „rozsądnego” modelu: najpierw zbiera dane (3 narzędzia), potem pisze.
   const script = [
     call("1", "policzCene", { liczbaKonsultacji: 6 }),
-    call("2", "kursyWalut", { waluta: "EUR" }),
+    call("2", "waluty", { waluta: "EUR" }),
     call("3", "dataZaDni", { liczbaDni: 14 }),
     { content: [{ type: "text" as const, text: "Szkic oferty gotowy." }], finishReason: { unified: "stop" as const, raw: "stop" }, usage, warnings: [] },
   ];
@@ -39,13 +39,13 @@ test("oferta dla Berlina: cena → kurs NBP → data ważności → szkic", asyn
     model,
     instructions: STUDIO_NOVA_INSTRUCTIONS,
     prompt: "Klient z Berlina pyta o 6 konsultacji. Przygotuj ofertę z ceną w EUR, ważną 14 dni.",
-    tools: { policzCene, kursyWalut, dataZaDni },
+    tools: { policzCene, waluty, dataZaDni },
     stopWhen: isStepCount(MAX_STEPS),
   });
 
   // Kolejność i liczba narzędzi: co najmniej dwa różne, w porządku „zbierz → twórz”.
   const used = result.steps.flatMap((s) => s.toolResults.map((r) => r.toolName));
-  assert.deepEqual(used, ["policzCene", "kursyWalut", "dataZaDni"]);
+  assert.deepEqual(used, ["policzCene", "waluty", "dataZaDni"]);
 
   const [price, rate, validUntil] = result.steps.flatMap((s) => s.toolResults.map((r) => r.output)) as [
     { sumaBruttoPLN: number },
@@ -63,7 +63,7 @@ test("oferta dla Berlina: cena → kurs NBP → data ważności → szkic", asyn
 });
 
 test("instrukcja: oferta zagraniczna wskazuje wszystkie trzy narzędzia", () => {
-  for (const name of ["policzCene", "kursyWalut", "dataZaDni"]) assert.match(STUDIO_NOVA_INSTRUCTIONS, new RegExp(name));
+  for (const name of ["policzCene", "waluty", "dataZaDni"]) assert.match(STUDIO_NOVA_INSTRUCTIONS, new RegExp(name));
 });
 
 test("dataZaDni: 14 dni od 16.11.2026 to poniedziałek 30.11.2026", () => {

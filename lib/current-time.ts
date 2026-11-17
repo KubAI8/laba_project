@@ -4,27 +4,62 @@ import { z } from "zod";
 const TIME_ZONE = "Europe/Warsaw";
 
 // Czysta funkcja z parametrem `now` — łatwo ją przetestować na stałej dacie.
-export function getWarsawTime(now: Date = new Date()) {
+export function getTimeIn(timeZone: string, now: Date = new Date()) {
   const part = (options: Intl.DateTimeFormatOptions, locale = "pl-PL") =>
-    new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, ...options }).format(now);
+    new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(now);
 
   return {
     // Format RRRR-MM-DD (en-CA) ułatwia modelowi liczenie „za ile dni”.
     data: part({ year: "numeric", month: "2-digit", day: "2-digit" }, "en-CA"),
     dzienTygodnia: part({ weekday: "long" }),
     godzina: part({ hour: "2-digit", minute: "2-digit", hour12: false }),
-    strefa: TIME_ZONE,
+    strefa: timeZone,
   };
 }
 
-export const aktualnyCzas = tool({
+export const getWarsawTime = (now: Date = new Date()) => getTimeIn(TIME_ZONE, now);
+
+// „Godzina pobrania” dla wyników narzędzi korzystających z zewnętrznych API.
+export function fetchedAt() {
+  const { data, godzina } = getWarsawTime();
+  return `${data} ${godzina}`;
+}
+
+// Przesunięcie strefy wobec UTC w zapisie Intl, np. „GMT+9”, „GMT-3:30”, „GMT” (= UTC+0).
+// Nieznana strefa (np. „Europe/Krakow”) rzuca RangeError.
+export function utcOffset(timeZone: string, now: Date = new Date()) {
+  return new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortOffset" })
+    .formatToParts(now)
+    .find((p) => p.type === "timeZoneName")?.value;
+}
+
+export function getTimeInZone(timeZone: string, now: Date = new Date()) {
+  try {
+    const offset = utcOffset(timeZone, now);
+    return { ...getTimeIn(timeZone, now), przesuniecieUTC: offset === "GMT" ? "UTC+0" : offset?.replace("GMT", "UTC") };
+  } catch {
+    return {
+      blad: `Nie znam strefy czasowej „${timeZone}”. Podaj nazwę w formacie IANA, np. Europe/Warsaw, America/New_York.`,
+    };
+  }
+}
+
+export const czas = tool({
   description:
-    "Zwraca dzisiejszą datę (RRRR-MM-DD), dzień tygodnia i godzinę w Polsce (Europe/Warsaw). " +
+    "Zwraca aktualną datę (RRRR-MM-DD), dzień tygodnia i godzinę w podanej strefie czasowej (domyślnie Polska, Europe/Warsaw). " +
     "Użyj zawsze, gdy pytanie zależy od bieżącej daty lub godziny: „dziś”, „jutro”, „wczoraj”, " +
-    "„w ten weekend”, „ile zostało do…”, „która godzina”. Nie zgaduj daty z pamięci. " +
+    "„w ten weekend”, „ile zostało do…”, „która godzina”, także „która jest teraz w Tokio / u klienta w Nowym Jorku”. " +
+    "Nie zgaduj daty ani różnicy czasu z pamięci. " +
     "Do daty w przyszłości („za N dni”, ważność oferty, termin płatności) użyj od razu dataZaDni — zwraca też dzisiejszą datę.",
-  inputSchema: z.object({}),
-  execute: async () => getWarsawTime(),
+  inputSchema: z.object({
+    strefa: z
+      .string()
+      .min(1)
+      .max(64)
+      .default(TIME_ZONE)
+      .describe("Strefa czasowa IANA, np. Europe/Warsaw, Europe/London, America/New_York, Asia/Tokyo."),
+  }),
+  execute: async ({ strefa }) => getTimeInZone(strefa),
 });
 
 // Data „za N dni” liczona w kalendarzu polskim, nie przez dodanie N × 24 h:

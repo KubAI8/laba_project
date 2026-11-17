@@ -1,18 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type FileUIPart, type UIMessage } from "ai";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
+import TravelAssistant from "./travel-assistant";
 import ImageLightbox, { type ZoomedImage } from "./image-lightbox";
-import { toolCallSequence } from "../lib/tool-labels";
+import ThemeToggle from "./theme-toggle";
+import { toolSteps } from "../lib/tool-labels";
+import { formatRunStats, stopMessage } from "../lib/run-stats";
+import type { StopReason } from "../lib/agent-limits";
 import { formatCost, formatTokens, type Cost } from "../lib/cost-format";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_PROMPT_LENGTH } from "../lib/images";
 
 type ChatMetadata = {
   fetchedAt?: number;
   steps?: number;
-  stepLimitReached?: boolean;
+  // Czas całego zadania i powód zatrzymania, gdy agent nie skończył sam (limit kroków, wywołań lub czasu).
+  durationMs?: number;
+  stopReason?: StopReason;
+  // Użytkownik kliknął „Stop” — zostaje to, co agent zdążył zrobić.
+  stoppedByUser?: boolean;
   // Koszt odpowiedzi z OpenRouter (USD) + kurs NBP do pokazania w złotówkach.
   cost?: Cost;
   modelId?: string;
@@ -119,20 +128,33 @@ const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "
 // Miniatura jako przycisk: klik powiększa obraz w czacie zamiast otwierać nową kartę.
 const thumbButton = { padding: 0, border: "none", background: "none", cursor: "zoom-in", display: "block" } as const;
 
-// Same emoji; nazwa narzędzia trafia do podpowiedzi (title). Nieznane pokazujemy pod surową nazwą.
+// Emoji narzędzi na liście kroków; obok emoji pokazujemy nazwę (toolDisplayName).
+// Nazwa narzędzia na liście kroków — wyszukiwanie po polsku, reszta tak jak w agencie.
+const toolDisplayName = (name: string) => (name === "web_search" ? "wyszukiwanie" : name);
+
 const TOOL_LABELS: Record<string, string> = {
   web_search: "🔎",
-  aktualnyCzas: "🕒",
+  czas: "🕒",
   dataZaDni: "📅",
   swietaWKraju: "🌍",
-  kursyWalut: "💱",
+  waluty: "💱",
+  swieta: "🎉",
+  pogoda: "🌤️",
+  wikipedia: "📖",
+  kalkulator: "➗",
+  notatki: "📝",
+  diagnostyka: "🩺",
   policzCene: "🧮",
+  kartaDnia: "🔮",
+  pogodaKosmiczna: "🌌",
+  radaNaDzis: "🧘",
+  roastMe: "🔥",
   generujObraz: "🎨",
 };
 
 
-export default function Chat() {
-  const [mode, setMode] = useState<"chat" | "analysis">("chat");
+export default function Chat({ travelDate }: { travelDate: string }) {
+  const [mode, setMode] = useState<"chat" | "analysis" | "travel">("chat");
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState<FileUIPart | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -157,12 +179,35 @@ export default function Chat() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Stan Reacta zmienia się dopiero po renderze — ref blokuje szybkie podwójne kliknięcie od razu.
   const generatingRef = useRef(false);
-  const { messages, sendMessage, setMessages, status, error } = useChat<ChatMessage>({
+  const { messages, sendMessage, setMessages, status, error, stop } = useChat<ChatMessage>({
     transport,
-    onFinish: ({ message }) => addCost(message.metadata?.cost),
+    onFinish: ({ message, isAbort }) => {
+      addCost(message.metadata?.cost);
+      if (!isAbort) return;
+      // Stop przed pierwszym fragmentem odpowiedzi = w rozmowie nie ma jeszcze dymka agenta, więc go dodajemy.
+      const stopped = { ...message, metadata: { ...message.metadata, stoppedByUser: true } };
+      setMessages((current) =>
+        current.some((m) => m.id === message.id)
+          ? current.map((m) => (m.id === message.id ? stopped : m))
+          : [...current, stopped],
+      );
+    },
   });
+  const isAgentWorking = status === "submitted" || status === "streaming";
 
-  const isBusy = status === "submitted" || status === "streaming" || isGenerating || isExtracting;
+  // Przewijanie na dół: zawsze po nowej wiadomości użytkownika, a w trakcie odpowiedzi tylko wtedy,
+  // gdy użytkownik jest przy dole — jeśli przewinął wyżej, żeby coś przeczytać, nie szarpiemy widokiem.
+  const chatBoxRef = useRef<HTMLDivElement>(null);
+  const stickToBottomRef = useRef(true);
+  const lastRole = messages.at(-1)?.role;
+  useEffect(() => {
+    const box = chatBoxRef.current;
+    if (!box) return;
+    if (lastRole === "user") stickToBottomRef.current = true;
+    if (stickToBottomRef.current) box.scrollTop = box.scrollHeight;
+  }, [messages, lastRole, status, isGenerating, isExtracting]);
+
+  const isBusy = isAgentWorking || isGenerating || isExtracting;
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -299,9 +344,12 @@ export default function Chat() {
             Koszt dziś: ≈ {formatCost(dailyCost.costUsd, dailyCost.usdPln)}
           </div>
         </div>
-        <button type="button" onClick={handleLogout} className="btn btn-ghost btn-small" title="Wyloguj">
-          Wyloguj
-        </button>
+        <div className="header-actions">
+          <ThemeToggle />
+          <button type="button" onClick={handleLogout} className="btn btn-ghost btn-small" title="Wyloguj">
+            Wyloguj
+          </button>
+        </div>
       </div>
 
       <div className="tabs">
@@ -317,6 +365,14 @@ export default function Chat() {
         >
           Analiza wiadomości 🔍
         </button>
+        <button type="button" onClick={() => setMode("travel")} disabled={mode === "travel"} className="btn" title="Asystent podróży">
+          Podróż 🧳
+        </button>
+      </div>
+
+      <div style={{ display: mode === "travel" ? "block" : "none" }}>
+        <TravelAssistant defaultDate={travelDate} />
+        <Link href="/dashboard" className="subtle">Otwórz asystenta podróży na osobnej stronie ↗</Link>
       </div>
 
       {/* Ukrywamy zamiast odmontowywać — przełączenie trybu nie kasuje rozmowy ani wyniku analizy. */}
@@ -325,7 +381,14 @@ export default function Chat() {
       </div>
 
       <div style={{ display: mode === "chat" ? "block" : "none" }}>
-        <div className="panel chat-box">
+        <div
+          ref={chatBoxRef}
+          className="panel chat-box"
+          onScroll={(e) => {
+            const box = e.currentTarget;
+            stickToBottomRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+          }}
+        >
           {messages.length === 0 && (
             <p className="empty">Agent gotowy, kawa też. Napisz pytanie, dodaj zdjęcie dokumentu albo opisz obraz do wygenerowania.</p>
           )}
@@ -339,25 +402,27 @@ export default function Chat() {
             const previous = messages[index - 1];
             const answersPhoto = previous?.role === "user" && previous.parts.some((part) => part.type === "file");
             const extracted = message.metadata?.extracted;
-            const toolSequence = toolCallSequence(message);
-            const stepLimitReached = message.metadata?.stepLimitReached === true;
+            const steps = toolSteps(message);
+            const stopReason = message.metadata?.stopReason;
+            const usedTools = steps.flat();
+            const toolCalls = usedTools.reduce((sum, tool) => sum + tool.count, 0);
+            const checkedNames = usedTools.map(({ name }) => toolDisplayName(name)).join(", ");
             const showModelId =
               message.role === "assistant" &&
               message.metadata?.modelId &&
               (message.metadata.kind === "generated-image" || message.metadata.kind === "extracted-json" || answersPhoto);
             return (
               <div key={message.id} className={`msg ${message.role === "user" ? "msg-user" : "msg-ai"}`}>
-                {toolSequence.length > 0 && (
+                {steps.length > 0 && (
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginBottom: 4 }}>
-                    {toolSequence.map((name, step) => (
-                      <span key={`${name}-${step}`} style={{ display: "contents" }}>
+                    {steps.map((tools, step) => (
+                      <span key={step} style={{ display: "contents" }}>
                         {step > 0 && <span className="msg-meta">→</span>}
-                        <span
-                          title={`${step + 1}. ${name}`}
-                          aria-label={`${step + 1}. ${name}`}
-                          className="tool-chip"
-                        >
-                          {TOOL_LABELS[name] ?? name}
+                        <span className="tool-chip">
+                          {step + 1}.{" "}
+                          {tools
+                            .map(({ name, count }) => `${TOOL_LABELS[name] ?? ""} ${toolDisplayName(name)}${count > 1 ? ` ×${count}` : ""}`)
+                            .join(" + ")}
                         </span>
                       </span>
                     ))}
@@ -367,9 +432,16 @@ export default function Chat() {
                 {message.parts.map((part, i) =>
                   part.type === "text" ? <span key={i}>{part.text}</span> : null,
                 )}
-                {stepLimitReached && hasText && (
+                {stopReason && hasText && (
                   <div className="warn" style={{ fontSize: 12, marginTop: 4 }}>
-                    ⚠ Przerwałem po {message.metadata?.steps} krokach — odpowiedź może być niepełna.
+                    ⚠ {stopMessage(stopReason, message.metadata?.steps ?? 0)} — powyżej to, co udało się ustalić.
+                  </div>
+                )}
+                {message.metadata?.stoppedByUser && (
+                  <div className="warn" style={{ fontSize: 12, marginTop: 4 }}>
+                    ⏹ Przerwane przez użytkownika
+                    {!hasText && steps.length > 0 &&
+                      ` — zdążyłem sprawdzić: ${checkedNames}.`}
                   </div>
                 )}
                 {files.map((file, i) => (
@@ -477,20 +549,30 @@ export default function Chat() {
                   </div>
                 )}
                 {message.role === "assistant" && !hasText && files.length === 0 && !extracted &&
+                  !message.metadata?.stoppedByUser &&
                   !message.parts.some((part) => part.type === "tool-generujObraz") && (
                   <span className="status">
                     {/* Trwa odpowiedź = model jeszcze używa narzędzi; skończona bez tekstu = zabezpieczenie. */}
                     {isLast && isBusy
                       ? "Korzystam z narzędzi, to może chwilę potrwać…"
-                      : stepLimitReached
-                        ? `Przerwałem po ${message.metadata?.steps} krokach. Podziel zadanie na mniejsze pytania.`
-                        : "Nie udało się przygotować odpowiedzi. Spróbuj zadać krótsze pytanie."}
+                      : stopReason
+                        ? `${stopMessage(stopReason, message.metadata?.steps ?? 0)}. Udało się sprawdzić: ${
+                            checkedNames || "nic"
+                          }. Podziel zadanie na mniejsze pytania.`
+                        : isLast && error
+                          ? "Odpowiedź przerwana — powód pod rozmową."
+                          : "Nie udało się przygotować odpowiedzi. Spróbuj zadać krótsze pytanie."}
                   </span>
                 )}
                 {showModelId && (
                   <div className="msg-meta">
                     {message.metadata?.imageStyle && <>styl: {message.metadata.imageStyle} · </>}
                     model: {message.metadata?.modelId}
+                  </div>
+                )}
+                {message.role === "assistant" && message.metadata?.durationMs !== undefined && (
+                  <div className="msg-meta">
+                    {formatRunStats(message.metadata.steps ?? 0, toolCalls, message.metadata.durationMs)}
                   </div>
                 )}
                 {message.role === "assistant" && message.metadata?.cost && message.metadata.cost.tokens > 0 && (
@@ -589,12 +671,17 @@ export default function Chat() {
           >
             {isGenerating ? "Generuję…" : "Wygeneruj obraz 🎨"}
           </button>
+          {isAgentWorking && (
+            <button type="button" onClick={() => stop()} className="btn btn-stop" title="Przerwij pracę agenta">
+              ⏹ Stop
+            </button>
+          )}
           <button
             type="submit"
             disabled={isBusy || (input.trim() === "" && !photo)}
             className="btn"
             title="Wyślij wiadomość"
-            style={{ marginLeft: "auto" }}
+            style={{ marginLeft: isAgentWorking ? undefined : "auto" }}
           >
             {isBusy ? "Pracuję…" : "Wyślij"}
           </button>

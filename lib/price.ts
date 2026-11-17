@@ -39,7 +39,7 @@ export const policzCene = tool({
     "zwraca sumę netto, VAT 23% i brutto oraz rozbicie dla jednej konsultacji, z zaokrągleniem jak na fakturze. " +
     "Użyj zawsze, gdy podajesz kwotę za więcej niż jedną konsultację, kwotę netto lub VAT albo przygotowujesz ofertę — " +
     "nie licz tego samodzielnie, nawet jeśli mnożenie wydaje się proste. " +
-    "Do przeliczenia na inną walutę użyj potem narzędzia kursyWalut.",
+    "Do przeliczenia na inną walutę użyj potem narzędzia waluty.",
   inputSchema: z.object({
     liczbaKonsultacji: z
       .number()

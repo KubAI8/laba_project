@@ -1,4 +1,4 @@
-import { APICallError } from "ai";
+import { APICallError, StreamProviderError } from "ai";
 
 // Wspólne limity dla przeglądarki (szybka informacja) i serwera (prawdziwa kontrola).
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -50,7 +50,9 @@ export function readImagePrompt(body: unknown): string | null {
 // Błędy OpenRouter zamieniamy na zdania po polsku. Szczegóły techniczne zostają w logu serwera.
 export function describeModelError(error: unknown, kind: "chat" | "image"): string {
   const message = error instanceof Error ? error.message : String(error);
-  if (APICallError.isInstance(error)) {
+  // Błąd przed startem odpowiedzi to APICallError; błąd w trakcie streamu (np. 429 w drugim kroku,
+  // po wywołaniu narzędzia) przychodzi jako StreamProviderError — oba mają statusCode.
+  if (APICallError.isInstance(error) || StreamProviderError.isInstance(error)) {
     const status = error.statusCode;
     if (status === 404 && /image|vision|modalit/i.test(message)) {
       return "Wybrany model czatu nie obsługuje zdjęć. Zmień OPENROUTER_MODEL na model z obsługą obrazów (np. Gemini).";
@@ -61,7 +63,7 @@ export function describeModelError(error: unknown, kind: "chat" | "image"): stri
         : "Model jest teraz niedostępny w OpenRouter. Sprawdź nazwę modelu albo spróbuj później.";
     }
     if (status === 402) return "Brak środków na koncie OpenRouter.";
-    if (status === 429) return "Za dużo zapytań naraz. Odczekaj chwilę i spróbuj ponownie.";
+    if (status === 429) return "Model jest chwilowo przeciążony (limit zapytań u dostawcy). Odczekaj kilkanaście sekund i wyślij wiadomość ponownie.";
     if (status !== undefined && status >= 500) return "Serwer modelu ma chwilowe problemy. Spróbuj za chwilę.";
   }
   return kind === "image"

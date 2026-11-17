@@ -6,7 +6,7 @@ import { MockLanguageModelV4, convertArrayToReadableStream } from "ai/test";
 import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { dataZaDni } from "../lib/current-time.ts";
 import { createChatMetadata } from "../lib/step-limit.ts";
-import { toolCallSequence } from "../lib/tool-labels.ts";
+import { toolSteps } from "../lib/tool-labels.ts";
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
@@ -42,6 +42,6 @@ test("stream: po odpowiedzi tekstowej części narzędzi (etykiety) nadal są w 
     last = message;
   }
   assert.ok(last);
-  assert.deepEqual(toolCallSequence(last), ["dataZaDni"]);
+  assert.deepEqual(toolSteps(last), [[{ name: "dataZaDni", count: 1 }]]);
   assert.ok(last.parts.some((p) => p.type === "text"));
 });

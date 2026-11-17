@@ -1,6 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { getWarsawTime } from "./current-time.ts";
+import { fetchedAt, getWarsawTime } from "./current-time.ts";
 
 // Święta z publicznego API Nager.Date (bez klucza): GET /api/v3/PublicHolidays/{rok}/{kod kraju}.
 // Odpowiedź: [{ date, localName, name, countryCode, global, counties, types }]; nieznany kraj → 404.
@@ -46,16 +46,25 @@ export type Holiday = z.infer<typeof holidaySchema>;
 // na cały czas życia serwera. Trzymamy obietnicę (Promise), żeby dwa równoczesne pytania nie pobierały dwa razy.
 const cache = new Map<string, Promise<Holiday[]>>();
 
-async function fetchHolidays(country: CountryCode, year: number, fetchFn: typeof fetch): Promise<Holiday[]> {
+// Błąd z kodem HTTP — narzędzie swieta odróżnia „nie ma takiego kraju” (404) od awarii serwisu.
+export class HolidayApiError extends Error {
+  status: number;
+  constructor(status: number) {
+    super(`Nager.Date HTTP ${status}`);
+    this.status = status;
+  }
+}
+
+async function fetchHolidays(country: string, year: number, fetchFn: typeof fetch): Promise<Holiday[]> {
   const response = await fetchFn(`${NAGER_URL}/${year}/${country}`, {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`Nager.Date HTTP ${response.status}`);
+  if (!response.ok) throw new HolidayApiError(response.status);
   return z.array(holidaySchema).parse(await response.json());
 }
 
-export function getHolidays(country: CountryCode, year: number, fetchFn: typeof fetch = fetch): Promise<Holiday[]> {
+export function getHolidays(country: string, year: number, fetchFn: typeof fetch = fetch): Promise<Holiday[]> {
   const key = `${country}-${year}`;
   if (!cache.has(key)) {
     // Nieudane pobranie nie zostaje w cache — następne pytanie spróbuje ponownie.
@@ -137,4 +146,45 @@ export const swietaWKraju = tool({
     kraj: z.enum(COUNTRY_CODES).describe("Kod kraju klienta (ISO 3166-1), np. PL, DE, UA. Domyślnie PL dla klientów z Polski."),
   }),
   execute: async ({ data, kraj }) => checkDay(kraj, data),
+});
+
+// Lista dni wolnych w roku — dowolny kraj obsługiwany przez Nager.Date (nie tylko lista COUNTRIES).
+export async function listHolidays(country: string, year: number, fetchFn: typeof fetch = fetch) {
+  const kraj = country.toUpperCase();
+  const base = { kraj, nazwaKraju: COUNTRIES[kraj as CountryCode] ?? kraj, rok: year };
+  try {
+    const holidays = await getHolidays(kraj, year, fetchFn);
+    const dniWolne = holidays.filter((h) => h.global && h.types.includes("Public"));
+    return {
+      ...base,
+      liczbaDniWolnych: dniWolne.length,
+      dniWolne: dniWolne.map((h) => ({ data: h.date, dzienTygodnia: weekdayPl(h.date), nazwa: h.localName, nazwaAngielska: h.name })),
+      // Regionalnych świąt nie wypisujemy (w USA czy Niemczech jest ich dużo) — tylko liczba.
+      swietaRegionalne: holidays.filter((h) => !h.global).length,
+      zrodlo: "Nager.Date (date.nager.at)",
+      pobrano: fetchedAt(),
+    };
+  } catch (error) {
+    if (error instanceof HolidayApiError && error.status === 404) {
+      return { ...base, blad: `Nie znam kraju o kodzie ${kraj}. Podaj dwuliterowy kod ISO, np. PL, DE, US.`, pobrano: fetchedAt() };
+    }
+    console.error("Błąd API świąt:", error);
+    return { ...base, blad: "Nie udało się pobrać świąt — serwis Nager.Date nie odpowiada. Spróbuj za chwilę.", pobrano: fetchedAt() };
+  }
+}
+
+export const swieta = tool({
+  description:
+    "Zwraca listę dni wolnych od pracy (święta ogólnokrajowe) w podanym kraju i roku, z datami i nazwami. " +
+    "Użyj, gdy ktoś pyta o wszystkie święta w roku, „jakie są dni wolne w Niemczech w 2027”, „ile świąt wypada w tygodniu”. " +
+    "Do sprawdzenia jednej konkretnej daty (czy to dzień roboczy, najbliższy dzień roboczy) użyj swietaWKraju. " +
+    "Nie wypisuj świąt z pamięci.",
+  inputSchema: z.object({
+    kraj: z
+      .string()
+      .regex(/^[A-Za-z]{2}$/)
+      .describe("Dwuliterowy kod kraju ISO 3166-1, np. PL, DE, US, JP."),
+    rok: z.number().int().min(2000).max(2100).describe("Rok, np. 2027."),
+  }),
+  execute: async ({ kraj, rok }) => listHolidays(kraj, rok),
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import ThemeToggle from "./theme-toggle";
 
 export default function Login() {
   const [password, setPassword] = useState("");
@@ -43,6 +44,9 @@ export default function Login() {
 
   return (
     <main className="login">
+      <div className="login-theme">
+        <ThemeToggle />
+      </div>
       <h1 className="title">Studio Nova · Agent</h1>
       <p className="subtle">Panel dla zespołu. Hasło, proszę — kawa czeka po drugiej stronie.</p>
       <form onSubmit={handleSubmit}>

@@ -1,6 +1,7 @@
 import { readOpenRouterCost } from "./cost.ts";
+import type { StopReason } from "./agent-limits.ts";
 
-// Metadane odpowiedzi czatu: czas pobrania, ID modelu z API, limit kroków oraz koszt i tokeny.
+// Metadane odpowiedzi czatu: czas pobrania, ID modelu z API, kroki, czas zadania, powód zatrzymania oraz koszt i tokeny.
 // Liczniki żyją w domknięciu — jedna funkcja na jedno zapytanie.
 type StreamPart = {
   type: string;
@@ -13,8 +14,13 @@ type StreamPart = {
 
 export function createChatMetadata(
   maxSteps: number,
-  { now = Date.now, usdPln }: { now?: () => number; usdPln?: number } = {},
+  {
+    now = Date.now,
+    usdPln,
+    stopReason = () => undefined,
+  }: { now?: () => number; usdPln?: number; stopReason?: () => StopReason | undefined } = {},
 ) {
+  const startedAt = now();
   let finishedSteps = 0;
   let costUsd = 0;
   let tokens = 0;
@@ -33,9 +39,14 @@ export function createChatMetadata(
       tokens += output?.tokens ?? 0;
       return undefined;
     }
-    // Wszystkie kroki zużyte = agent nie skończył sam, tylko zatrzymał go limit.
+    // Limit = agent nie skończył sam: zużył kroki, wywołania narzędzi albo czas.
     if (part.type === "finish") {
-      return { steps: finishedSteps, stepLimitReached: finishedSteps >= maxSteps, cost: { costUsd, tokens, usdPln } };
+      return {
+        steps: finishedSteps,
+        durationMs: now() - startedAt,
+        stopReason: stopReason() ?? (finishedSteps >= maxSteps ? "steps" : undefined),
+        cost: { costUsd, tokens, usdPln },
+      };
     }
     return undefined;
   };

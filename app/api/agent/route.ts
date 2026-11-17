@@ -1,33 +1,42 @@
 import {
   streamText,
   UIMessage,
+  consumeStream,
   convertToModelMessages,
   createUIMessageStreamResponse,
   isStepCount,
   toUIMessageStream,
 } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, isValidSession } from "../../../lib/session";
+import { requireSession } from "../../../lib/session";
 import { MAX_MESSAGE_LENGTH, hasOnlyConversationRoles, readAnalyzeMessage } from "../../../lib/request-guards";
 import { describeModelError, findInvalidImagePart, IMAGE_MODEL_ID } from "../../../lib/images";
 import { LAST_STEP_INSTRUCTIONS, MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../../../lib/chat-instructions";
-import { aktualnyCzas, dataZaDni } from "../../../lib/current-time";
-import { kursyWalut } from "../../../lib/nbp-rates";
+import { czas, dataZaDni } from "../../../lib/current-time";
+import { waluty } from "../../../lib/nbp-rates";
 import { policzCene } from "../../../lib/price";
-import { swietaWKraju } from "../../../lib/holidays";
+import { swieta, swietaWKraju } from "../../../lib/holidays";
 import { createImageTool } from "../../../lib/image-tool";
+import { pogoda } from "../../../lib/weather";
+import { wikipedia } from "../../../lib/wikipedia";
+import { kalkulator } from "../../../lib/calculator";
+import { notatki } from "../../../lib/notes";
+import { createDiagnosticsTool } from "../../../lib/diagnostics";
+import { kartaDnia } from "../../../lib/tarot";
+import { pogodaKosmiczna } from "../../../lib/space-weather";
+import { radaNaDzis } from "../../../lib/advice";
+import { roastMe } from "../../../lib/roast";
 import { analysisResponse, analyzeMessage } from "../../../lib/analyze";
+import { prepareHistory } from "../../../lib/chat-history";
 import { createChatMetadata } from "../../../lib/step-limit";
 import { getUsdPlnRate } from "../../../lib/cost";
+import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
 
 // Jeden endpoint, dwa tryby: "chat" (streaming + narzędzia) i "analyze" (wynik strukturalny JSON).
 export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy OpenRouter, niezależnie od trybu.
-  const cookieStore = await cookies();
-  if (!isValidSession(cookieStore.get(SESSION_COOKIE)?.value)) {
-    return Response.json({ ok: false, message: "Brak dostępu. Zaloguj się hasłem warsztatowym." }, { status: 401 });
-  }
+  const denied = await requireSession();
+  if (denied) return denied;
 
   // Klucz czytamy tylko tutaj, na serwerze — nigdy nie trafia do przeglądarki.
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -44,7 +53,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  if (body?.mode === "chat") return chat(body, apiKey, model);
+  if (body?.mode === "chat") return chat(req, body, apiKey, model);
   if (body?.mode === "analyze") return analyze(body, apiKey, model);
   return Response.json({ ok: false, message: 'Nieznany tryb. Dozwolone: "chat" albo "analyze".' }, { status: 400 });
 }
@@ -63,7 +72,7 @@ async function analyze(body: unknown, apiKey: string, model: string) {
   return analysisResponse(result);
 }
 
-async function chat(body: { messages?: unknown }, apiKey: string, model: string) {
+async function chat(req: Request, body: { messages?: unknown }, apiKey: string, model: string) {
   // Cała dotychczasowa rozmowa przychodzi z przeglądarki, więc sprawdzamy role i zdjęcia.
   const messages = body.messages as UIMessage[];
   if (!hasOnlyConversationRoles(messages)) {
@@ -90,43 +99,69 @@ async function chat(body: { messages?: unknown }, apiKey: string, model: string)
     },
   });
 
-  const tools = {
+  // Budżet zadania: kroki, wywołania narzędzi i czas liczone od tej chwili.
+  const budget = createTaskBudget({ maxSteps: MAX_STEPS });
+
+  const tools = budget.guard({
     // Wyszukiwanie wykonuje OpenRouter po swojej stronie; "native" = wyszukiwarka dostawcy modelu.
     web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
-    aktualnyCzas,
+    pogoda,
+    waluty,
+    swieta,
+    wikipedia,
+    kalkulator,
+    czas,
+    notatki,
+    diagnostyka: createDiagnosticsTool({ modelId: model, maxSteps: MAX_STEPS, toolNames: () => Object.keys(tools) }),
     dataZaDni,
-    kursyWalut,
     policzCene,
     swietaWKraju,
+    kartaDnia,
+    pogodaKosmiczna,
+    radaNaDzis,
+    roastMe,
     generujObraz: createImageTool(
       imageProvider.imageModel(IMAGE_MODEL_ID),
       () => reportedImageModel,
       () => reportedImageCost,
     ),
-  };
+    // Obraz generuje się dłużej niż 10 s i ma własną obsługę błędów — bez nakładki.
+  }, ["generujObraz"]);
 
   const result = streamText({
     // usage.include: OpenRouter dołącza koszt kroku (USD) do odpowiedzi.
     model: openrouter(model, { usage: { include: true } }),
     instructions: STUDIO_NOVA_INSTRUCTIONS,
     // tools tutaj = toModelOutput działa też dla obrazów z wcześniejszych wiadomości w historii.
-    messages: await convertToModelMessages(messages, { tools }),
+    // prepareHistory: bez przerwanych wywołań narzędzi, ze znacznikiem przy odpowiedziach zatrzymanych „Stop”.
+    messages: await convertToModelMessages(prepareHistory(messages), { tools }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
-    // Kroki liczone od 0. W ostatnim wyłączamy narzędzia, żeby model zawsze napisał tekst.
-    prepareStep: ({ stepNumber }) =>
-      stepNumber === MAX_STEPS - 1 ? { toolChoice: "none", instructions: LAST_STEP_INSTRUCTIONS } : undefined,
+    // Kroki liczone od 0. Ostatni krok (limit kroków, wywołań albo czasu) jest bez narzędzi,
+    // żeby model zawsze napisał tekst z tym, co udało się ustalić.
+    prepareStep: ({ stepNumber, steps }) => {
+      const toolCalls = steps.reduce((sum, step) => sum + step.toolCalls.length, 0);
+      return budget.finalStepReason(stepNumber, toolCalls)
+        ? { toolChoice: "none", instructions: LAST_STEP_INSTRUCTIONS }
+        : undefined;
+    },
+    // „Stop” w czacie zrywa połączenie — przekazujemy to dalej, żeby model i narzędzia też przestały.
+    abortSignal: req.signal,
+    // Twardy bezpiecznik — normalnie ostatni krok zaczyna się wcześniej (patrz FINAL_ANSWER_RESERVE_MS).
+    timeout: { totalMs: MAX_TASK_MS },
   });
 
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
       stream: result.stream,
       sendSources: true,
-      messageMetadata: createChatMetadata(MAX_STEPS, { usdPln }),
+      messageMetadata: createChatMetadata(MAX_STEPS, { usdPln, stopReason: budget.stopReason }),
       onError: (error) => {
         console.error("Błąd OpenRouter:", error);
         return describeModelError(error, "chat");
       },
     }),
+    // Dokończa odczyt strumienia po przerwaniu — bez tego zerwane połączenie może wisieć.
+    consumeSseStream: consumeStream,
   });
 }
