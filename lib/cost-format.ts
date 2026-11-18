@@ -11,5 +11,5 @@ export function formatCost(costUsd: number): string {
 }
 
 export function formatTokens(tokens: number): string {
-  return `🪙 ${tokens.toLocaleString("pl-PL")}`;
+  return `⬡ ${tokens.toLocaleString("pl-PL")}`;
 }

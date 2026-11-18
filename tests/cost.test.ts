@@ -19,8 +19,8 @@ test("format: centy (¢) poniżej dolara, dolary ($) od dolara w górę", () => 
   assert.equal(formatCost(1), "$1.00");
   assert.equal(formatCost(2.345), "$2.35");
   assert.equal(formatCost(0), "0.000¢");
-  assert.match(formatTokens(1830), /^🪙 1\s?830$/); // separator tysięcy zależy od wersji ICU
-  assert.equal(formatTokens(1), "🪙 1");
+  assert.match(formatTokens(1830), /^⬡ 1\s?830$/); // separator tysięcy zależy od wersji ICU
+  assert.equal(formatTokens(1), "⬡ 1");
 });
 
 test("metadane: koszt i tokeny sumują się po krokach i obrazie z narzędzia", () => {
