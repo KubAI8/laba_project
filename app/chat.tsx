@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type FileUIPart, type UIMessage } from "ai";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -153,21 +154,30 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 
+// Co ile sekund czat pyta serwer, czy agent pracujący w tle już skończył.
+const BACKGROUND_POLL_MS = 2000;
+
 export default function Chat({
   travelDate,
-  conversationId: initialConversationId,
+  conversationId,
   initialMessages,
+  running,
+  pendingText,
 }: {
   travelDate: string;
-  // Rozmowa wczytana z bazy po odświeżeniu (albo nowy, pusty identyfikator).
+  // Rozmowa wczytana z bazy po odświeżeniu (albo nowy, pusty identyfikator). Zmiana rozmowy montuje czat od nowa.
   conversationId: string;
   initialMessages: UIMessage[];
+  // Agent odpowiada w tle na pytanie pendingText (jeszcze niezapisane razem z odpowiedzią).
+  running: boolean;
+  pendingText: string | null;
 }) {
-  const [conversationId, setConversationId] = useState(initialConversationId);
+  const router = useRouter();
   // Adres zawsze wskazuje bieżącą rozmowę, więc F5 wraca do niej, a nie do „ostatniej” z bazy.
   useEffect(() => {
     window.history.replaceState(null, "", `/?c=${conversationId}`);
   }, [conversationId]);
+  const [backgroundRunning, setBackgroundRunning] = useState(running);
   const [mode, setMode] = useState<"chat" | "analysis" | "travel">("chat");
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState<FileUIPart | null>(null);
@@ -193,9 +203,15 @@ export default function Chat({
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Stan Reacta zmienia się dopiero po renderze — ref blokuje szybkie podwójne kliknięcie od razu.
   const generatingRef = useRef(false);
-  const { messages, sendMessage, setMessages, status, error, stop, clearError } = useChat<ChatMessage>({
+  const { messages, sendMessage, setMessages, status, error, stop } = useChat<ChatMessage>({
     transport,
-    messages: initialMessages as ChatMessage[],
+    // Pytanie, na które agent odpowiada w tle, pokazujemy od razu — w bazie trafi razem z odpowiedzią.
+    messages: [
+      ...(initialMessages as ChatMessage[]),
+      ...(running && pendingText
+        ? [{ id: "pending-question", role: "user" as const, parts: [{ type: "text" as const, text: pendingText }] }]
+        : []),
+    ],
     onFinish: ({ message, isAbort }) => {
       addCost(message.metadata?.cost);
       if (!isAbort) return;
@@ -210,6 +226,22 @@ export default function Chat({
   });
   const isAgentWorking = status === "submitted" || status === "streaming";
 
+  // Agent pracuje w tle (wróciliśmy do rozmowy, w której odpowiedź jeszcze się pisze): pytamy serwer, aż skończy,
+  // i wtedy podmieniamy rozmowę na zapisaną z bazy.
+  useEffect(() => {
+    if (!backgroundRunning) return;
+    const timer = setInterval(async () => {
+      const response = await fetch(`/api/conversations/${conversationId}`).catch(() => null);
+      if (response?.status === 401) return window.location.reload(); // sesja wygasła — wracamy do logowania
+      if (!response?.ok) return;
+      const data = await response.json().catch(() => null);
+      if (!data || data.running) return;
+      setMessages(data.messages);
+      setBackgroundRunning(false);
+    }, BACKGROUND_POLL_MS);
+    return () => clearInterval(timer);
+  }, [backgroundRunning, conversationId, setMessages]);
+
   // Przewijanie na dół: zawsze po nowej wiadomości użytkownika, a w trakcie odpowiedzi tylko wtedy,
   // gdy użytkownik jest przy dole — jeśli przewinął wyżej, żeby coś przeczytać, nie szarpiemy widokiem.
   const chatBoxRef = useRef<HTMLDivElement>(null);
@@ -222,7 +254,7 @@ export default function Chat({
     if (stickToBottomRef.current) box.scrollTop = box.scrollHeight;
   }, [messages, lastRole, status, isGenerating, isExtracting]);
 
-  const isBusy = isAgentWorking || isGenerating || isExtracting;
+  const isBusy = isAgentWorking || isGenerating || isExtracting || backgroundRunning;
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -341,7 +373,7 @@ export default function Chat({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (input.trim() === "" && !photo) return;
+    if ((input.trim() === "" && !photo) || backgroundRunning) return;
     sendMessage(
       { text: input.trim() || DEFAULT_PHOTO_QUESTION, files: photo ? [photo] : undefined },
       { body: { conversationId } },
@@ -350,14 +382,16 @@ export default function Chat({
     setPhoto(null);
   }
 
-  // Nowa rozmowa = nowy identyfikator i pusty czat. Stara zostaje w bazie i wróci, gdy będzie ostatnia.
+  // Nowa rozmowa = przejście pod nowy identyfikator: czat montuje się od nowa, a stara rozmowa zostaje w bazie.
+  // Odpowiedź, która jeszcze się pisze, serwer dokończy sam (praca w tle) i zobaczysz ją w „Historii”.
   function handleNewConversation() {
-    setConversationId(crypto.randomUUID());
-    setMessages([]);
-    clearError();
-    setInput("");
-    setPhoto(null);
-    setPhotoError(null);
+    router.push(`/?c=${crypto.randomUUID()}`);
+  }
+
+  // Stop musi dojść do serwera osobno: zerwanie połączenia nie przerywa już odpowiedzi, bo mogło oznaczać zmianę rozmowy.
+  function handleStop() {
+    fetch(`/api/conversations/${conversationId}/stop`, { method: "POST", keepalive: true }).catch(() => {});
+    if (isAgentWorking) stop();
   }
 
   return (
@@ -379,9 +413,9 @@ export default function Chat({
           <button
             type="button"
             onClick={handleNewConversation}
-            disabled={isBusy || messages.length === 0}
+            disabled={messages.length === 0}
             className="btn btn-ghost btn-small"
-            title="Zacznij pustą rozmowę (poprzednia zostaje zapisana)"
+            title="Zacznij pustą rozmowę (poprzednia zostaje zapisana, a jej odpowiedź dokończy się w tle)"
           >
             Nowa rozmowa
           </button>
@@ -641,6 +675,9 @@ export default function Chat({
             );
           })}
           {status === "submitted" && <p className="status">Agent myśli…</p>}
+          {backgroundRunning && (
+            <p className="status">Agent pracuje w tle nad tą rozmową. Odpowiedź pojawi się tutaj sama, możesz też wejść w inną rozmowę.</p>
+          )}
           {isGenerating && <p className="status">Mieszam farby, maluję…</p>}
           {isExtracting && <p className="status">Odczytuję dane z dokumentu…</p>}
         </div>
@@ -711,8 +748,8 @@ export default function Chat({
           >
             {isGenerating ? "Generuję…" : "Wygeneruj obraz 🎨"}
           </button>
-          {isAgentWorking && (
-            <button type="button" onClick={() => stop()} className="btn btn-stop" title="Przerwij pracę agenta">
+          {(isAgentWorking || backgroundRunning) && (
+            <button type="button" onClick={handleStop} className="btn btn-stop" title="Przerwij pracę agenta">
               ⏹ Stop
             </button>
           )}
@@ -721,7 +758,7 @@ export default function Chat({
             disabled={isBusy || (input.trim() === "" && !photo)}
             className="btn"
             title="Wyślij wiadomość"
-            style={{ marginLeft: isAgentWorking ? undefined : "auto" }}
+            style={{ marginLeft: isAgentWorking || backgroundRunning ? undefined : "auto" }}
           >
             {isBusy ? "Pracuję…" : "Wyślij"}
           </button>

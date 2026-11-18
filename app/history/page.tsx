@@ -6,6 +6,7 @@ import { formatMessageCount, listConversations, type ConversationSummary } from 
 import { getSupabase } from "../../lib/supabase";
 import Login from "../login";
 import ThemeToggle from "../theme-toggle";
+import AutoRefresh from "./auto-refresh";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("pl-PL", {
@@ -50,6 +51,7 @@ export default async function HistoryPage() {
         </div>
       </div>
 
+      <AutoRefresh active={conversations.some((conversation) => conversation.running)} />
       <div className="panel">
         {failed ? (
           <p className="empty">Nie udało się wczytać historii. Spróbuj odświeżyć stronę.</p>
@@ -62,7 +64,9 @@ export default async function HistoryPage() {
                 <Link href={`/?c=${conversation.id}`} prefetch={false} className="history-item">
                   <span className="history-title">{conversation.title}</span>
                   <span className="history-meta">
-                    {formatDate(conversation.lastMessageAt)} · {formatMessageCount(conversation.messageCount)}
+                    {conversation.running && <>⏳ agent pracuje… · </>}
+                    {formatDate(conversation.lastMessageAt)}
+                    {conversation.messageCount > 0 && <> · {formatMessageCount(conversation.messageCount)}</>}
                   </span>
                 </Link>
               </li>

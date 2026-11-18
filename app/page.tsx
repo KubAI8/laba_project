@@ -3,7 +3,7 @@ import type { UIMessage } from "ai";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, isValidSession } from "../lib/session";
 import { tomorrowWarsaw } from "../lib/travel";
-import { isConversationId, loadConversation, loadLastConversation } from "../lib/conversations";
+import { isConversationId, loadConversationView, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
 import Chat from "./chat";
 import Login from "./login";
@@ -18,6 +18,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
   const requested = (await searchParams).c;
   let conversationId: string | undefined;
   let messages: UIMessage[] = [];
+  // Agent może jeszcze odpowiadać w tle na ostatnie pytanie tej rozmowy — wtedy czat pokazuje je i czeka na wynik.
+  let running = false;
+  let pendingText: string | null = null;
 
   // Odczyt z bazy dopiero po sprawdzeniu sesji. Brak bazy albo błąd = pusty czat, bez wywrotki strony.
   const supabase = getSupabase();
@@ -25,7 +28,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
     if (isConversationId(requested)) {
       // Id spoza bazy to po prostu nowa rozmowa (tak działa „Nowa rozmowa”): pusta, dopóki nic nie wyślesz.
       conversationId = requested;
-      if (supabase) messages = await loadConversation(supabase, requested);
+      if (supabase) ({ messages, running, pendingText } = await loadConversationView(supabase, requested));
     } else if (supabase) {
       const last = await loadLastConversation(supabase);
       conversationId = last?.id;
@@ -38,5 +41,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
 
   // Domyślna data podróży z serwera — bez rozjazdu dat przy hydratacji.
   // key: przejście na inną rozmowę montuje czat od nowa, więc nic ze starej nie zostaje w stanie.
-  return <Chat key={conversationId} travelDate={tomorrowWarsaw()} conversationId={conversationId} initialMessages={messages} />;
+  return (
+    <Chat
+      key={conversationId}
+      travelDate={tomorrowWarsaw()}
+      conversationId={conversationId}
+      initialMessages={messages}
+      running={running}
+      pendingText={pendingText}
+    />
+  );
 }

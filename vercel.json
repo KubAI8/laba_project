@@ -1,7 +1,1 @@
-{
-  "functions": {
-    "app/api/agent/route.ts": {
-      "supportsCancellation": true
-    }
-  }
-}
+{}

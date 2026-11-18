@@ -29,11 +29,16 @@ import { roastMe } from "../../../lib/roast";
 import { analysisResponse, analyzeMessage } from "../../../lib/analyze";
 import { prepareHistory } from "../../../lib/chat-history";
 import { loadPreferences, preferencesInstructions } from "../../../lib/profile";
-import { isConversationId, saveExchange } from "../../../lib/conversations";
+import { isConversationId, messageContent, saveExchange, titleFromText } from "../../../lib/conversations";
+import { startRun, watchRun } from "../../../lib/conversation-runs";
 import { getSupabase } from "../../../lib/supabase";
 import { createChatMetadata } from "../../../lib/step-limit";
 import { getUsdPlnRate } from "../../../lib/cost";
 import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
+import { after } from "next/server";
+
+// Zapas ponad limit zadania, po którym zegar sam zamyka pracę w tle, gdyby strumień nie dotarł do końca.
+const RUN_GUARD_EXTRA_MS = 30_000;
 
 // Jeden endpoint, dwa tryby: "chat" (streaming + narzędzia) i "analyze" (wynik strukturalny JSON).
 export async function POST(req: Request) {
@@ -91,6 +96,52 @@ async function chat(
   // Id rozmowy wymyśla przeglądarka; bez poprawnego uuid czat działa, tylko nic się nie zapisuje.
   const conversationId = isConversationId(body.conversationId) ? body.conversationId : null;
 
+  // Praca w tle: od teraz odpowiedź kończy się na serwerze nawet po zmianie rozmowy, F5 albo zamknięciu karty.
+  // Bez bazy (albo gdy zapis stanu się nie uda) wracamy do dawnego trybu: zerwane połączenie przerywa odpowiedź.
+  let run: ReturnType<typeof watchRun> | null = null;
+  const supabase = getSupabase();
+  const question = messages.at(-1);
+  const questionText = question?.role === "user" ? messageContent(question) : "";
+  if (supabase && conversationId && questionText) {
+    try {
+      const started = await startRun(supabase, { conversationId, title: titleFromText(questionText), pendingText: questionText });
+      if (started === "busy") {
+        return new Response("Agent nadal odpowiada na poprzednią wiadomość w tej rozmowie. Poczekaj na odpowiedź albo kliknij Stop.", {
+          status: 409,
+        });
+      }
+      const watcher = watchRun(supabase, conversationId, MAX_TASK_MS + RUN_GUARD_EXTRA_MS);
+      run = watcher;
+      // Funkcja nie może zasnąć, zanim odpowiedź zostanie zapisana, także gdy przeglądarka już się rozłączyła.
+      after(() => watcher.done);
+    } catch (error) {
+      console.error("Nie udało się oznaczyć pracy w tle — odpowiedź działa tylko przy otwartej karcie:", error);
+    }
+  }
+
+  try {
+    return await streamChat({ req, messages, conversationId, run, apiKey, model });
+  } catch (error) {
+    await run?.end(); // błąd przed startem strumienia nie może zostawić rozmowy „w toku”
+    throw error;
+  }
+}
+
+async function streamChat({
+  req,
+  messages,
+  conversationId,
+  run,
+  apiKey,
+  model,
+}: {
+  req: Request;
+  messages: UIMessage[];
+  conversationId: string | null;
+  run: ReturnType<typeof watchRun> | null;
+  apiKey: string;
+  model: string;
+}) {
   // Pamięć użytkownika z bazy (sesja już sprawdzona wyżej); brak bazy lub wiersza = brak preferencji.
   const profileNote = preferencesInstructions(await loadPreferences());
 
@@ -158,8 +209,9 @@ async function chat(
         ? { toolChoice: "none", instructions: LAST_STEP_INSTRUCTIONS + profileNote }
         : undefined;
     },
-    // „Stop” w czacie zrywa połączenie — przekazujemy to dalej, żeby model i narzędzia też przestały.
-    abortSignal: req.signal,
+    // Z pracą w tle model zatrzymuje dopiero Stop (przez bazę), a zerwane połączenie nie — odpowiedź ma się dokończyć.
+    // Bez niej „Stop” zrywa połączenie i przekazujemy to dalej, żeby model i narzędzia też przestały.
+    abortSignal: run?.signal ?? req.signal,
     // Twardy bezpiecznik — normalnie ostatni krok zaczyna się wcześniej (patrz FINAL_ANSWER_RESERVE_MS).
     timeout: { totalMs: MAX_TASK_MS },
   });
@@ -170,15 +222,18 @@ async function chat(
       sendSources: true,
       messageMetadata: createChatMetadata(MAX_STEPS, { usdPln, stopReason: budget.stopReason }),
       // Zapis raz, po zakończeniu odpowiedzi (także po „Stop”): ostatnie pytanie użytkownika + gotowa odpowiedź.
-      // Błąd bazy nie psuje czatu — odpowiedź i tak już dotarła do przeglądarki.
+      // Błąd bazy nie psuje czatu — odpowiedź i tak już dotarła do przeglądarki. Na końcu zawsze zamykamy pracę w tle.
       onEnd: async ({ responseMessage }) => {
-        const supabase = getSupabase();
-        const question = messages.at(-1);
-        if (!supabase || !conversationId || question?.role !== "user") return;
         try {
-          await saveExchange(supabase, { conversationId, user: question, assistant: responseMessage });
+          const supabase = getSupabase();
+          const question = messages.at(-1);
+          if (supabase && conversationId && question?.role === "user") {
+            await saveExchange(supabase, { conversationId, user: question, assistant: responseMessage });
+          }
         } catch (error) {
           console.error("Nie udało się zapisać rozmowy:", error);
+        } finally {
+          await run?.end();
         }
       },
       onError: (error) => {

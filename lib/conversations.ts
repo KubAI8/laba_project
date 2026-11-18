@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UIMessage } from "ai";
+import { getRunState, isFreshRun } from "./conversation-runs.ts";
 
 // Zapis i odczyt rozmów (tabele conversations i messages). Tylko serwer — klient bazy przychodzi z lib/supabase.ts.
 
@@ -140,6 +141,22 @@ export async function loadLastConversation(
   return { id, messages: await loadConversation(supabase, id) };
 }
 
+// Rozmowa do otwarcia w czacie: zapisane wiadomości plus ewentualne pytanie, na które agent jeszcze odpowiada w tle.
+export async function loadConversationView(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<{ messages: UIMessage[]; running: boolean; pendingText: string | null }> {
+  // Stan „pracuje” jest dodatkiem: gdy jego odczyt się nie uda, zapisane wiadomości i tak mają się pokazać.
+  const [messages, state] = await Promise.all([
+    loadConversation(supabase, id),
+    getRunState(supabase, id).catch((error) => {
+      console.error("Nie udało się wczytać stanu pracy w tle:", error);
+      return { running: false, pendingText: null };
+    }),
+  ]);
+  return { messages, ...state };
+}
+
 export type ConversationSummary = {
   id: string;
   title: string;
@@ -147,6 +164,8 @@ export type ConversationSummary = {
   // Czas ostatniej wiadomości — po nim sortujemy listę.
   lastMessageAt: string;
   messageCount: number;
+  // Agent odpowiada w tle na pytanie w tej rozmowie.
+  running: boolean;
 };
 
 // Lista do strony /history: rozmowy z najświeższą wiadomością na górze, z liczbą wiadomości.
@@ -154,7 +173,10 @@ export type ConversationSummary = {
 // czyli tam, gdzie i tak by była.
 export async function listConversations(supabase: SupabaseClient): Promise<ConversationSummary[]> {
   const [conversations, recent] = await Promise.all([
-    supabase.from("conversations").select("id, title, created_at, messages(count)").limit(CONVERSATIONS_SCANNED),
+    supabase
+      .from("conversations")
+      .select("id, title, created_at, running_since, messages(count)")
+      .limit(CONVERSATIONS_SCANNED),
     supabase
       .from("messages")
       .select("conversation_id, created_at")
@@ -170,14 +192,20 @@ export async function listConversations(supabase: SupabaseClient): Promise<Conve
   }
 
   return (conversations.data ?? [])
-    .map((row) => ({
-      id: row.id as string,
-      title: titleFromText(row.title ?? ""),
-      createdAt: row.created_at as string,
-      lastMessageAt: lastMessageAt.get(row.id) ?? (row.created_at as string),
-      messageCount: (row.messages?.[0]?.count as number | undefined) ?? 0,
-    }))
-    .filter((conversation) => conversation.messageCount > 0)
+    .map((row) => {
+      const running = isFreshRun(row.running_since);
+      return {
+        id: row.id as string,
+        title: titleFromText(row.title ?? ""),
+        createdAt: row.created_at as string,
+        // Pierwsze pytanie w toku nie ma jeszcze wiadomości — wtedy liczy się początek pracy.
+        lastMessageAt: lastMessageAt.get(row.id) ?? (running ? (row.running_since as string) : (row.created_at as string)),
+        messageCount: (row.messages?.[0]?.count as number | undefined) ?? 0,
+        running,
+      };
+    })
+    // Rozmowa bez wiadomości pokazuje się tylko, gdy agent właśnie odpowiada na jej pierwsze pytanie.
+    .filter((conversation) => conversation.messageCount > 0 || conversation.running)
     .sort((a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt))
     .slice(0, LIST_LIMIT);
 }
