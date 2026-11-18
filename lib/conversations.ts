@@ -8,6 +8,8 @@ const TITLE_MAX = 60;
 // Ile ostatnich wiadomości wraca po odświeżeniu — cała rozmowa i tak jedzie do modelu z każdym pytaniem.
 const LOAD_LIMIT = 100;
 const LIST_LIMIT = 100;
+const CONVERSATIONS_SCANNED = 500;
+const RECENT_MESSAGES_SCANNED = 2000;
 // Kod Postgresa „unique_violation”: ktoś zajął ten numer wiadomości w tej samej chwili.
 const UNIQUE_VIOLATION = "23505";
 const MAX_SAVE_ATTEMPTS = 3;
@@ -138,22 +140,44 @@ export async function loadLastConversation(
   return { id, messages: await loadConversation(supabase, id) };
 }
 
-export type ConversationSummary = { id: string; title: string; createdAt: string; messageCount: number };
+export type ConversationSummary = {
+  id: string;
+  title: string;
+  createdAt: string;
+  // Czas ostatniej wiadomości — po nim sortujemy listę.
+  lastMessageAt: string;
+  messageCount: number;
+};
 
-// Lista do strony /history: najnowsze rozmowy na górze, z liczbą wiadomości.
+// Lista do strony /history: rozmowy z najświeższą wiadomością na górze, z liczbą wiadomości.
+// Czas ostatniej wiadomości liczymy z ostatnich wiadomości w bazie; rozmowa starsza niż to okno wypada na koniec listy,
+// czyli tam, gdzie i tak by była.
 export async function listConversations(supabase: SupabaseClient): Promise<ConversationSummary[]> {
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("id, title, created_at, messages(count)")
-    .order("created_at", { ascending: false })
-    .limit(LIST_LIMIT);
-  if (error) throw error;
-  return (data ?? [])
+  const [conversations, recent] = await Promise.all([
+    supabase.from("conversations").select("id, title, created_at, messages(count)").limit(CONVERSATIONS_SCANNED),
+    supabase
+      .from("messages")
+      .select("conversation_id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(RECENT_MESSAGES_SCANNED),
+  ]);
+  if (conversations.error) throw conversations.error;
+  if (recent.error) throw recent.error;
+
+  const lastMessageAt = new Map<string, string>();
+  for (const row of recent.data ?? []) {
+    if (!lastMessageAt.has(row.conversation_id)) lastMessageAt.set(row.conversation_id, row.created_at);
+  }
+
+  return (conversations.data ?? [])
     .map((row) => ({
       id: row.id as string,
       title: titleFromText(row.title ?? ""),
       createdAt: row.created_at as string,
+      lastMessageAt: lastMessageAt.get(row.id) ?? (row.created_at as string),
       messageCount: (row.messages?.[0]?.count as number | undefined) ?? 0,
     }))
-    .filter((conversation) => conversation.messageCount > 0);
+    .filter((conversation) => conversation.messageCount > 0)
+    .sort((a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt))
+    .slice(0, LIST_LIMIT);
 }

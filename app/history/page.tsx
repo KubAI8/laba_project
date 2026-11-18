@@ -62,7 +62,7 @@ export default async function HistoryPage() {
                 <Link href={`/?c=${conversation.id}`} prefetch={false} className="history-item">
                   <span className="history-title">{conversation.title}</span>
                   <span className="history-meta">
-                    {formatDate(conversation.createdAt)} · {formatMessageCount(conversation.messageCount)}
+                    {formatDate(conversation.lastMessageAt)} · {formatMessageCount(conversation.messageCount)}
                   </span>
                 </Link>
               </li>

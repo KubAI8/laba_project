@@ -169,18 +169,22 @@ test("pusta odpowiedź nie zostawia w bazie samego pytania", async () => {
   assert.equal(tables.conversations.length, 0);
 });
 
-test("lista: najnowsze rozmowy na górze, tytuł z pierwszego pytania, liczba wiadomości", async () => {
+test("lista: rozmowa z najświeższą wiadomością na górze, tytuł z pierwszego pytania, liczba wiadomości", async () => {
   const { db, tables } = createFakeDb();
   await say(db, A, "Ile kosztuje konsultacja?", "150 zł");
   await say(db, B, "Jaka będzie pogoda?", "Słonecznie");
-  await say(db, A, "A rabat?", "Nie wiem");
+  await say(db, A, "A rabat?", "Nie wiem"); // A powstała pierwsza, ale ma najnowszą wiadomość
   tables.conversations.push({ id: "cccccccc-0000-4000-8000-000000000003", title: "Pusta", created_at: "2026-11-19T00:00:00.000Z" });
 
   const list = await listConversations(db);
   assert.deepEqual(list.map((c) => [c.id, c.title, c.messageCount]), [
-    [B, "Jaka będzie pogoda?", 2],
     [A, "Ile kosztuje konsultacja?", 4],
+    [B, "Jaka będzie pogoda?", 2],
   ]); // rozmowa bez wiadomości się nie pokazuje
+  assert.ok(Date.parse(list[0].lastMessageAt) > Date.parse(list[1].lastMessageAt));
+
+  await say(db, B, "Jutro też?", "Tak"); // B odpisała później, więc wraca na górę
+  assert.deepEqual((await listConversations(db)).map((c) => c.id), [B, A]);
 });
 
 test("ostatnia rozmowa to ta z najnowszą wiadomością", async () => {
