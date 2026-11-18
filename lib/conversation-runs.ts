@@ -78,16 +78,18 @@ async function isStopRequested(supabase: SupabaseClient, conversationId: string)
 
 // Pilnuje trwającej odpowiedzi: signal przerywa model po kliknięciu Stop, end() zamyka pracę (raz),
 // a done jest obietnicą dla after() — dzięki niej serwer nie usypia funkcji, zanim odpowiedź zostanie zapisana.
-// Zegar maxMs zamyka pracę sam, gdyby strumień nigdy nie dotarł do końca.
+// track() dokłada zadania, które mają dokończyć się po odpowiedzi (np. nadanie tytułu): nie opóźniają end(),
+// ale done czeka na nie. Zegar maxMs zamyka pracę sam, gdyby strumień nigdy nie dotarł do końca.
 export function watchRun(
   supabase: SupabaseClient,
   conversationId: string,
   maxMs: number,
   pollMs: number = STOP_POLL_MS,
-): { signal: AbortSignal; done: Promise<void>; end: () => Promise<void> } {
+): { signal: AbortSignal; done: Promise<void>; end: () => Promise<void>; track: (task: Promise<unknown>) => void } {
   const controller = new AbortController();
   let finished = false;
   let polling = false;
+  const tracked: Promise<unknown>[] = [];
   let resolveDone: () => void = () => {};
   const done = new Promise<void>((resolve) => {
     resolveDone = resolve;
@@ -115,9 +117,13 @@ export function watchRun(
     } catch (error) {
       console.error("Nie udało się zakończyć pracy w tle:", error);
     }
-    resolveDone();
+    void Promise.allSettled(tracked).then(resolveDone);
   };
   const guard = setTimeout(end, maxMs);
 
-  return { signal: controller.signal, done, end };
+  const track = (task: Promise<unknown>) => {
+    tracked.push(task.catch((error) => console.error("Zadanie po odpowiedzi nie powiodło się:", error)));
+  };
+
+  return { signal: controller.signal, done, end, track };
 }

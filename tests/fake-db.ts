@@ -40,6 +40,25 @@ export function createFakeDb() {
         );
       };
 
+      const mutation = (apply: (row: Row) => void) => {
+        const conditions: [string, unknown][] = [];
+        const chain = {
+          eq(column: string, value: unknown) {
+            conditions.push([column, value]);
+            return chain;
+          },
+          then(resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) {
+            return (async () => {
+              await later();
+              const matching = tables[table].filter((row) => conditions.every(([column, value]) => row[column] === value));
+              for (const row of matching) apply(row);
+              return { error: null };
+            })().then(resolve, reject);
+          },
+        };
+        return chain;
+      };
+
       const builder = {
         select(value: string) {
           columns = value;
@@ -71,14 +90,14 @@ export function createFakeDb() {
           if (!tables[table].some((existing) => existing.id === row.id)) tables[table].push({ ...row, created_at: tick() });
           return { error: null };
         },
+        // update i delete przyjmują kilka .eq() jak w prawdziwym kliencie; wykonują się przy await.
         update(values: Row) {
-          return {
-            async eq(column: string, value: unknown) {
-              await later();
-              for (const row of tables[table]) if (row[column] === value) Object.assign(row, values);
-              return { error: null };
-            },
-          };
+          return mutation((row) => Object.assign(row, values));
+        },
+        delete() {
+          return mutation((row) => {
+            tables[table].splice(tables[table].indexOf(row), 1);
+          });
         },
         async insert(rows: Row[]) {
           await later();

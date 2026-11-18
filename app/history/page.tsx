@@ -7,6 +7,7 @@ import { getSupabase } from "../../lib/supabase";
 import Login from "../login";
 import ThemeToggle from "../theme-toggle";
 import AutoRefresh from "./auto-refresh";
+import HistoryItem from "./history-item";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("pl-PL", {
@@ -56,20 +57,34 @@ export default async function HistoryPage() {
         {failed ? (
           <p className="empty">Nie udało się wczytać historii. Spróbuj odświeżyć stronę.</p>
         ) : conversations.length === 0 ? (
-          <p className="empty">Brak zapisanych rozmów. Napisz coś w czacie, a pojawi się tutaj.</p>
+          <div>
+            {/* Głosem agenta — jak komunikat pustego czatu. */}
+            <p className="empty">
+              Cisza w eterze… W archiwum Studia Nova nie ma jeszcze żadnej rozmowy, a kawa stygnie. Napisz pierwsze
+              pytanie — zapamiętam je na wieki (no, dopóki nie klikniesz „Usuń”).
+            </p>
+            <p style={{ textAlign: "center" }}>
+              <Link href={`/?c=${randomUUID()}`} prefetch={false} className="btn btn-small">
+                Zacznij pierwszą rozmowę →
+              </Link>
+            </p>
+          </div>
         ) : (
           <ul className="history-list">
             {conversations.map((conversation) => (
-              <li key={conversation.id}>
-                <Link href={`/?c=${conversation.id}`} prefetch={false} className="history-item">
-                  <span className="history-title">{conversation.title}</span>
-                  <span className="history-meta">
-                    {conversation.running && <>⏳ agent pracuje… · </>}
-                    {formatDate(conversation.lastMessageAt)}
-                    {conversation.messageCount > 0 && <> · {formatMessageCount(conversation.messageCount)}</>}
-                  </span>
-                </Link>
-              </li>
+              <HistoryItem
+                key={conversation.id}
+                id={conversation.id}
+                title={conversation.title}
+                running={conversation.running}
+                meta={[
+                  conversation.running ? "⏳ agent pracuje…" : null,
+                  formatDate(conversation.lastMessageAt),
+                  conversation.messageCount > 0 ? formatMessageCount(conversation.messageCount) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
             ))}
           </ul>
         )}

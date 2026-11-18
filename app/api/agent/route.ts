@@ -31,6 +31,7 @@ import { prepareHistory } from "../../../lib/chat-history";
 import { loadPreferences, preferencesInstructions } from "../../../lib/profile";
 import { isConversationId, messageContent, saveExchange, titleFromText } from "../../../lib/conversations";
 import { startRun, watchRun } from "../../../lib/conversation-runs";
+import { nameConversation } from "../../../lib/conversation-title";
 import { getSupabase } from "../../../lib/supabase";
 import { createChatMetadata } from "../../../lib/step-limit";
 import { getUsdPlnRate } from "../../../lib/cost";
@@ -228,7 +229,18 @@ async function streamChat({
           const supabase = getSupabase();
           const question = messages.at(-1);
           if (supabase && conversationId && question?.role === "user") {
-            await saveExchange(supabase, { conversationId, user: question, assistant: responseMessage });
+            const saved = await saveExchange(supabase, { conversationId, user: question, assistant: responseMessage });
+            // Tytuł z modelu dopiero po pierwszej odpowiedzi i bez opóźniania odpowiedzi: dokańcza się już po jej wysłaniu.
+            if (saved.firstExchange && run) {
+              run.track(
+                nameConversation(supabase, {
+                  model: openrouter(model),
+                  conversationId,
+                  question: messageContent(question),
+                  answer: messageContent(responseMessage),
+                }),
+              );
+            }
           }
         } catch (error) {
           console.error("Nie udało się zapisać rozmowy:", error);

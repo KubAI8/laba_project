@@ -627,7 +627,81 @@ html::after {
   gap: 8px;
 }
 
+.history-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+/* Menu „⋯” na końcu wpisu: opcje rozwijają się pod przyciskiem, przy prawej krawędzi. */
+.history-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.history-menu-button {
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 4px 10px;
+}
+
+.history-menu-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  min-width: 160px;
+  margin-top: 4px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px var(--shadow);
+}
+
+.history-menu-item {
+  text-align: left;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.history-menu-item:hover:not(:disabled),
+.history-menu-item:focus-visible {
+  background: var(--msg-ai-bg);
+}
+
+.history-menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.history-menu-danger {
+  color: var(--danger);
+}
+
+.history-edit {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.history-edit .input {
+  flex: 1;
+  min-width: 0;
+}
+
 .history-item {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;

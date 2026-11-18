@@ -65,15 +65,24 @@ export function buildExchangeRows(
   ];
 }
 
+// Nazwa rozmowy wpisana przez użytkownika: jedna linia, 1–80 znaków. Cokolwiek innego to null.
+export const RENAME_MAX = 80;
+export function normalizeTitle(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const title = raw.replace(/\s+/g, " ").trim();
+  return title.length >= 1 && title.length <= RENAME_MAX ? title : null;
+}
+
 // Zapis po zakończeniu odpowiedzi: jedna rozmowa (tworzona przy pierwszej wiadomości) i jedno zapytanie z dwiema wiadomościami.
 // Pusta odpowiedź (np. Stop przed pierwszym słowem) nie zapisuje nic — nie zostaje pytanie bez odpowiedzi.
+// firstExchange = to była pierwsza para w rozmowie (wtedy model nadaje jej tytuł).
 export async function saveExchange(
   supabase: SupabaseClient,
   { conversationId, user, assistant }: { conversationId: string; user: UIMessage; assistant: UIMessage },
-): Promise<void> {
+): Promise<{ firstExchange: boolean }> {
   const userContent = messageContent(user);
   const assistantContent = messageContent(assistant);
-  if (!userContent || !assistantContent) return;
+  if (!userContent || !assistantContent) return { firstExchange: false };
 
   const created = await supabase
     .from("conversations")
@@ -90,9 +99,10 @@ export async function saveExchange(
       .maybeSingle();
     if (last.error) throw last.error;
 
-    const rows = buildExchangeRows(conversationId, last.data?.position ?? 0, userContent, assistantContent);
+    const lastPosition: number = last.data?.position ?? 0;
+    const rows = buildExchangeRows(conversationId, lastPosition, userContent, assistantContent);
     const saved = await supabase.from("messages").insert(rows);
-    if (!saved.error) return;
+    if (!saved.error) return { firstExchange: lastPosition === 0 };
     // Drugi zapis do tej samej rozmowy był szybszy i zajął te numery — liczymy od nowa, nic się nie gubi.
     if (saved.error.code === UNIQUE_VIOLATION && attempt < MAX_SAVE_ATTEMPTS) continue;
     throw saved.error;
@@ -196,7 +206,8 @@ export async function listConversations(supabase: SupabaseClient): Promise<Conve
       const running = isFreshRun(row.running_since);
       return {
         id: row.id as string,
-        title: titleFromText(row.title ?? ""),
+        // Tytuł pokazujemy w całości — ręcznie zmieniona nazwa może być dłuższa niż tymczasowa z pytania.
+        title: (row.title as string | null)?.trim() || "Nowa rozmowa",
         createdAt: row.created_at as string,
         // Pierwsze pytanie w toku nie ma jeszcze wiadomości — wtedy liczy się początek pracy.
         lastMessageAt: lastMessageAt.get(row.id) ?? (running ? (row.running_since as string) : (row.created_at as string)),
@@ -208,4 +219,31 @@ export async function listConversations(supabase: SupabaseClient): Promise<Conve
     .filter((conversation) => conversation.messageCount > 0 || conversation.running)
     .sort((a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt))
     .slice(0, LIST_LIMIT);
+}
+
+// Tytuł z modelu: podmieniamy tylko tymczasowy (z pytania), żeby nie nadpisać nazwy, którą użytkownik zdążył wpisać.
+export async function setGeneratedTitle(
+  supabase: SupabaseClient,
+  id: string,
+  provisionalTitle: string,
+  title: string,
+): Promise<void> {
+  const updated = await supabase.from("conversations").update({ title }).eq("id", id).eq("title", provisionalTitle);
+  if (updated.error) throw updated.error;
+}
+
+export async function renameConversation(supabase: SupabaseClient, id: string, title: string): Promise<void> {
+  const updated = await supabase.from("conversations").update({ title }).eq("id", id);
+  if (updated.error) throw updated.error;
+}
+
+// Usuwa rozmowę razem z wiadomościami. Rozmowy, w której agent jeszcze odpowiada, nie ruszamy —
+// po zakończeniu zapisałby odpowiedź do rozmowy, której już nie ma.
+export async function deleteConversation(supabase: SupabaseClient, id: string): Promise<"deleted" | "busy"> {
+  if ((await getRunState(supabase, id)).running) return "busy";
+  const messages = await supabase.from("messages").delete().eq("conversation_id", id);
+  if (messages.error) throw messages.error;
+  const conversation = await supabase.from("conversations").delete().eq("id", id);
+  if (conversation.error) throw conversation.error;
+  return "deleted";
 }
