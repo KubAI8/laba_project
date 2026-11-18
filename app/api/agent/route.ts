@@ -28,6 +28,7 @@ import { radaNaDzis } from "../../../lib/advice";
 import { roastMe } from "../../../lib/roast";
 import { analysisResponse, analyzeMessage } from "../../../lib/analyze";
 import { prepareHistory } from "../../../lib/chat-history";
+import { loadPreferences, preferencesInstructions } from "../../../lib/profile";
 import { createChatMetadata } from "../../../lib/step-limit";
 import { getUsdPlnRate } from "../../../lib/cost";
 import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
@@ -81,6 +82,9 @@ async function chat(req: Request, body: { messages?: unknown }, apiKey: string, 
   const invalidImage = findInvalidImagePart(messages);
   if (invalidImage) return new Response(invalidImage, { status: 400 });
 
+  // Pamięć użytkownika z bazy (sesja już sprawdzona wyżej); brak bazy lub wiersza = brak preferencji.
+  const profileNote = preferencesInstructions(await loadPreferences());
+
   const openrouter = createOpenRouter({ apiKey });
   // Kurs USD/PLN do pokazania kosztu w złotówkach (z pamięci — NBP odpytywany raz dziennie).
   const usdPln = await getUsdPlnRate();
@@ -131,7 +135,7 @@ async function chat(req: Request, body: { messages?: unknown }, apiKey: string, 
   const result = streamText({
     // usage.include: OpenRouter dołącza koszt kroku (USD) do odpowiedzi.
     model: openrouter(model, { usage: { include: true } }),
-    instructions: STUDIO_NOVA_INSTRUCTIONS,
+    instructions: STUDIO_NOVA_INSTRUCTIONS + profileNote,
     // tools tutaj = toModelOutput działa też dla obrazów z wcześniejszych wiadomości w historii.
     // prepareHistory: bez przerwanych wywołań narzędzi, ze znacznikiem przy odpowiedziach zatrzymanych „Stop”.
     messages: await convertToModelMessages(prepareHistory(messages), { tools }),
@@ -142,7 +146,7 @@ async function chat(req: Request, body: { messages?: unknown }, apiKey: string, 
     prepareStep: ({ stepNumber, steps }) => {
       const toolCalls = steps.reduce((sum, step) => sum + step.toolCalls.length, 0);
       return budget.finalStepReason(stepNumber, toolCalls)
-        ? { toolChoice: "none", instructions: LAST_STEP_INSTRUCTIONS }
+        ? { toolChoice: "none", instructions: LAST_STEP_INSTRUCTIONS + profileNote }
         : undefined;
     },
     // „Stop” w czacie zrywa połączenie — przekazujemy to dalej, żeby model i narzędzia też przestały.
