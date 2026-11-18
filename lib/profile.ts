@@ -1,6 +1,6 @@
 import { getSupabase } from "./supabase.ts";
 
-// Aplikacja ma jedno hasło i jedną sesję, więc na razie jest jeden profil.
+// Aplikacja ma jedno hasło i jedną sesję, więc na razie jest jeden profil (szukany po kolumnie name).
 export const PROFILE_USER_ID = "kuba";
 
 export type Preferences = {
@@ -58,7 +58,7 @@ export function preferencesInstructions(preferences: Preferences): string {
 export async function loadPreferences(userId: string = PROFILE_USER_ID): Promise<Preferences> {
   const supabase = getSupabase();
   if (!supabase) return {};
-  const { data, error } = await supabase.from("user_profiles").select("preferences").eq("user_id", userId).maybeSingle();
+  const { data, error } = await supabase.from("user_profiles").select("preferences").eq("name", userId).maybeSingle();
   if (error) {
     console.error("Nie udało się wczytać profilu:", error.message);
     return {};
