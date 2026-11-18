@@ -1,35 +1,42 @@
 import { randomUUID } from "node:crypto";
+import type { UIMessage } from "ai";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, isValidSession } from "../lib/session";
 import { tomorrowWarsaw } from "../lib/travel";
-import { loadLastConversation } from "../lib/conversations";
+import { isConversationId, loadConversation, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
 import Chat from "./chat";
 import Login from "./login";
 
 // Komponent serwerowy: decyzję „czat czy hasło” podejmuje serwer, nie przeglądarka.
-export default async function Home() {
+// ?c=<id> otwiera wskazaną rozmowę (z /history); bez niego wraca ostatnia.
+export default async function Home({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const cookieStore = await cookies();
   const loggedIn = isValidSession(cookieStore.get(SESSION_COOKIE)?.value);
   if (!loggedIn) return <Login />;
 
-  // Ostatnia rozmowa z bazy (po sprawdzeniu sesji). Brak bazy albo błąd odczytu = pusty czat, bez wywrotki strony.
-  let last: Awaited<ReturnType<typeof loadLastConversation>> = null;
+  const requested = (await searchParams).c;
+  let conversationId: string | undefined;
+  let messages: UIMessage[] = [];
+
+  // Odczyt z bazy dopiero po sprawdzeniu sesji. Brak bazy albo błąd = pusty czat, bez wywrotki strony.
   const supabase = getSupabase();
-  if (supabase) {
-    try {
-      last = await loadLastConversation(supabase);
-    } catch (error) {
-      console.error("Nie udało się wczytać rozmowy:", error);
+  try {
+    if (isConversationId(requested)) {
+      // Id spoza bazy to po prostu nowa rozmowa (tak działa „Nowa rozmowa”): pusta, dopóki nic nie wyślesz.
+      conversationId = requested;
+      if (supabase) messages = await loadConversation(supabase, requested);
+    } else if (supabase) {
+      const last = await loadLastConversation(supabase);
+      conversationId = last?.id;
+      messages = last?.messages ?? [];
     }
+  } catch (error) {
+    console.error("Nie udało się wczytać rozmowy:", error);
   }
+  conversationId ??= randomUUID();
 
   // Domyślna data podróży z serwera — bez rozjazdu dat przy hydratacji.
-  return (
-    <Chat
-      travelDate={tomorrowWarsaw()}
-      conversationId={last?.id ?? randomUUID()}
-      initialMessages={last?.messages ?? []}
-    />
-  );
+  // key: przejście na inną rozmowę montuje czat od nowa, więc nic ze starej nie zostaje w stanie.
+  return <Chat key={conversationId} travelDate={tomorrowWarsaw()} conversationId={conversationId} initialMessages={messages} />;
 }

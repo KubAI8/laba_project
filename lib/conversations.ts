@@ -7,6 +7,10 @@ export const IMAGE_PLACEHOLDER = "[obraz]";
 const TITLE_MAX = 60;
 // Ile ostatnich wiadomości wraca po odświeżeniu — cała rozmowa i tak jedzie do modelu z każdym pytaniem.
 const LOAD_LIMIT = 100;
+const LIST_LIMIT = 100;
+// Kod Postgresa „unique_violation”: ktoś zajął ten numer wiadomości w tej samej chwili.
+const UNIQUE_VIOLATION = "23505";
+const MAX_SAVE_ATTEMPTS = 3;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Identyfikator rozmowy wymyśla aplikacja, więc przed zapisem traktujemy go jak dane z zewnątrz.
@@ -37,10 +41,15 @@ export function titleFromText(text: string): string {
   return oneLine.length > TITLE_MAX ? `${oneLine.slice(0, TITLE_MAX - 1)}…` : oneLine;
 }
 
+// „1 wiadomość”, a od dwóch w górę zawsze „wiadomości” (2, 5, 12, 22…).
+export function formatMessageCount(count: number): string {
+  return count === 1 ? "1 wiadomość" : `${count} wiadomości`;
+}
+
 export type MessageRow = { conversation_id: string; role: "user" | "assistant"; content: string; position: number };
 
 // Para „pytanie + odpowiedź” dostaje kolejne numery po ostatniej zapisanej wiadomości.
-// Numer jest unikalny w rozmowie, więc drugi zapis tej samej pary (np. z drugiej karty) zostanie odrzucony przez bazę.
+// Numer jest unikalny w rozmowie, więc dwa zapisy naraz nie wymieszają się ani nie zdublują wiadomości.
 export function buildExchangeRows(
   conversationId: string,
   lastPosition: number,
@@ -68,18 +77,23 @@ export async function saveExchange(
     .upsert({ id: conversationId, title: titleFromText(userContent) }, { onConflict: "id", ignoreDuplicates: true });
   if (created.error) throw created.error;
 
-  const last = await supabase
-    .from("messages")
-    .select("position")
-    .eq("conversation_id", conversationId)
-    .order("position", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (last.error) throw last.error;
+  for (let attempt = 1; ; attempt++) {
+    const last = await supabase
+      .from("messages")
+      .select("position")
+      .eq("conversation_id", conversationId)
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (last.error) throw last.error;
 
-  const rows = buildExchangeRows(conversationId, last.data?.position ?? 0, userContent, assistantContent);
-  const saved = await supabase.from("messages").insert(rows);
-  if (saved.error) throw saved.error;
+    const rows = buildExchangeRows(conversationId, last.data?.position ?? 0, userContent, assistantContent);
+    const saved = await supabase.from("messages").insert(rows);
+    if (!saved.error) return;
+    // Drugi zapis do tej samej rozmowy był szybszy i zajął te numery — liczymy od nowa, nic się nie gubi.
+    if (saved.error.code === UNIQUE_VIOLATION && attempt < MAX_SAVE_ATTEMPTS) continue;
+    throw saved.error;
+  }
 }
 
 type StoredRow = { id: string; role: string; content: string };
@@ -92,6 +106,18 @@ export function rowsToMessages(rows: StoredRow[]): UIMessage[] {
       role: row.role as "user" | "assistant",
       parts: [{ type: "text" as const, text: row.content }],
     }));
+}
+
+// Wiadomości jednej rozmowy w kolejności zapisu. Nieznany identyfikator = pusta lista (nowa rozmowa).
+export async function loadConversation(supabase: SupabaseClient, id: string): Promise<UIMessage[]> {
+  const rows = await supabase
+    .from("messages")
+    .select("id, role, content")
+    .eq("conversation_id", id)
+    .order("position", { ascending: false })
+    .limit(LOAD_LIMIT);
+  if (rows.error) throw rows.error;
+  return rowsToMessages((rows.data ?? []).reverse());
 }
 
 // „Ostatnia rozmowa” = ta, w której jest najnowsza wiadomość. Puste rozmowy nie liczą się.
@@ -109,12 +135,25 @@ export async function loadLastConversation(
   if (!latest.data) return null;
 
   const id: string = latest.data.conversation_id;
-  const rows = await supabase
-    .from("messages")
-    .select("id, role, content")
-    .eq("conversation_id", id)
-    .order("position", { ascending: false })
-    .limit(LOAD_LIMIT);
-  if (rows.error) throw rows.error;
-  return { id, messages: rowsToMessages((rows.data ?? []).reverse()) };
+  return { id, messages: await loadConversation(supabase, id) };
+}
+
+export type ConversationSummary = { id: string; title: string; createdAt: string; messageCount: number };
+
+// Lista do strony /history: najnowsze rozmowy na górze, z liczbą wiadomości.
+export async function listConversations(supabase: SupabaseClient): Promise<ConversationSummary[]> {
+  const { data, error } = await supabase
+    .from("conversations")
+    .select("id, title, created_at, messages(count)")
+    .order("created_at", { ascending: false })
+    .limit(LIST_LIMIT);
+  if (error) throw error;
+  return (data ?? [])
+    .map((row) => ({
+      id: row.id as string,
+      title: titleFromText(row.title ?? ""),
+      createdAt: row.created_at as string,
+      messageCount: (row.messages?.[0]?.count as number | undefined) ?? 0,
+    }))
+    .filter((conversation) => conversation.messageCount > 0);
 }

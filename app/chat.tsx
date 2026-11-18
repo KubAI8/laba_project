@@ -164,6 +164,10 @@ export default function Chat({
   initialMessages: UIMessage[];
 }) {
   const [conversationId, setConversationId] = useState(initialConversationId);
+  // Adres zawsze wskazuje bieżącą rozmowę, więc F5 wraca do niej, a nie do „ostatniej” z bazy.
+  useEffect(() => {
+    window.history.replaceState(null, "", `/?c=${conversationId}`);
+  }, [conversationId]);
   const [mode, setMode] = useState<"chat" | "analysis" | "travel">("chat");
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState<FileUIPart | null>(null);
@@ -369,6 +373,9 @@ export default function Chat({
           </div>
         </div>
         <div className="header-actions">
+          <Link href="/history" prefetch={false} className="btn btn-ghost btn-small" title="Zapisane rozmowy">
+            Historia
+          </Link>
           <button
             type="button"
             onClick={handleNewConversation}
