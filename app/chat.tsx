@@ -22,7 +22,7 @@ type ChatMetadata = {
   stopReason?: StopReason;
   // Użytkownik kliknął „Stop” — zostaje to, co agent zdążył zrobić.
   stoppedByUser?: boolean;
-  // Koszt odpowiedzi z OpenRouter (USD) + kurs NBP do pokazania w złotówkach.
+  // Koszt odpowiedzi z OpenRouter (USD, pokazywany w $ i ¢) + kurs NBP do podpowiedzi.
   cost?: Cost;
   modelId?: string;
   // Wiadomości z generatora obrazów żyją tylko w przeglądarce — nie wysyłamy ich do czatu.
@@ -118,7 +118,7 @@ function CostLine({ cost }: { cost: Cost }) {
       className="msg-meta"
       title={`Koszt OpenRouter: $${cost.costUsd.toFixed(6)}${cost.usdPln ? ` · kurs NBP USD ${cost.usdPln}` : ""}`}
     >
-      ≈ {formatCost(cost.costUsd, cost.usdPln)} · {formatTokens(cost.tokens)}
+      ≈ {formatCost(cost.costUsd)} · {formatTokens(cost.tokens)}
     </div>
   );
 }
@@ -153,7 +153,17 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 
-export default function Chat({ travelDate }: { travelDate: string }) {
+export default function Chat({
+  travelDate,
+  conversationId: initialConversationId,
+  initialMessages,
+}: {
+  travelDate: string;
+  // Rozmowa wczytana z bazy po odświeżeniu (albo nowy, pusty identyfikator).
+  conversationId: string;
+  initialMessages: UIMessage[];
+}) {
+  const [conversationId, setConversationId] = useState(initialConversationId);
   const [mode, setMode] = useState<"chat" | "analysis" | "travel">("chat");
   const [input, setInput] = useState("");
   const [photo, setPhoto] = useState<FileUIPart | null>(null);
@@ -179,8 +189,9 @@ export default function Chat({ travelDate }: { travelDate: string }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Stan Reacta zmienia się dopiero po renderze — ref blokuje szybkie podwójne kliknięcie od razu.
   const generatingRef = useRef(false);
-  const { messages, sendMessage, setMessages, status, error, stop } = useChat<ChatMessage>({
+  const { messages, sendMessage, setMessages, status, error, stop, clearError } = useChat<ChatMessage>({
     transport,
+    messages: initialMessages as ChatMessage[],
     onFinish: ({ message, isAbort }) => {
       addCost(message.metadata?.cost);
       if (!isAbort) return;
@@ -327,9 +338,22 @@ export default function Chat({ travelDate }: { travelDate: string }) {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (input.trim() === "" && !photo) return;
-    sendMessage({ text: input.trim() || DEFAULT_PHOTO_QUESTION, files: photo ? [photo] : undefined });
+    sendMessage(
+      { text: input.trim() || DEFAULT_PHOTO_QUESTION, files: photo ? [photo] : undefined },
+      { body: { conversationId } },
+    );
     setInput("");
     setPhoto(null);
+  }
+
+  // Nowa rozmowa = nowy identyfikator i pusty czat. Stara zostaje w bazie i wróci, gdy będzie ostatnia.
+  function handleNewConversation() {
+    setConversationId(crypto.randomUUID());
+    setMessages([]);
+    clearError();
+    setInput("");
+    setPhoto(null);
+    setPhotoError(null);
   }
 
   return (
@@ -341,10 +365,19 @@ export default function Chat({ travelDate }: { travelDate: string }) {
             className="subtle"
             title={`Suma kosztów OpenRouter z tej przeglądarki za ${dailyCost.date}: $${dailyCost.costUsd.toFixed(6)}`}
           >
-            Koszt dziś: ≈ {formatCost(dailyCost.costUsd, dailyCost.usdPln)}
+            Koszt dziś: ≈ {formatCost(dailyCost.costUsd)}
           </div>
         </div>
         <div className="header-actions">
+          <button
+            type="button"
+            onClick={handleNewConversation}
+            disabled={isBusy || messages.length === 0}
+            className="btn btn-ghost btn-small"
+            title="Zacznij pustą rozmowę (poprzednia zostaje zapisana)"
+          >
+            Nowa rozmowa
+          </button>
           <ThemeToggle />
           <button type="button" onClick={handleLogout} className="btn btn-ghost btn-small" title="Wyloguj">
             Wyloguj

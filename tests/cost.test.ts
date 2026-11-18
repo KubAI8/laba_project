@@ -11,13 +11,16 @@ test("koszt: odczyt z providerMetadata.openrouter.usage.cost, brak = 0", () => {
   assert.equal(readOpenRouterCost({ openrouter: { usage: { cost: "dużo" } } }), 0);
 });
 
-test("format: grosze dla drobnych kwot, złote od 1 zł, dolary bez kursu", () => {
-  assert.equal(formatCost(0.001, 4), "0,40 gr"); // $0.001 × 4 = 0,004 zł
-  assert.equal(formatCost(0.0001, 4), "0,040 gr"); // poniżej 0,1 gr — więcej miejsc po przecinku
-  assert.equal(formatCost(0.5, 4), "2,00 zł");
-  assert.equal(formatCost(0.0012, undefined), "$0.00120");
-  assert.match(formatTokens(1830), /^1\s?830 tokenów$/); // separator tysięcy zależy od wersji ICU
-  assert.equal(formatTokens(1), "1 token");
+test("format: centy (¢) poniżej dolara, dolary ($) od dolara w górę", () => {
+  assert.equal(formatCost(0.001), "0.10¢"); // $0.001 = 0,1 centa
+  assert.equal(formatCost(0.0001), "0.010¢"); // poniżej 0,1¢ — więcej miejsc po przecinku
+  assert.equal(formatCost(0.5), "50.00¢");
+  assert.equal(formatCost(0.9999), "99.99¢");
+  assert.equal(formatCost(1), "$1.00");
+  assert.equal(formatCost(2.345), "$2.35");
+  assert.equal(formatCost(0), "0.000¢");
+  assert.match(formatTokens(1830), /^🪙 1\s?830$/); // separator tysięcy zależy od wersji ICU
+  assert.equal(formatTokens(1), "🪙 1");
 });
 
 test("metadane: koszt i tokeny sumują się po krokach i obrazie z narzędzia", () => {

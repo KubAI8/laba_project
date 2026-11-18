@@ -29,6 +29,8 @@ import { roastMe } from "../../../lib/roast";
 import { analysisResponse, analyzeMessage } from "../../../lib/analyze";
 import { prepareHistory } from "../../../lib/chat-history";
 import { loadPreferences, preferencesInstructions } from "../../../lib/profile";
+import { isConversationId, saveExchange } from "../../../lib/conversations";
+import { getSupabase } from "../../../lib/supabase";
 import { createChatMetadata } from "../../../lib/step-limit";
 import { getUsdPlnRate } from "../../../lib/cost";
 import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
@@ -73,7 +75,12 @@ async function analyze(body: unknown, apiKey: string, model: string) {
   return analysisResponse(result);
 }
 
-async function chat(req: Request, body: { messages?: unknown }, apiKey: string, model: string) {
+async function chat(
+  req: Request,
+  body: { messages?: unknown; conversationId?: unknown },
+  apiKey: string,
+  model: string,
+) {
   // Cała dotychczasowa rozmowa przychodzi z przeglądarki, więc sprawdzamy role i zdjęcia.
   const messages = body.messages as UIMessage[];
   if (!hasOnlyConversationRoles(messages)) {
@@ -81,6 +88,8 @@ async function chat(req: Request, body: { messages?: unknown }, apiKey: string, 
   }
   const invalidImage = findInvalidImagePart(messages);
   if (invalidImage) return new Response(invalidImage, { status: 400 });
+  // Id rozmowy wymyśla przeglądarka; bez poprawnego uuid czat działa, tylko nic się nie zapisuje.
+  const conversationId = isConversationId(body.conversationId) ? body.conversationId : null;
 
   // Pamięć użytkownika z bazy (sesja już sprawdzona wyżej); brak bazy lub wiersza = brak preferencji.
   const profileNote = preferencesInstructions(await loadPreferences());
@@ -160,6 +169,18 @@ async function chat(req: Request, body: { messages?: unknown }, apiKey: string, 
       stream: result.stream,
       sendSources: true,
       messageMetadata: createChatMetadata(MAX_STEPS, { usdPln, stopReason: budget.stopReason }),
+      // Zapis raz, po zakończeniu odpowiedzi (także po „Stop”): ostatnie pytanie użytkownika + gotowa odpowiedź.
+      // Błąd bazy nie psuje czatu — odpowiedź i tak już dotarła do przeglądarki.
+      onEnd: async ({ responseMessage }) => {
+        const supabase = getSupabase();
+        const question = messages.at(-1);
+        if (!supabase || !conversationId || question?.role !== "user") return;
+        try {
+          await saveExchange(supabase, { conversationId, user: question, assistant: responseMessage });
+        } catch (error) {
+          console.error("Nie udało się zapisać rozmowy:", error);
+        }
+      },
       onError: (error) => {
         console.error("Błąd OpenRouter:", error);
         return describeModelError(error, "chat");
