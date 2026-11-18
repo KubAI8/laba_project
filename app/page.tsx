@@ -21,6 +21,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
   // Agent może jeszcze odpowiadać w tle na ostatnie pytanie tej rozmowy — wtedy czat pokazuje je i czeka na wynik.
   let running = false;
   let pendingText: string | null = null;
+  let loadFailed = false;
 
   // Odczyt z bazy dopiero po sprawdzeniu sesji. Brak bazy albo błąd = pusty czat, bez wywrotki strony.
   const supabase = getSupabase();
@@ -35,7 +36,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
       messages = last?.messages ?? [];
     }
   } catch (error) {
-    console.error("Nie udało się wczytać rozmowy:", error);
+    // warn, nie error: czat działa dalej (bez zapisanej rozmowy), a console.error pokazuje czerwoną nakładkę w trybie dev.
+    console.warn("Nie udało się wczytać rozmowy:", error);
+    loadFailed = true;
   }
   conversationId ??= randomUUID();
 
@@ -49,6 +52,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
       initialMessages={messages}
       running={running}
       pendingText={pendingText}
+      loadFailed={loadFailed}
     />
   );
 }

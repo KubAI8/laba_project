@@ -31,7 +31,7 @@ export default async function HistoryPage() {
     try {
       conversations = await listConversations(supabase);
     } catch (error) {
-      console.error("Nie udało się wczytać historii:", error);
+      console.warn("Nie udało się wczytać historii:", error); // strona pokazuje własny komunikat, więc bez czerwonej nakładki dev
       failed = true;
     }
   }

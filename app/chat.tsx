@@ -163,6 +163,7 @@ export default function Chat({
   initialMessages,
   running,
   pendingText,
+  loadFailed,
 }: {
   travelDate: string;
   // Rozmowa wczytana z bazy po odświeżeniu (albo nowy, pusty identyfikator). Zmiana rozmowy montuje czat od nowa.
@@ -171,6 +172,8 @@ export default function Chat({
   // Agent odpowiada w tle na pytanie pendingText (jeszcze niezapisane razem z odpowiedzią).
   running: boolean;
   pendingText: string | null;
+  // Baza nie odpowiedziała przy wczytywaniu rozmowy — pokazujemy komunikat zamiast cichego, pustego czatu.
+  loadFailed: boolean;
 }) {
   const router = useRouter();
   // Adres zawsze wskazuje bieżącą rozmowę, więc F5 wraca do niej, a nie do „ostatniej” z bazy.
@@ -455,6 +458,12 @@ export default function Chat({
       </div>
 
       <div style={{ display: mode === "chat" ? "block" : "none" }}>
+        {loadFailed && (
+          <p className="error" style={{ marginBottom: 12 }}>
+            Nie udało się wczytać zapisanej rozmowy — brak połączenia z bazą. Sprawdź internet i odśwież stronę. Do tego czasu
+            nowe wiadomości mogą się nie zapisać.
+          </p>
+        )}
         <div
           ref={chatBoxRef}
           className="panel chat-box"
