@@ -47,7 +47,8 @@ export async function generateConversationTitle(
     });
     return cleanGeneratedTitle(result.text);
   } catch (error) {
-    console.error("Nie udało się nadać tytułu rozmowie:", error);
+    // warn, nie error: rozmowa działa dalej z tytułem tymczasowym, a console.error pokazuje czerwoną nakładkę w trybie dev.
+    console.warn("Nie udało się nadać tytułu rozmowie:", error);
     return null;
   }
 }

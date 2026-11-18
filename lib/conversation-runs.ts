@@ -101,7 +101,7 @@ export function watchRun(
     try {
       if (await isStopRequested(supabase, conversationId)) controller.abort();
     } catch (error) {
-      console.error("Nie udało się sprawdzić, czy kliknięto Stop:", error);
+      console.warn("Nie udało się sprawdzić, czy kliknięto Stop:", error);
     } finally {
       polling = false;
     }
@@ -115,14 +115,14 @@ export function watchRun(
     try {
       await finishRun(supabase, conversationId);
     } catch (error) {
-      console.error("Nie udało się zakończyć pracy w tle:", error);
+      console.warn("Nie udało się zakończyć pracy w tle:", error);
     }
     void Promise.allSettled(tracked).then(resolveDone);
   };
   const guard = setTimeout(end, maxMs);
 
   const track = (task: Promise<unknown>) => {
-    tracked.push(task.catch((error) => console.error("Zadanie po odpowiedzi nie powiodło się:", error)));
+    tracked.push(task.catch((error) => console.warn("Zadanie po odpowiedzi nie powiodło się:", error)));
   };
 
   return { signal: controller.signal, done, end, track };

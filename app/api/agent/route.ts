@@ -116,7 +116,7 @@ async function chat(
       // Funkcja nie może zasnąć, zanim odpowiedź zostanie zapisana, także gdy przeglądarka już się rozłączyła.
       after(() => watcher.done);
     } catch (error) {
-      console.error("Nie udało się oznaczyć pracy w tle — odpowiedź działa tylko przy otwartej karcie:", error);
+      console.warn("Nie udało się oznaczyć pracy w tle — odpowiedź działa tylko przy otwartej karcie:", error);
     }
   }
 

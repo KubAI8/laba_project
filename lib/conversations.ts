@@ -160,7 +160,7 @@ export async function loadConversationView(
   const [messages, state] = await Promise.all([
     loadConversation(supabase, id),
     getRunState(supabase, id).catch((error) => {
-      console.error("Nie udało się wczytać stanu pracy w tle:", error);
+      console.warn("Nie udało się wczytać stanu pracy w tle:", error);
       return { running: false, pendingText: null };
     }),
   ]);
