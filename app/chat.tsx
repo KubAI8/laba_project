@@ -394,7 +394,7 @@ export default function Chat({
     <main className="app">
       <div className="header">
         <div>
-          <h1 className="title">Studio Nova · Agent</h1>
+          <h1 className="title">Agent</h1>
           <div
             className="subtle"
             title={`Suma kosztów OpenRouter z tej przeglądarki za ${dailyCost.date}: $${dailyCost.costUsd.toFixed(6)}`}
@@ -449,6 +449,8 @@ export default function Chat({
             stickToBottomRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
           }}
         >
+          {/* Powitanie wyśrodkowane w pustym oknie nowej rozmowy; znika po pierwszej wiadomości. Nie jest zapisywane
+              ani wysyłane do modelu. */}
           {messages.length === 0 && (
             <p className="empty">{greetingText(profileName)}</p>
           )}

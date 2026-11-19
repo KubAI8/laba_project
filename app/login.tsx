@@ -47,7 +47,7 @@ export default function Login() {
       <div className="login-theme">
         <ThemeToggle />
       </div>
-      <h1 className="title">Studio Nova · Agent</h1>
+      <h1 className="title">Agent</h1>
       <p className="subtle">Panel dla zespołu. Hasło, proszę — kawa czeka po drugiej stronie.</p>
       <form onSubmit={handleSubmit}>
         {/* Kontener "relative" — oczko jest pozycjonowane względem niego, wewnątrz pola */}
