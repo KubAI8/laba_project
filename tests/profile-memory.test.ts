@@ -174,6 +174,15 @@ test("narzędzie: bez bazy albo przy jej błędzie zwraca pole blad zamiast wyj�
   assert.match((result as { blad: string }).blad, /Nie udało się zapisać profilu/);
 });
 
+test("instrukcja agenta: narzędzia odczytu tylko na pytanie, przy zwykłej wypowiedzi propozycja zamiast działania", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Kiedy sięgać po narzędzia/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /uruchamiaj, gdy użytkownik pyta albo prosi/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Chcesz, sprawdzę pogodę w Rzymie na jutro\?/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie dorzucaj niezamówionych sprawdzeń/);
+  // Wcześniejsza reguła „nie zgaduj” jest teraz ograniczona do pytań użytkownika.
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie zgaduj danych, które możesz sprawdzić narzędziem, gdy użytkownik o nie pyta/);
+});
+
 test("instrukcja agenta: kiedy zapisywać, czego nigdy i jak potwierdzać", () => {
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /zapiszProfil/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie zapisuj: domysłów, planów/);
