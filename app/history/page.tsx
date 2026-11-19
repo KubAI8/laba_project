@@ -5,7 +5,8 @@ import { SESSION_COOKIE, isValidSession } from "../../lib/session";
 import { formatMessageCount, listConversations, type ConversationSummary } from "../../lib/conversations";
 import { getSupabase } from "../../lib/supabase";
 import Login from "../login";
-import ThemeToggle from "../theme-toggle";
+import NewConversationButton from "../new-conversation-button";
+import SiteNav from "../site-nav";
 import AutoRefresh from "./auto-refresh";
 import HistoryItem from "./history-item";
 
@@ -39,20 +40,14 @@ export default async function HistoryPage() {
   return (
     <main className="app">
       <div className="header">
-        <div>
-          <h1 className="title">Historia rozmów</h1>
-          <Link href="/" className="subtle">← Wróć do czatu</Link>
-        </div>
-        <div className="header-actions">
-          {/* Nowa rozmowa = świeży identyfikator w adresie; w bazie powstaje dopiero z pierwszą wiadomością. */}
-          <Link href={`/?c=${randomUUID()}`} prefetch={false} className="btn btn-ghost btn-small">
-            Nowa rozmowa
-          </Link>
-          <ThemeToggle />
-        </div>
+        <h1 className="title">Historia rozmów</h1>
+        <SiteNav current="history" />
       </div>
 
       <AutoRefresh active={conversations.some((conversation) => conversation.running)} />
+      <div className="page-actions">
+        <NewConversationButton className="btn btn-small" />
+      </div>
       <div className="panel">
         {failed ? (
           <p className="empty">Nie udało się wczytać historii. Spróbuj odświeżyć stronę.</p>

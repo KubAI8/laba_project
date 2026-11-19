@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, isValidSession } from "../../lib/session";
 import { profileRows, readProfile, type Profile } from "../../lib/profile";
 import { getSupabase } from "../../lib/supabase";
 import Login from "../login";
-import ThemeToggle from "../theme-toggle";
+import SiteNav from "../site-nav";
 import ProfileEditor from "./profile-editor";
 
 // Profil użytkownika, który agent zapamiętał — tylko po zalogowaniu. Dane czyta serwer, edycja idzie przez /api/profile.
@@ -31,13 +30,8 @@ export default async function ProfilePage() {
   return (
     <main className="app">
       <div className="header">
-        <div>
-          <h1 className="title">Profil</h1>
-          <Link href="/" className="subtle">← Wróć do czatu</Link>
-        </div>
-        <div className="header-actions">
-          <ThemeToggle />
-        </div>
+        <h1 className="title">Profil</h1>
+        <SiteNav current="profile" />
       </div>
 
       <div className="panel">

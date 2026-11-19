@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type FileUIPart, type UIMessage } from "ai";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
 import ImageLightbox, { type ZoomedImage } from "./image-lightbox";
-import ThemeToggle from "./theme-toggle";
+import NewConversationButton from "./new-conversation-button";
+import SiteNav from "./site-nav";
 import { greetingText } from "../lib/greeting";
 import { toolSteps } from "../lib/tool-labels";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
@@ -180,7 +180,6 @@ export default function Chat({
   // Imię z profilu do powitania w pustej rozmowie (null = nie podano).
   profileName: string | null;
 }) {
-  const router = useRouter();
   // Adres zawsze wskazuje bieżącą rozmowę, więc F5 wraca do niej, a nie do „ostatniej” z bazy.
   useEffect(() => {
     window.history.replaceState(null, "", `/?c=${conversationId}`);
@@ -374,11 +373,6 @@ export default function Chat({
     }
   }
 
-  async function handleLogout() {
-    await fetch("/api/logout", { method: "POST" });
-    window.location.reload();
-  }
-
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if ((input.trim() === "" && !photo) || backgroundRunning) return;
@@ -388,12 +382,6 @@ export default function Chat({
     );
     setInput("");
     setPhoto(null);
-  }
-
-  // Nowa rozmowa = przejście pod nowy identyfikator: czat montuje się od nowa, a stara rozmowa zostaje w bazie.
-  // Odpowiedź, która jeszcze się pisze, serwer dokończy sam (praca w tle) i zobaczysz ją w „Historii”.
-  function handleNewConversation() {
-    router.push(`/?c=${crypto.randomUUID()}`);
   }
 
   // Stop musi dojść do serwera osobno: zerwanie połączenia nie przerywa już odpowiedzi, bo mogło oznaczać zmianę rozmowy.
@@ -414,27 +402,7 @@ export default function Chat({
             Koszt dziś: ≈ {formatCost(dailyCost.costUsd)}
           </div>
         </div>
-        <div className="header-actions">
-          <Link href="/history" prefetch={false} className="btn btn-ghost btn-small" title="Zapisane rozmowy">
-            Historia
-          </Link>
-          <Link href="/profile" prefetch={false} className="btn btn-ghost btn-small" title="Co agent o Tobie pamięta">
-            Profil
-          </Link>
-          <button
-            type="button"
-            onClick={handleNewConversation}
-            disabled={messages.length === 0}
-            className="btn btn-ghost btn-small"
-            title="Zacznij pustą rozmowę (poprzednia zostaje zapisana, a jej odpowiedź dokończy się w tle)"
-          >
-            Nowa rozmowa
-          </button>
-          <ThemeToggle />
-          <button type="button" onClick={handleLogout} className="btn btn-ghost btn-small" title="Wyloguj">
-            Wyloguj
-          </button>
-        </div>
+        <SiteNav current="chat" />
       </div>
 
       <div className="tabs">
@@ -453,6 +421,7 @@ export default function Chat({
         <button type="button" onClick={() => setMode("travel")} disabled={mode === "travel"} className="btn" title="Asystent podróży">
           Podróż 🧳
         </button>
+        <NewConversationButton className="btn" />
       </div>
 
       <div style={{ display: mode === "travel" ? "block" : "none" }}>

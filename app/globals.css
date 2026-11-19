@@ -229,8 +229,23 @@ html::after {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
   align-items: center;
+}
+
+/* Wiersz akcji strony (np. „Nowa rozmowa” nad listą historii), przy prawej krawędzi. */
+.page-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+/* Bieżąca strona w nawigacji: wyraźniejsza ramka i pogrubienie. */
+.nav-current {
+  border-color: var(--link);
+  font-weight: 700;
 }
 
 .subtle {
