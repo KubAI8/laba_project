@@ -27,7 +27,11 @@ function cleanText(value: unknown, max: number): string | undefined {
 
 function cleanValue(key: string, value: unknown): PreferenceValue | undefined {
   // Trzy klucze z pierwszej wersji profilu mają ścisły kształt.
-  if (key === "poziom_absurdu") return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5 ? value : undefined;
+  if (key === "poziom_absurdu") {
+    // Tekst z liczbą („3”) też przechodzi — przychodzi z formularza i z dawnych zapisów agenta.
+    const level = typeof value === "string" && value.trim() !== "" ? Number(value.trim()) : value;
+    return typeof level === "number" && Number.isInteger(level) && level >= 1 && level <= 5 ? level : undefined;
+  }
   if (key === "persona_agenta") return cleanText(value, 80);
   if (typeof value === "string") return cleanText(value, VALUE_MAX);
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
@@ -48,10 +52,18 @@ export function parsePreferences(raw: unknown): Preferences {
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (Object.keys(result).length >= MAX_KEYS) break;
     if (!KEY_PATTERN.test(key)) continue;
-    const clean = cleanValue(key, value);
+    // Wartość w złym kształcie (np. poziom absurdu „wysoki” wpisany ręcznie w bazie) pokazujemy jako tekst, a nie ukrywamy:
+    // niewidoczna pozycja zostaje w bazie i nie da się jej poprawić ani usunąć. Do instrukcji agenta taka wartość nie trafia.
+    const clean = cleanValue(key, value) ?? lenientText(value);
     if (clean !== undefined) result[key] = clean;
   }
   return result;
+}
+
+function lenientText(value: unknown): string | undefined {
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+    ? cleanText(String(value), VALUE_MAX)
+    : undefined;
 }
 
 export const formatValue = (value: PreferenceValue) => (Array.isArray(value) ? value.join(", ") : String(value));
@@ -64,7 +76,10 @@ export function profileInstructions(profile: Profile): string {
     if (key === "persona_agenta") {
       lines.push(`- Persona: mów w roli „${value}”, ale fakty, ceny i terminy podawaj dokładnie.`);
     } else if (key === "poziom_absurdu") {
-      lines.push(`- Poziom absurdu żartów: ${value} w skali 1–5 (1 = ledwo żart, 5 = pełny odlot).`);
+      // Tylko poprawna liczba; tekst w tym polu (np. wpisany ręcznie w bazie) widać na stronie /profile, ale agent go pomija.
+      if (typeof value === "number") {
+        lines.push(`- Poziom absurdu żartów: ${value} w skali 1–5 (1 = ledwo żart, 5 = pełny odlot).`);
+      }
     } else if (key === "nietykalne") {
       lines.push(`- Nietykalne tematy — nie żartuj z nich wcale: ${formatValue(value)}.`);
     } else {
@@ -162,12 +177,8 @@ function isNameKey(key: string): boolean {
   return NAME_KEYS.has(flat) || flat.startsWith("imie_");
 }
 
-// Strona /profile edytuje wartości jako tekst, a dwa znane klucze mają inny kształt: liczbę i listę.
+// Strona /profile edytuje wartości jako tekst, a „nietykalne” to lista (liczbę poziom_absurdu zamienia cleanValue).
 function coerceFact(key: string, raw: string): unknown {
-  if (key === "poziom_absurdu") {
-    const number = Number(raw.trim());
-    return raw.trim() !== "" && Number.isFinite(number) ? number : raw;
-  }
   if (key === "nietykalne") return raw.split(",").map((item) => item.trim()).filter(Boolean);
   return raw;
 }

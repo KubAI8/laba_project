@@ -18,11 +18,26 @@ test("profil: śmieci z jsonb są odrzucane", () => {
   assert.deepEqual(parsePreferences(null), {});
   assert.deepEqual(parsePreferences("tekst"), {});
   assert.deepEqual(parsePreferences([1, 2]), {});
-  // Złe wartości znanych kluczy, obiekty zagnieżdżone i dziwne nazwy kluczy nie przechodzą.
+  // Obiekty zagnieżdżone, dziwne nazwy kluczy i puste wartości nie przechodzą.
   assert.deepEqual(
-    parsePreferences({ poziom_absurdu: 9, nietykalne: "rodzina", zagniezdzone: { a: 1 }, "zły klucz!": "x", pusty: "   " }),
+    parsePreferences({ nietykalne: "rodzina", zagniezdzone: { a: 1 }, "zły klucz!": "x", pusty: "   " }),
     { nietykalne: "rodzina" },
   );
+});
+
+test("profil: poziom absurdu zapisany jako tekst z liczbą wraca jako liczba (naprawa starych zapisów)", () => {
+  assert.deepEqual(parsePreferences({ poziom_absurdu: "3" }), { poziom_absurdu: 3 });
+  assert.deepEqual(parsePreferences({ poziom_absurdu: " 5 " }), { poziom_absurdu: 5 });
+});
+
+test("profil: poziom absurdu w złym kształcie nie znika — widać go jako tekst, ale agent go pomija", () => {
+  for (const bad of ["wysoki", 9, "0", "2.5"]) {
+    const preferences = parsePreferences({ poziom_absurdu: bad, miasto: "Gdańsk" });
+    assert.equal(preferences.poziom_absurdu, String(bad), `${bad} ma być widoczne do poprawienia`);
+    assert.doesNotMatch(profileInstructions({ name: null, preferences }), /absurdu/);
+  }
+  // Poprawna liczba nadal trafia do instrukcji.
+  assert.match(profileInstructions({ name: null, preferences: { poziom_absurdu: 4 } }), /absurdu żartów: 4/);
 });
 
 test("profil: tekst jest jedną linią i ma limit długości", () => {

@@ -112,6 +112,19 @@ test("poprawianie: niepoprawna liczba nie psuje profilu, a dane wrażliwe są od
   assert.equal((await loadProfile(db)).preferences.miasto, "Gdańsk");
 });
 
+test("zepsuty poziom absurdu z bazy: widać go na stronie i da się poprawić albo usunąć", async () => {
+  const { db, tables } = seeded();
+  tables.user_profiles[0].preferences = { miasto: "Gdańsk", poziom_absurdu: "wysoki" };
+  assert.equal((await readProfile(db)).preferences.poziom_absurdu, "wysoki"); // nie znika
+
+  await saveProfile(db, { fakty: { poziom_absurdu: "2" } });
+  assert.equal((await readProfile(db)).preferences.poziom_absurdu, 2);
+
+  tables.user_profiles[0].preferences = { poziom_absurdu: "wysoki" };
+  assert.equal(await removeProfileEntry(db, { klucz: "poziom_absurdu" }), true);
+  assert.deepEqual((await readProfile(db)).preferences, {});
+});
+
 test("usuwanie i zapis naraz: nic się nie gubi i nie ma drugiego wiersza", async () => {
   const { db, tables } = seeded();
   await Promise.all([
