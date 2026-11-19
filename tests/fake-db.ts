@@ -6,7 +6,7 @@ export type Row = Record<string, unknown>;
 // Pilnuje tego, co prawdziwa baza: unikalny (conversation_id, position), klucz obcy rozmowy i atomowy insert.
 // Każde zapytanie oddaje sterowanie (setImmediate), więc dwa zapisy naraz naprawdę się przeplatają.
 export function createFakeDb() {
-  const tables: Record<string, Row[]> = { conversations: [], messages: [] };
+  const tables: Record<string, Row[]> = { conversations: [], messages: [], user_profiles: [] };
   let clock = 0;
   let nextId = 0;
   const tick = () => new Date(Date.UTC(2026, 10, 18, 12, 0, clock++)).toISOString();
@@ -99,19 +99,25 @@ export function createFakeDb() {
             tables[table].splice(tables[table].indexOf(row), 1);
           });
         },
-        async insert(rows: Row[]) {
+        // Prawdziwy klient przyjmuje jeden obiekt albo tablicę.
+        async insert(input: Row | Row[]) {
+          const rows = Array.isArray(input) ? input : [input];
           await later();
           const taken = (row: Row, among: Row[]) =>
             among.some((other) => other.conversation_id === row.conversation_id && other.position === row.position);
-          for (const [index, row] of rows.entries()) {
-            if (!tables.conversations.some((conversation) => conversation.id === row.conversation_id)) {
-              return { error: { code: "23503", message: "foreign key" } };
-            }
-            if (taken(row, tables.messages) || taken(row, rows.slice(0, index))) {
-              return { error: { code: "23505", message: "unique" } };
+          // Klucz obcy i unikalny numer dotyczą tylko wiadomości.
+          if (table === "messages") {
+            for (const [index, row] of rows.entries()) {
+              if (!tables.conversations.some((conversation) => conversation.id === row.conversation_id)) {
+                return { error: { code: "23503", message: "foreign key" } };
+              }
+              if (taken(row, tables.messages) || taken(row, rows.slice(0, index))) {
+                return { error: { code: "23505", message: "unique" } };
+              }
             }
           }
-          for (const row of rows) tables[table].push({ ...row, id: `m${nextId++}`, created_at: tick() });
+          // id rosnące jak w kolumnie int8 — profil czytamy po najniższym id.
+          for (const row of rows) tables[table].push({ ...row, id: table === "messages" ? `m${nextId++}` : ++nextId, created_at: tick() });
           return { error: null };
         },
       };

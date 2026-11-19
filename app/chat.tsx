@@ -150,6 +150,7 @@ const TOOL_LABELS: Record<string, string> = {
   pogodaKosmiczna: "🌌",
   radaNaDzis: "🧘",
   roastMe: "🔥",
+  zapiszProfil: "🧠",
   generujObraz: "🎨",
 };
 

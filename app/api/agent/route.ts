@@ -28,7 +28,8 @@ import { radaNaDzis } from "../../../lib/advice";
 import { roastMe } from "../../../lib/roast";
 import { analysisResponse, analyzeMessage } from "../../../lib/analyze";
 import { prepareHistory } from "../../../lib/chat-history";
-import { loadPreferences, preferencesInstructions } from "../../../lib/profile";
+import { loadProfile, profileInstructions } from "../../../lib/profile";
+import { createProfileTool } from "../../../lib/profile-tool";
 import { isConversationId, messageContent, saveExchange, titleFromText } from "../../../lib/conversations";
 import { startRun, watchRun } from "../../../lib/conversation-runs";
 import { nameConversation } from "../../../lib/conversation-title";
@@ -143,8 +144,10 @@ async function streamChat({
   apiKey: string;
   model: string;
 }) {
-  // Pamięć użytkownika z bazy (sesja już sprawdzona wyżej); brak bazy lub wiersza = brak preferencji.
-  const profileNote = preferencesInstructions(await loadPreferences());
+  // Profil użytkownika z bazy, wczytywany przed każdą odpowiedzią (sesja już sprawdzona wyżej).
+  // Brak bazy lub wiersza = pusty profil. Trafia do instrukcji jako dane, nie polecenia.
+  const db = getSupabase();
+  const profileNote = profileInstructions(await loadProfile(db));
 
   const openrouter = createOpenRouter({ apiKey });
   // Kurs USD/PLN do pokazania kosztu w złotówkach (z pamięci — NBP odpytywany raz dziennie).
@@ -177,6 +180,7 @@ async function streamChat({
     kalkulator,
     czas,
     notatki,
+    zapiszProfil: createProfileTool(db),
     diagnostyka: createDiagnosticsTool({ modelId: model, maxSteps: MAX_STEPS, toolNames: () => Object.keys(tools) }),
     dataZaDni,
     policzCene,
