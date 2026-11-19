@@ -5,6 +5,7 @@ import { SESSION_COOKIE, isValidSession } from "../lib/session";
 import { tomorrowWarsaw } from "../lib/travel";
 import { isConversationId, loadConversationView, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
+import { loadProfile } from "../lib/profile";
 import Chat from "./chat";
 import Login from "./login";
 
@@ -25,6 +26,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
 
   // Odczyt z bazy dopiero po sprawdzeniu sesji. Brak bazy albo błąd = pusty czat, bez wywrotki strony.
   const supabase = getSupabase();
+  // Imię z profilu do powitania — czytane równolegle z rozmową, a błąd odczytu to po prostu brak imienia.
+  const profilePromise = loadProfile(supabase);
   try {
     if (isConversationId(requested)) {
       // Id spoza bazy to po prostu nowa rozmowa (tak działa „Nowa rozmowa”): pusta, dopóki nic nie wyślesz.
@@ -41,6 +44,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
     loadFailed = true;
   }
   conversationId ??= randomUUID();
+  const { name: profileName } = await profilePromise;
 
   // Domyślna data podróży z serwera — bez rozjazdu dat przy hydratacji.
   // key: przejście na inną rozmowę montuje czat od nowa, więc nic ze starej nie zostaje w stanie.
@@ -53,6 +57,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
       running={running}
       pendingText={pendingText}
       loadFailed={loadFailed}
+      profileName={profileName}
     />
   );
 }

@@ -9,6 +9,7 @@ import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
 import ImageLightbox, { type ZoomedImage } from "./image-lightbox";
 import ThemeToggle from "./theme-toggle";
+import { greetingText } from "../lib/greeting";
 import { toolSteps } from "../lib/tool-labels";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
@@ -165,6 +166,7 @@ export default function Chat({
   running,
   pendingText,
   loadFailed,
+  profileName,
 }: {
   travelDate: string;
   // Rozmowa wczytana z bazy po odświeżeniu (albo nowy, pusty identyfikator). Zmiana rozmowy montuje czat od nowa.
@@ -175,6 +177,8 @@ export default function Chat({
   pendingText: string | null;
   // Baza nie odpowiedziała przy wczytywaniu rozmowy — pokazujemy komunikat zamiast cichego, pustego czatu.
   loadFailed: boolean;
+  // Imię z profilu do powitania w pustej rozmowie (null = nie podano).
+  profileName: string | null;
 }) {
   const router = useRouter();
   // Adres zawsze wskazuje bieżącą rozmowę, więc F5 wraca do niej, a nie do „ostatniej” z bazy.
@@ -414,6 +418,9 @@ export default function Chat({
           <Link href="/history" prefetch={false} className="btn btn-ghost btn-small" title="Zapisane rozmowy">
             Historia
           </Link>
+          <Link href="/profile" prefetch={false} className="btn btn-ghost btn-small" title="Co agent o Tobie pamięta">
+            Profil
+          </Link>
           <button
             type="button"
             onClick={handleNewConversation}
@@ -474,7 +481,7 @@ export default function Chat({
           }}
         >
           {messages.length === 0 && (
-            <p className="empty">Agent gotowy, kawa też. Napisz pytanie, dodaj zdjęcie dokumentu albo opisz obraz do wygenerowania.</p>
+            <p className="empty">{greetingText(profileName)}</p>
           )}
           {messages.map((message, index) => {
             const hasText = message.parts.some((part) => part.type === "text" && part.text.trim() !== "");

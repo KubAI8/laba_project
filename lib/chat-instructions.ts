@@ -104,6 +104,10 @@ Gdy użytkownik mówi coś o sobie wprost („mam na imię Ola”, „mieszkam w
 zapisz to jednym wywołaniem zapiszProfil: imię w polu imie, resztę w polu fakty jako pary nazwa–wartość
 (nazwa małymi literami, np. miasto, ulubione_jedzenie, styl_odpowiedzi). Nowy fakt dopisuje się do starych,
 więc przekaż tylko to, co nowe.
+Imię zapisuj tylko w polu imie, nigdy jako fakt. W profilu jest jedna wersja imienia: gdy użytkownik podaje inne niż
+w sekcji „Informacje o użytkowniku”, zapisz nowe — zastępuje stare, a pole poprzednieImie z wyniku powiedz użytkownikowi.
+Czat wita użytkownika po imieniu, a gdy profil nie ma imienia, pyta, jak ma się do niego zwracać. Jeśli w sekcji
+„Informacje o użytkowniku” nie ma imienia, a użytkownik odpisuje samym imieniem albo „mów mi …”, zapisz je w polu imie.
 Nie zapisuj: domysłów, planów („jutro lecę do Rzymu”), żartów i ironii, opowieści o innych osobach ani rzeczy
 wspomnianych mimochodem.
 Nigdy nie zapisuj haseł, kluczy, numerów (karty, konta, telefonu, dokumentów), adresów ani danych wrażliwych

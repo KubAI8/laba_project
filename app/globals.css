@@ -634,19 +634,19 @@ html::after {
 }
 
 /* Menu „⋯” na końcu wpisu: opcje rozwijają się pod przyciskiem, przy prawej krawędzi. */
-.history-menu {
+.row-menu {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.history-menu-button {
+.row-menu-button {
   font-size: 1.2rem;
   line-height: 1;
   padding: 4px 10px;
 }
 
-.history-menu-list {
+.row-menu-list {
   position: absolute;
   top: 100%;
   right: 0;
@@ -662,7 +662,7 @@ html::after {
   box-shadow: 0 10px 30px var(--shadow);
 }
 
-.history-menu-item {
+.row-menu-item {
   text-align: left;
   padding: 8px 12px;
   border: 0;
@@ -673,18 +673,80 @@ html::after {
   cursor: pointer;
 }
 
-.history-menu-item:hover:not(:disabled),
-.history-menu-item:focus-visible {
+.row-menu-item:hover:not(:disabled),
+.row-menu-item:focus-visible {
   background: var(--msg-ai-bg);
 }
 
-.history-menu-item:disabled {
+.row-menu-item:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.history-menu-danger {
+.row-menu-danger {
   color: var(--danger);
+}
+
+/* ---------- /profile: lista pozycji profilu ---------- */
+
+.profile-section-title {
+  margin: 16px 0 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.profile-section-title:first-child {
+  margin-top: 0;
+}
+
+.profile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--msg-ai-bg);
+}
+
+.profile-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.profile-value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profile-edit {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-edit .input {
+  flex: 1;
+  min-width: 0;
 }
 
 .history-edit {

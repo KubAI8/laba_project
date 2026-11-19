@@ -54,7 +54,7 @@ export function parsePreferences(raw: unknown): Preferences {
   return result;
 }
 
-const formatValue = (value: PreferenceValue) => (Array.isArray(value) ? value.join(", ") : String(value));
+export const formatValue = (value: PreferenceValue) => (Array.isArray(value) ? value.join(", ") : String(value));
 
 // Fragment instrukcji z profilu; pusty tekst, gdy nic nie ma do dodania.
 export function profileInstructions(profile: Profile): string {
@@ -89,14 +89,19 @@ async function readRow(supabase: SupabaseClient): Promise<ProfileRow | null> {
   return data;
 }
 
+// Odczyt, który zgłasza błędy bazy — dla strony /profile, żeby awarii nie pokazać jako „pusty profil”.
+export async function readProfile(supabase: SupabaseClient): Promise<Profile> {
+  const row = await readRow(supabase);
+  if (!row) return { name: null, preferences: {} };
+  return { name: cleanText(row.name, NAME_MAX) ?? null, preferences: parsePreferences(row.preferences) };
+}
+
 // Odczyt nigdy nie psuje czatu: brak bazy, brak wiersza albo błąd = pusty profil.
 export async function loadProfile(supabase: SupabaseClient | null): Promise<Profile> {
   const empty: Profile = { name: null, preferences: {} };
   if (!supabase) return empty;
   try {
-    const row = await readRow(supabase);
-    if (!row) return empty;
-    return { name: cleanText(row.name, NAME_MAX) ?? null, preferences: parsePreferences(row.preferences) };
+    return await readProfile(supabase);
   } catch (error) {
     // warn, nie error: czat działa dalej bez profilu, a console.error pokazuje czerwoną nakładkę w trybie dev.
     console.warn("Nie udało się wczytać profilu:", error);
@@ -109,6 +114,8 @@ export async function loadProfile(supabase: SupabaseClient | null): Promise<Prof
 export type Rejection = { klucz: string; powod: string };
 export type SaveResult = {
   imie?: string;
+  // Imię, które zastąpiło nowe — w profilu jest zawsze jedna wersja, więc agent może o tym wspomnieć.
+  poprzednieImie?: string;
   zapisano: Preferences;
   odrzucone: Rejection[];
 };
@@ -143,6 +150,27 @@ export function looksSensitive(value: string): boolean {
 }
 
 const NORMALIZED_KEY = (key: string) => key.trim().toLowerCase().replace(/\s+/g, "_");
+
+// Imię ma jedno miejsce (kolumna name). Gdyby model zapisał je też jako fakt („imie”, „jak_sie_zwracac”),
+// w profilu byłyby dwie wersje, które mogą się różnić.
+const NAME_KEYS = new Set([
+  "imie", "name", "first_name", "firstname", "nazwa", "nazwa_uzytkownika", "uzytkownik",
+  "zwracaj_sie", "zwracac_sie", "jak_sie_zwracac", "jak_zwracac_sie", "forma_zwracania",
+]);
+function isNameKey(key: string): boolean {
+  const flat = withoutDiacritics(key);
+  return NAME_KEYS.has(flat) || flat.startsWith("imie_");
+}
+
+// Strona /profile edytuje wartości jako tekst, a dwa znane klucze mają inny kształt: liczbę i listę.
+function coerceFact(key: string, raw: string): unknown {
+  if (key === "poziom_absurdu") {
+    const number = Number(raw.trim());
+    return raw.trim() !== "" && Number.isFinite(number) ? number : raw;
+  }
+  if (key === "nietykalne") return raw.split(",").map((item) => item.trim()).filter(Boolean);
+  return raw;
+}
 const SENSITIVE_REASON = "wygląda na dane wrażliwe (hasło, klucz, numer, adres albo dane osobowe) — tego nie zapamiętuję";
 
 export function screenName(name: string | undefined): { name?: string; rejection?: Rejection } {
@@ -162,7 +190,11 @@ export function screenFacts(facts: Record<string, string> | undefined): { accept
       rejected.push({ klucz: key.slice(0, KEY_MAX) || "?", powod: "nazwa faktu musi mieć 1–40 liter, cyfr lub znaków _ -" });
       continue;
     }
-    const value = cleanValue(key, rawValue) ?? cleanText(rawValue, VALUE_MAX);
+    if (isNameKey(key)) {
+      rejected.push({ klucz: key, powod: "imię zapisuje się w polu imie, nie jako fakt" });
+      continue;
+    }
+    const value = cleanValue(key, coerceFact(key, rawValue));
     if (value === undefined) {
       rejected.push({ klucz: key, powod: "pusta albo niepoprawna wartość" });
     } else if (isSensitiveKey(key) || looksSensitive(formatValue(value))) {
@@ -174,17 +206,58 @@ export function screenFacts(facts: Record<string, string> | undefined): { accept
   return { accepted, rejected };
 }
 
-// Zapisy idą jeden po drugim: model może wywołać narzędzie kilka razy naraz, a odczyt + zapis wiersza nie jest atomowy —
-// bez kolejki drugi zapis mógłby nadpisać pierwszy.
+// Zmiany profilu idą jeden po drugim: model może wywołać narzędzie kilka razy naraz, a odczyt + zapis wiersza
+// nie jest atomowy — bez kolejki drugi zapis mógłby nadpisać pierwszy.
 let saveQueue: Promise<unknown> = Promise.resolve();
+
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const run = saveQueue.then(task);
+  saveQueue = run.catch(() => undefined);
+  return run;
+}
 
 export function saveProfile(
   supabase: SupabaseClient,
   update: { imie?: string; fakty?: Record<string, string> },
 ): Promise<SaveResult> {
-  const run = saveQueue.then(() => saveNow(supabase, update));
-  saveQueue = run.catch(() => undefined);
-  return run;
+  return enqueue(() => saveNow(supabase, update));
+}
+
+// Usuwa jedną pozycję: imię (kolumna name zostaje pusta) albo jeden fakt. false = nie było czego usuwać.
+export function removeProfileEntry(
+  supabase: SupabaseClient,
+  target: { imie: true } | { klucz: string },
+): Promise<boolean> {
+  return enqueue(async () => {
+    const row = await readRow(supabase);
+    if (!row) return false;
+    if ("imie" in target) {
+      if (!cleanText(row.name, NAME_MAX)) return false;
+      const cleared = await supabase.from("user_profiles").update({ name: "" }).eq("id", row.id);
+      if (cleared.error) throw cleared.error;
+      return true;
+    }
+    const preferences = objectOrEmpty(row.preferences);
+    if (!Object.hasOwn(preferences, target.klucz)) return false;
+    const { [target.klucz]: _removed, ...rest } = preferences;
+    const updated = await supabase.from("user_profiles").update({ preferences: rest }).eq("id", row.id);
+    if (updated.error) throw updated.error;
+    return true;
+  });
+}
+
+// Czyści cały profil, ale zostawia ten sam wiersz — późniejszy zapis dalej aktualizuje jeden wiersz.
+export function clearProfile(supabase: SupabaseClient): Promise<void> {
+  return enqueue(async () => {
+    const row = await readRow(supabase);
+    if (!row) return;
+    const cleared = await supabase.from("user_profiles").update({ name: "", preferences: {} }).eq("id", row.id);
+    if (cleared.error) throw cleared.error;
+  });
+}
+
+function objectOrEmpty(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 async function saveNow(
@@ -196,10 +269,8 @@ async function saveNow(
   const rejections = nameRejection ? [nameRejection, ...rejected] : rejected;
 
   const row = await readRow(supabase);
-  const existing =
-    typeof row?.preferences === "object" && row.preferences !== null && !Array.isArray(row.preferences)
-      ? (row.preferences as Record<string, unknown>)
-      : {};
+  const existing = objectOrEmpty(row?.preferences);
+  const previousName = cleanText(row?.name, NAME_MAX);
 
   // Nowy fakt dopisuje się do starych (ta sama nazwa = nowa wartość). Limit chroni przed rozrastaniem się profilu.
   const merged: Record<string, unknown> = { ...existing };
@@ -225,5 +296,10 @@ async function saveNow(
     const inserted = await supabase.from("user_profiles").insert({ name: name ?? "", preferences: merged });
     if (inserted.error) throw inserted.error;
   }
-  return { ...(name !== undefined ? { imie: name } : {}), zapisano: saved, odrzucone: rejections };
+  return {
+    ...(name !== undefined ? { imie: name } : {}),
+    ...(name !== undefined && previousName && previousName !== name ? { poprzednieImie: previousName } : {}),
+    zapisano: saved,
+    odrzucone: rejections,
+  };
 }

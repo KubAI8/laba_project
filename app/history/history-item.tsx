@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import RowMenu from "../row-menu";
 
 const RENAME_MAX = 80; // tyle samo co RENAME_MAX w lib/conversations.ts — tam sprawdza serwer, tu tylko pole tekstowe
 
@@ -22,27 +23,8 @@ export default function HistoryItem({
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // Menu zamyka się kliknięciem poza nim albo klawiszem Escape.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuOpen]);
 
   async function send(method: "PATCH" | "DELETE", body?: unknown): Promise<boolean> {
     setBusy(true);
@@ -73,7 +55,6 @@ export default function HistoryItem({
   }
 
   function startRename() {
-    setMenuOpen(false);
     setDraft(title);
     setError(null);
     setEditing(true);
@@ -90,7 +71,6 @@ export default function HistoryItem({
   }
 
   async function handleDelete() {
-    setMenuOpen(false);
     if (!window.confirm(`Usunąć rozmowę „${title}”?\nZnikną też wszystkie jej wiadomości i nie da się tego cofnąć.`)) return;
     await send("DELETE");
   }
@@ -122,37 +102,20 @@ export default function HistoryItem({
               <span className="history-title">{title}</span>
               <span className="history-meta">{meta}</span>
             </Link>
-            <div className="history-menu" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((open) => !open)}
-                disabled={busy}
-                className="btn btn-ghost btn-small history-menu-button"
-                aria-label={`Opcje rozmowy „${title}”`}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                title="Opcje rozmowy"
-              >
-                ⋯
-              </button>
-              {menuOpen && (
-                <div className="history-menu-list" role="menu">
-                  <button type="button" role="menuitem" onClick={startRename} className="history-menu-item">
-                    Zmień nazwę
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={handleDelete}
-                    disabled={running}
-                    className="history-menu-item history-menu-danger"
-                    title={running ? "Agent jeszcze odpowiada — poczekaj albo kliknij Stop w rozmowie" : undefined}
-                  >
-                    Usuń
-                  </button>
-                </div>
-              )}
-            </div>
+            <RowMenu
+              label={`Opcje rozmowy „${title}”`}
+              disabled={busy}
+              items={[
+                { label: "Zmień nazwę", onSelect: startRename },
+                {
+                  label: "Usuń",
+                  onSelect: handleDelete,
+                  danger: true,
+                  disabled: running,
+                  title: running ? "Agent jeszcze odpowiada — poczekaj albo kliknij Stop w rozmowie" : undefined,
+                },
+              ]}
+            />
           </>
         )}
       </div>
