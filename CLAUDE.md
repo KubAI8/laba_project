@@ -11,10 +11,13 @@
 Kolejność, której trzymamy się przy każdej lekcji (Zadanie N):
 
 1. **Treść zadania.** Użytkownik wkleja zrzuty zadania i pracy domowej (kryteria, punkty, termin). Z nich wynika, co ma pokazać oddanie.
-2. **Zadania testowe dla użytkownika.** Dajesz ponumerowaną listę testów do przejścia w przeglądarce, po jednym na kryterium oceny
-   (zgodnie z zasadami wyżej: każdy prompt w osobnym bloku kodu, pod nim, co ma być widać i co odesłać: odpowiedź albo zrzut).
-   Zaznacz, które zrzuty są obowiązkowe do oddania (np. wiersz w tabeli Supabase i odpowiedź agenta).
-3. **Wyniki.** Użytkownik odsyła odpowiedzi i zrzuty. Jeśli coś nie działa, najpierw poprawiasz kod (testy, build, commit na gałęzi), potem powtarzasz test.
+2. **Zadania testowe dla użytkownika — jedno naraz.** Testy do przejścia w przeglądarce dajesz po kolei: jeden test, potem czekasz na wynik
+   i dopiero po jego ocenie dajesz następny. Nigdy nie wysyłaj całej listy naraz. Na początku możesz powiedzieć, ile będzie testów i do którego
+   kryterium należą, ale treść (prompty i co odesłać) podajesz tylko dla bieżącego testu. Zgodnie z zasadami wyżej: każdy prompt w osobnym
+   bloku kodu, pod nim, co ma być widać i co odesłać (odpowiedź albo zrzut). Zaznacz, które zrzuty są obowiązkowe do oddania
+   (np. wiersz w tabeli Supabase i odpowiedź agenta).
+3. **Wyniki — ocena po każdym teście.** Użytkownik odsyła odpowiedzi i zrzuty. Po każdym teście piszesz krótko ✅ / ❌ i co jeszcze brakuje
+   do kryterium, zanim przejdziesz dalej. Jeśli coś nie działa, najpierw poprawiasz kod (testy, build, commit na gałęzi), potem powtarzasz test.
 4. **Dokument do oddania** `docs/zadanie-domowe-N.md`, w układzie jak `docs/zadanie-domowe-4.md`: Linki (repozytorium, commit, ten dokument, Vercel) →
    tabela „kryteria i gdzie je widać” → praca domowa (scenariusz i dwa zdania opisu na czat kursu) → **wyniki testów w przeglądarce**
    (tabela z odpowiedzi i zrzutów użytkownika, ze skrótem polecenia i wynikiem ✅/❌) → co wyszło i co poprawiono → testy automatyczne
