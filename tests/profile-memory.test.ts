@@ -129,13 +129,13 @@ test("limit: profil ma najwyżej 30 faktów, a istniejący fakt można nadal akt
 });
 
 test("odczyt: brak bazy albo błąd bazy to pusty profil, a nie wyjątek", async () => {
-  assert.deepEqual(await loadProfile(null), { name: null, preferences: {} });
+  assert.deepEqual(await loadProfile(null), { name: null, preferences: {}, unavailable: true });
   const broken = {
     from: () => ({
       select: () => ({ order: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: { message: "baza leży" } }) }) }) }),
     }),
   } as never;
-  assert.deepEqual(await loadProfile(broken), { name: null, preferences: {} });
+  assert.deepEqual(await loadProfile(broken), { name: null, preferences: {}, unavailable: true });
 });
 
 test("narzędzie: schemat wymaga imienia albo faktu i pilnuje długości", () => {

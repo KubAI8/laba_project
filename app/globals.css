@@ -737,6 +737,11 @@ html::after {
   overflow-wrap: anywhere;
 }
 
+.profile-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .profile-edit {
   flex: 1;
   display: flex;

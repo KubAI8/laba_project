@@ -34,7 +34,10 @@ test("profil: poziom absurdu w złym kształcie nie znika — widać go jako tek
   for (const bad of ["wysoki", 9, "0", "2.5"]) {
     const preferences = parsePreferences({ poziom_absurdu: bad, miasto: "Gdańsk" });
     assert.equal(preferences.poziom_absurdu, String(bad), `${bad} ma być widoczne do poprawienia`);
-    assert.doesNotMatch(profileInstructions({ name: null, preferences }), /absurdu/);
+    // Zepsuta wartość nie jest stosowana (brak linii z poziomem), a agent ma o poziom zapytać od nowa.
+    const text = profileInstructions({ name: null, preferences });
+    assert.doesNotMatch(text, /Poziom absurdu żartów: /);
+    assert.match(text, /poziom absurdu żartów w skali 1–5/);
   }
   // Poprawna liczba nadal trafia do instrukcji.
   assert.match(profileInstructions({ name: null, preferences: { poziom_absurdu: 4 } }), /absurdu żartów: 4/);
@@ -51,8 +54,8 @@ test("profil: liczba faktów jest ograniczona", () => {
   assert.equal(Object.keys(parsePreferences(many)).length, 30);
 });
 
-test("profil: pusty profil nie dopisuje nic do instrukcji", () => {
-  assert.equal(profileInstructions({ name: null, preferences: {} }), "");
+test("profil: gdy profilu nie udało się wczytać, instrukcja nie dopytuje o preferencje", () => {
+  assert.equal(profileInstructions({ name: null, preferences: {}, unavailable: true }), "");
 });
 
 test("profil: instrukcja ma imię, znane klucze i dowolne fakty, jako dane a nie polecenia", () => {

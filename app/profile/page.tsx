@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, isValidSession } from "../../lib/session";
-import { formatValue, readProfile, type Profile } from "../../lib/profile";
+import { profileRows, readProfile, type Profile } from "../../lib/profile";
 import { getSupabase } from "../../lib/supabase";
 import Login from "../login";
 import ThemeToggle from "../theme-toggle";
@@ -26,11 +26,7 @@ export default async function ProfilePage() {
     failed = true;
   }
 
-  const entries = Object.entries(profile.preferences).map(([key, value]) => ({
-    key,
-    label: key.replace(/[_-]+/g, " "),
-    value: formatValue(value),
-  }));
+  const { core, other } = profileRows(profile);
 
   return (
     <main className="app">
@@ -48,7 +44,7 @@ export default async function ProfilePage() {
         {failed ? (
           <p className="empty">Nie udało się wczytać profilu — brak połączenia z bazą. Sprawdź internet i odśwież stronę.</p>
         ) : (
-          <ProfileEditor name={profile.name} entries={entries} />
+          <ProfileEditor name={profile.name} core={core} other={other} />
         )}
       </div>
     </main>

@@ -147,7 +147,7 @@ test("odczyt dla strony /profile zgłasza błąd bazy zamiast pokazać pusty pro
     }),
   } as never;
   await assert.rejects(readProfile(broken), /baza leży/);
-  assert.deepEqual(await loadProfile(broken), { name: null, preferences: {} }); // czat działa dalej bez profilu
+  assert.deepEqual(await loadProfile(broken), { name: null, preferences: {}, unavailable: true }); // czat działa dalej bez profilu
 });
 
 test("instrukcja agenta: imię tylko w polu imie, jedna wersja, odpowiedź na pytanie o zwracanie się", () => {
