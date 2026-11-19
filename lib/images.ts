@@ -47,9 +47,31 @@ export function readImagePrompt(body: unknown): string | null {
   return trimmed === "" || trimmed.length > MAX_IMAGE_PROMPT_LENGTH ? null : trimmed;
 }
 
+const CONNECTION_ERROR = /connect timeout|ENOTFOUND|ECONNREFUSED|ECONNRESET|EAI_AGAIN|UND_ERR_CONNECT_TIMEOUT|fetch failed|cannot connect to api/i;
+
+// Brak połączenia z siecią siedzi głęboko w łańcuchu błędów (RetryError → lastError → cause), więc przeglądamy go cały.
+function isConnectionError(error: unknown, depth = 0): boolean {
+  if (depth > 5 || typeof error !== "object" || error === null) return false;
+  const { message, cause, lastError, errors } = error as {
+    message?: unknown;
+    cause?: unknown;
+    lastError?: unknown;
+    errors?: unknown;
+  };
+  if (typeof message === "string" && CONNECTION_ERROR.test(message)) return true;
+  const nested = [cause, lastError, ...(Array.isArray(errors) ? errors : [])];
+  return nested.some((inner) => isConnectionError(inner, depth + 1));
+}
+
 // Błędy OpenRouter zamieniamy na zdania po polsku. Szczegóły techniczne zostają w logu serwera.
 export function describeModelError(error: unknown, kind: "chat" | "image"): string {
   const message = error instanceof Error ? error.message : String(error);
+  // Brak sieci to nie problem z kluczem ani modelem — mówimy to wprost, żeby nikt nie szukał przyczyny w złym miejscu.
+  if (isConnectionError(error)) {
+    return kind === "image"
+      ? "Nie udało się połączyć z OpenRouter, żeby wygenerować obraz. Sprawdź internet i spróbuj ponownie."
+      : "Nie udało się połączyć z OpenRouter. Sprawdź internet i wyślij wiadomość ponownie.";
+  }
   // Błąd przed startem odpowiedzi to APICallError; błąd w trakcie streamu (np. 429 w drugim kroku,
   // po wywołaniu narzędzia) przychodzi jako StreamProviderError — oba mają statusCode.
   if (APICallError.isInstance(error) || StreamProviderError.isInstance(error)) {

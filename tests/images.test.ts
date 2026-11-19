@@ -33,6 +33,24 @@ test("błąd modelu: 404 daje zrozumiały komunikat po polsku", () => {
   assert.match(describeModelError(vision, "chat"), /nie obsługuje zdjęć/);
 });
 
+test("błąd modelu: brak połączenia z siecią to komunikat o internecie, nie o kluczu ani saldzie", () => {
+  const timeout = new APICallError({
+    message: "Cannot connect to API: Connect Timeout Error (attempted address: openrouter.ai:443, timeout: 10000ms)",
+    url: "x",
+    requestBodyValues: {},
+  });
+  const wrapped = Object.assign(new Error("Failed after 3 attempts."), { lastError: timeout });
+  const dns = Object.assign(new TypeError("fetch failed"), { cause: new Error("getaddrinfo ENOTFOUND openrouter.ai") });
+  for (const error of [timeout, wrapped, dns]) {
+    const text = describeModelError(error, "chat");
+    assert.match(text, /połączyć z OpenRouter.*internet/);
+    assert.doesNotMatch(text, /klucz|saldo/);
+  }
+  assert.match(describeModelError(timeout, "image"), /wygenerować obraz.*internet/);
+  // Inne błędy bez związku z siecią zachowują dotychczasowy komunikat.
+  assert.match(describeModelError(new Error("coś innego"), "chat"), /Sprawdź klucz/);
+});
+
 test("błąd modelu: 429 w trakcie streamu (po narzędziu) to przeciążenie, nie zły klucz", () => {
   const error = new StreamProviderError({
     message: "google/gemini-3.8-flash is temporarily rate-limited upstream.",
