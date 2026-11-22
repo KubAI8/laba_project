@@ -21,7 +21,7 @@ test("animacje tylko w bloku prefers-reduced-motion: no-preference, a bez ruchu 
   const withoutMotionBlock = nexusCode.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*\n\}\n?$/, "");
   assert.ok(!/animation\s*:/.test(withoutMotionBlock), "poza blokiem ruchu nie ma żadnej animacji");
   const motion = nexusCode.slice(nexusCode.indexOf("@media (prefers-reduced-motion: no-preference)"));
-  assert.equal([...motion.matchAll(/animation:/g)].length, 4, "pierścień, węzeł odpowiedzi, kursor, węzeł śladu");
+  assert.equal([...motion.matchAll(/animation:/g)].length, 5, "pierścień, wiązka ładowania, węzeł odpowiedzi, kursor, węzeł śladu");
   // Statyczne odpowiedniki są poza blokiem: jasny pierścień przy pracy agenta, węzeł i kursor odpowiedzi.
   assert.match(withoutMotionBlock, /html\[data-agent="working"\] \.composer::before \{\s*opacity: 1;/);
   assert.match(withoutMotionBlock, /\.msg-ai\[data-live="true"\]::after \{\s*content: "▍";/);
@@ -44,6 +44,18 @@ test("strumień myśli: odpowiedź agenta bez dymka, z gradientową nitką, węz
   assert.match(nexusCode, /\.msg-ai::before \{[^}]*border-radius: 50%;[^}]*box-shadow: 0 0 12px var\(--ion\)/);
   assert.match(nexusCode, /\.msg-ai > strong \{[^}]*font-family: var\(--mono\);[^}]*text-transform: uppercase;/);
   assert.match(nexusCode, /\.msg-ai\[data-live="true"\]::before \{\s*animation: node-pulse/);
+});
+
+test("pasek ładowania: wiązka na górnej krawędzi pola, niewidoczna w spoczynku, widoczna przy pracy agenta (też bez animacji)", () => {
+  assert.match(nexusCode, /\.composer::after \{[^}]*height: 3px;[^}]*opacity: 0;[^}]*pointer-events: none;/);
+  assert.match(nexusCode, /html\[data-agent="working"\] \.composer::after \{\s*opacity: 1;/, "statyczny pasek poza blokiem ruchu");
+  assert.match(nexusCode, /html\[data-agent="working"\] \.composer::after \{\s*background-size: 45% 100%;\s*animation: beam/);
+});
+
+test("jasny motyw: jaskrawe kolory (elektryczny błękit, magenta, pomarańcz) zamiast stonowanych, sieć w tle w tych samych kolorach", () => {
+  const light = vars(block(nexusCode, ':root[data-theme="light"]'));
+  assert.deepEqual([light["--ion"], light["--plasma"], light["--solar"]], ["#2f4bff", "#d4009b", "#ff7a00"]);
+  assert.match(read("app/neural-field.tsx"), /line: "47, 75, 255", node: "212, 0, 155", gain: 0\.85/);
 });
 
 test("pole wpisywania: pierścień plazmy z maską, nieinteraktywny, jasny przy pracy agenta", () => {

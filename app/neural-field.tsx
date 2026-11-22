@@ -41,8 +41,8 @@ export default function NeuralField() {
     function palette() {
       const theme = root.dataset.theme;
       const light = theme === "light" || (theme !== "dark" && prefersLight.matches);
-      // [kolor linii, kolor węzłów, siła] — jasny motyw dostaje fiolet i mniejszą przezroczystość, żeby nie przeszkadzał w czytaniu.
-      return light ? { line: "86, 60, 190", node: "181, 23, 158", gain: 0.5 } : { line: "94, 242, 255", node: "184, 107, 255", gain: 1 };
+      // [kolor linii, kolor węzłów, siła] — jasny motyw dostaje elektryczny błękit i magentę (te same co jon i plazma w nexus.css).
+      return light ? { line: "47, 75, 255", node: "212, 0, 155", gain: 0.85 } : { line: "94, 242, 255", node: "184, 107, 255", gain: 1 };
     }
 
     function resize() {
