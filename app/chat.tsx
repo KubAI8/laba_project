@@ -89,7 +89,7 @@ async function toResizedDataUrl(file: File): Promise<string> {
 
 const DEFAULT_PHOTO_QUESTION = "Co jest na tym zdjęciu?";
 
-// Podpowiedzi to same tematy z świata Studio Nova — styl (acid, 1:1) dokłada serwer.
+// Podpowiedzi to same tematy z świata Studio Nova — styl (nexus, 1:1) dokłada serwer.
 const IMAGE_PROMPT_SUGGESTIONS = [
   "Konsultacja online: konsultantka i klient rozmawiają przez wideorozmowę na laptopie",
   "Biuro Studio Nova: biurko z kawą, notesem i kalendarzem spotkań",

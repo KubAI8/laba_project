@@ -349,44 +349,33 @@ html[data-agent="working"] .panel-steps li:last-child::before {
   background-image: linear-gradient(180deg, var(--ion), var(--plasma));
 }
 
-/* Pole wpisywania: cienki pierścień plazmy wokół paska (jasny, gdy agent myśli) — maska wycina środek, więc widać tylko obrys. */
-.composer::before {
+/* Pole wpisywania: zamknięty pierścień wokół całego paska. W spoczynku to cienki, równy obrys na całym obwodzie (::before).
+   Gdy agent pracuje, po tym obwodzie krążą dwa jednakowe łuki światła, przesunięte o 180° (::after): jeden regularny, ciągły obrót
+   bez zrywów (wzór powtarza się co 180°, więc pętla nie ma szwu). Maska wycina środek, więc widać tylko obrys. */
+.composer::before,
+.composer::after {
   content: "";
   position: absolute;
   inset: -1px;
   padding: 2px;
   border-radius: inherit;
-  background: conic-gradient(from var(--angle), transparent 0 50%, var(--ion), var(--plasma), var(--solar), transparent 92%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0.28;
   pointer-events: none;
 }
-html[data-agent="working"] .composer::before {
-  opacity: 1;
+.composer::before {
+  background: color-mix(in srgb, var(--ion) 32%, transparent);
 }
-
-/* Pasek ładowania: świetlna wiązka na górnej krawędzi pola wpisywania, widoczna tylko gdy agent pracuje. Bez animacji (reduced motion)
-   to pełny, nieruchomy pasek; z animacją wąska wiązka biegnie od lewej do prawej. */
 .composer::after {
-  content: "";
-  position: absolute;
-  left: 18px;
-  right: 18px;
-  top: -2px;
-  height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, transparent, var(--ion), var(--plasma), var(--solar), transparent) no-repeat;
-  background-size: 100% 100%;
-  box-shadow: 0 0 14px var(--ion);
+  background: repeating-conic-gradient(from var(--angle), transparent 0deg, var(--ion) 110deg, var(--plasma) 150deg, var(--solar) 175deg, transparent 180deg);
   opacity: 0;
-  transition: opacity 0.25s;
-  pointer-events: none;
+  transition: opacity 0.5s;
 }
 html[data-agent="working"] .composer::after {
   opacity: 1;
 }
+
 
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
@@ -461,14 +450,6 @@ html[data-agent="working"] .composer::after {
     opacity: 0.6;
   }
 }
-@keyframes beam {
-  from {
-    background-position: -60% 0;
-  }
-  to {
-    background-position: 160% 0;
-  }
-}
 @keyframes caret {
   0%,
   49% {
@@ -480,12 +461,13 @@ html[data-agent="working"] .composer::after {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-agent="working"] .composer::before {
-    animation: spin-angle 2.4s linear infinite;
+  /* Obrót zawsze „w toku”, tylko wstrzymany w spoczynku: po zakończeniu pracy łuki nie wracają skokiem do zera, a wygaszają się
+     w miejscu (opacity 0,5 s), przy kolejnej pracy ruszają od tego samego kąta. Wstrzymana animacja nie kosztuje klatek. */
+  .composer::after {
+    animation: spin-angle 3s linear infinite paused;
   }
   html[data-agent="working"] .composer::after {
-    background-size: 45% 100%;
-    animation: beam 1.3s ease-in-out infinite;
+    animation-play-state: running;
   }
   .msg-ai[data-live="true"]::before {
     animation: node-pulse 1.1s ease-in-out infinite;

@@ -56,7 +56,7 @@ test("generujObraz: przeglądarka dostaje obraz, model tylko „obraz wygenerowa
   const output = result.steps[0].toolResults[0].output as { url: string; modelId: string; style: string };
   assert.match(output.url, /^data:image\/png;base64,/);
   assert.equal(output.modelId, "google/gemini-3.1-flash-image-preview-20261101");
-  assert.equal(output.style, "acid · 1:1");
+  assert.equal(output.style, "nexus · 1:1");
 
   // Drugie wywołanie modelu: wynik narzędzia to sam tekst, bez base64.
   const secondPrompt = JSON.stringify(model.doGenerateCalls[1].prompt);

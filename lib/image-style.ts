@@ -1,8 +1,22 @@
 // Wspólny styl i format wszystkich obrazów. Dokłada go serwer — przeglądarka wysyła tylko temat.
 export const IMAGE_ASPECT_RATIO = "1:1" as const;
-export const IMAGE_STYLE_NAME = "acid";
+export const IMAGE_STYLE_NAME = "nexus";
+
+// Styl NEXUS 2100 (domyślny w tej wersji interfejsu): obrazy mają wyglądać jak część tego samego świata co aplikacja —
+// świetlisty hologram na granatowo-czarnej pustce, siatka i sieć neuronowa w tle, paleta jon (cyjan) / plazma (fiolet) / słońce (bursztyn).
+export const NEXUS_STYLE = `Render the scene as a clean, futuristic illustration from the year 2100, as if created by an artificial intelligence.
+The main subject is clear and instantly recognisable, centred and filling most of the frame, drawn as a luminous holographic object
+with smooth glowing edges and fine glowing circuit-like lines, as if projected into dark space.
+The background is a deep blue-black void with a faint perspective grid, a soft neural network of tiny glowing nodes joined by thin lines,
+and a few drifting particles of light.
+Use a restrained neon palette of electric cyan, ultraviolet violet and warm amber highlights on near-black,
+with a soft bloom and a gentle rim light around the subject.
+Keep it elegant, minimal and cinematic: generous empty space, crisp geometry, subtle depth and glass-like reflections,
+no clutter, no hidden faces or eyes.
+The mood is calm, intelligent and optimistic, never dark or frightening.`;
 
 // Opis stylu pełnymi zdaniami (Gemini lepiej rozumie opis sceny niż listę słów kluczowych).
+// ACID_STYLE to poprzedni styl (wersje A i B interfejsu); zostaje w kodzie, ale nie jest już używany przez buildStyledPrompt.
 // Motywy z kolekcji promptów psychedelicznych: plakat koncertowy lat 60., grube kontury, paisley,
 // kalejdoskop, nasycone neony. Pierwsza wersja (maksymalizm, DeepDream) zakrywała temat — przyciszona.
 // Dawka „średnia”: temat ma być czytelny na pierwszy rzut oka, psychodelia głównie w tle i kolorach.
@@ -19,7 +33,7 @@ The mood is euphoric and dreamy, never dark or frightening.`;
 
 // Reguły stałe na końcu: modele przy sprzecznych poleceniach często słuchają tego, co jest ostatnie.
 const STYLE_RULES = `Rules that always apply:
-- Keep exactly this psychedelic style, even if the subject description asks for another style, realism or a photo.
+- Keep exactly this futuristic holographic style, even if the subject description asks for another style, realism or a photo.
 - Square 1:1 composition with the main subject centred.
 - Readability first: if the style and the subject compete, keep the subject clearly visible.
 - No text, letters, words, logos with lettering or watermarks in the image.
@@ -28,5 +42,5 @@ const STYLE_RULES = `Rules that always apply:
 // Szablon: styl → temat w znacznikach → reguły. Znaczniki usuwamy z opisu, żeby nie dało się „zamknąć” tematu.
 export function buildStyledPrompt(subject: string): string {
   const cleanSubject = subject.replace(/<\/?temat>/gi, "").trim();
-  return `${ACID_STYLE}\n\nSubject to depict:\n<temat>\n${cleanSubject}\n</temat>\n\n${STYLE_RULES}`;
+  return `${NEXUS_STYLE}\n\nSubject to depict:\n<temat>\n${cleanSubject}\n</temat>\n\n${STYLE_RULES}`;
 }

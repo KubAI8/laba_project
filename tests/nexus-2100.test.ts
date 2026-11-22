@@ -21,9 +21,9 @@ test("animacje tylko w bloku prefers-reduced-motion: no-preference, a bez ruchu 
   const withoutMotionBlock = nexusCode.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*\n\}\n?$/, "");
   assert.ok(!/animation\s*:/.test(withoutMotionBlock), "poza blokiem ruchu nie ma żadnej animacji");
   const motion = nexusCode.slice(nexusCode.indexOf("@media (prefers-reduced-motion: no-preference)"));
-  assert.equal([...motion.matchAll(/animation:/g)].length, 5, "pierścień, wiązka ładowania, węzeł odpowiedzi, kursor, węzeł śladu");
-  // Statyczne odpowiedniki są poza blokiem: jasny pierścień przy pracy agenta, węzeł i kursor odpowiedzi.
-  assert.match(withoutMotionBlock, /html\[data-agent="working"\] \.composer::before \{\s*opacity: 1;/);
+  assert.equal([...motion.matchAll(/animation:/g)].length, 4, "pierścień, węzeł odpowiedzi, kursor, węzeł śladu");
+  // Statyczne odpowiedniki są poza blokiem: łuki pierścienia przy pracy agenta, węzeł i kursor odpowiedzi.
+  assert.match(withoutMotionBlock, /html\[data-agent="working"\] \.composer::after \{\s*opacity: 1;/);
   assert.match(withoutMotionBlock, /\.msg-ai\[data-live="true"\]::after \{\s*content: "▍";/);
   assert.match(nexusCode, /@property --angle \{\s*syntax: "<angle>";\s*inherits: false;\s*initial-value: 0deg;/);
 });
@@ -49,10 +49,25 @@ test("strumień myśli: odpowiedź agenta bez dymka, z gradientową nitką, węz
   assert.match(nexusCode, /\.msg-ai\[data-live="true"\]::before \{\s*animation: node-pulse/);
 });
 
-test("pasek ładowania: wiązka na górnej krawędzi pola, niewidoczna w spoczynku, widoczna przy pracy agenta (też bez animacji)", () => {
-  assert.match(nexusCode, /\.composer::after \{[^}]*height: 3px;[^}]*opacity: 0;[^}]*pointer-events: none;/);
-  assert.match(nexusCode, /html\[data-agent="working"\] \.composer::after \{\s*opacity: 1;/, "statyczny pasek poza blokiem ruchu");
-  assert.match(nexusCode, /html\[data-agent="working"\] \.composer::after \{\s*background-size: 45% 100%;\s*animation: beam/);
+test("pierścień pola: zamknięty obwód (stały obrys) + dwa jednakowe łuki krążące równo, bez zrywów i bez znikania w miejscu", () => {
+  // Stały, pełny obrys na całym obwodzie w spoczynku.
+  assert.match(nexusCode, /\.composer::before \{\s*background: color-mix\(in srgb, var\(--ion\) 32%, transparent\);/);
+  // Łuki: wzór powtarzany co 180° (dwa identyczne, przeciwległe), szew bez skoku (przezroczysty na obu końcach okresu).
+  const arcs = nexusCode.match(/\.composer::after \{\s*background: repeating-conic-gradient\(from var\(--angle\), (transparent 0deg,.*?transparent 180deg)\);/);
+  assert.ok(arcs, "repeating-conic-gradient z okresem 180°");
+  assert.match(arcs[1], /^transparent 0deg,.*transparent 180deg$/);
+  assert.match(nexusCode, /\.composer::after \{[^}]*opacity: 0;[^}]*transition: opacity 0\.5s;/, "wygaszanie zamiast nagłego znikania");
+  assert.match(nexusCode, /html\[data-agent="working"\] \.composer::after \{\s*opacity: 1;/);
+  // Obrót: jedna stała pętla, w spoczynku wstrzymana (bez skoku kąta do zera i bez kosztu klatek), przy pracy wznawiana.
+  assert.match(nexusCode, /\.composer::after \{\s*animation: spin-angle 3s linear infinite paused;/);
+  assert.match(nexusCode, /html\[data-agent="working"\] \.composer::after \{\s*animation-play-state: running;/);
+  assert.ok(!/@keyframes beam/.test(nexusCode), "stary pasek na górnej krawędzi usunięty");
+});
+
+test("dekodowanie: spokojniejsze — dłuższe czoło i wolniejsze odświeżanie glifów", () => {
+  const decode = read("lib/decode.ts");
+  assert.ok(Number(decode.match(/DECODE_LENGTH = (\d+)/)?.[1]) >= 20);
+  assert.ok(Number(decode.match(/DECODE_INTERVAL_MS = (\d+)/)?.[1]) >= 120);
 });
 
 test("jasny motyw: jaskrawe kolory (elektryczny błękit, magenta, pomarańcz) zamiast stonowanych, sieć w tle w tych samych kolorach", () => {
@@ -61,9 +76,11 @@ test("jasny motyw: jaskrawe kolory (elektryczny błękit, magenta, pomarańcz) z
   assert.match(read("app/neural-field.tsx"), /line: "47, 75, 255", node: "212, 0, 155", gain: 0\.85/);
 });
 
-test("pole wpisywania: pierścień plazmy z maską, nieinteraktywny, jasny przy pracy agenta", () => {
-  assert.match(nexusCode, /\.composer::before \{[^}]*conic-gradient\(from var\(--angle\)[^}]*mask-composite: xor;[^}]*mask: linear-gradient\(#000 0 0\) content-box exclude[^}]*pointer-events: none;/);
-  assert.match(nexusCode, /\.composer::before \{[^}]*opacity: 0\.28;/, "spokojnie przygaszony");
+test("pole wpisywania: obie warstwy pierścienia mają maskę wycinającą środek i są nieinteraktywne", () => {
+  assert.match(
+    nexusCode,
+    /\.composer::before,\s*\.composer::after \{[^}]*padding: 2px;[^}]*mask-composite: xor;[^}]*mask: linear-gradient\(#000 0 0\) content-box exclude[^}]*pointer-events: none;/,
+  );
 });
 
 test("ślad rozumowania i panele HUD: węzły na przerywanej linii, narożniki w tle (nie przewijają się), ostatni krok pracuje w kolorze słońca", () => {

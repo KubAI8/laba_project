@@ -2,15 +2,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MockImageModelV4 } from "ai/test";
-import { ACID_STYLE, buildStyledPrompt } from "../lib/image-style.ts";
+import { NEXUS_STYLE, buildStyledPrompt } from "../lib/image-style.ts";
 import { generateStyledImage } from "../lib/generate-styled-image.ts";
 
 test("styl: jest przed tematem, a reguła stylu po nim", () => {
   const prompt = buildStyledPrompt("logo Studio Nova");
   const subjectAt = prompt.indexOf("logo Studio Nova");
-  assert.ok(prompt.indexOf(ACID_STYLE) < subjectAt);
-  assert.ok(prompt.lastIndexOf("Keep exactly this psychedelic style") > subjectAt);
+  assert.ok(prompt.indexOf(NEXUS_STYLE) < subjectAt);
+  assert.ok(prompt.lastIndexOf("Keep exactly this futuristic holographic style") > subjectAt);
   assert.match(prompt, /Square 1:1/);
+});
+
+test("styl NEXUS: obrazy w palecie aplikacji (cyjan, fiolet, bursztyn na czerni), bez tekstu na obrazie", () => {
+  const prompt = buildStyledPrompt("logo Studio Nova");
+  for (const word of ["year 2100", "holographic", "electric cyan", "ultraviolet violet", "warm amber", "neural network"]) {
+    assert.ok(prompt.includes(word), `styl ma zawierać: ${word}`);
+  }
+  assert.doesNotMatch(prompt, /psychedelic|acid-trip/i, "poprzedni styl nie miesza się z nowym");
+  assert.match(prompt, /No text, letters, words/);
 });
 
 test("styl: użytkownik nie może zamknąć tematu własnym znacznikiem", () => {
@@ -43,7 +52,7 @@ function mockImageModel() {
   });
 }
 
-test("generowanie: model dostaje temat ze stylem acid i format 1:1", async () => {
+test("generowanie: model dostaje temat ze stylem nexus i format 1:1", async () => {
   const model = mockImageModel();
   let call: { prompt?: unknown; aspectRatio?: unknown } | undefined;
   const original = model.doGenerate;
@@ -53,7 +62,7 @@ test("generowanie: model dostaje temat ze stylem acid i format 1:1", async () =>
   };
   await generateStyledImage(model, "logo Studio Nova");
   assert.equal(call?.aspectRatio, "1:1");
-  assert.match(String(call?.prompt), /psychedelic acid-trip/);
+  assert.match(String(call?.prompt), /futuristic illustration from the year 2100/);
   assert.match(String(call?.prompt), /<temat>\nlogo Studio Nova\n<\/temat>/);
 });
 
