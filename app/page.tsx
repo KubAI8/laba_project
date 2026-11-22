@@ -6,8 +6,20 @@ import { tomorrowWarsaw } from "../lib/travel";
 import { isConversationId, loadConversationView, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
 import { loadProfile } from "../lib/profile";
+import { listDocuments } from "../lib/knowledge";
+import { bootLines, profileState } from "../lib/boot";
 import Chat from "./chat";
 import Login from "./login";
+
+async function countDocuments(supabase: ReturnType<typeof getSupabase>): Promise<number | null> {
+  if (!supabase) return null;
+  try {
+    const result = await listDocuments(supabase);
+    return result.ok ? result.documents.length : null;
+  } catch {
+    return null;
+  }
+}
 
 // Komponent serwerowy: decyzję „czat czy hasło” podejmuje serwer, nie przeglądarka.
 // ?c=<id> otwiera wskazaną rozmowę (z /history); bez niego wraca ostatnia.
@@ -28,6 +40,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
   const supabase = getSupabase();
   // Imię z profilu do powitania — czytane równolegle z rozmową, a błąd odczytu to po prostu brak imienia.
   const profilePromise = loadProfile(supabase);
+  // Liczba dokumentów do sekwencji startu: brak bazy albo błąd = null („NIEDOSTĘPNA”), nigdy wywrotka strony.
+  const documentsPromise = countDocuments(supabase);
   try {
     if (isConversationId(requested)) {
       // Id spoza bazy to po prostu nowa rozmowa (tak działa „Nowa rozmowa”): pusta, dopóki nic nie wyślesz.
@@ -44,7 +58,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
     loadFailed = true;
   }
   conversationId ??= randomUUID();
-  const { name: profileName } = await profilePromise;
+  const profile = await profilePromise;
+  const profileName = profile.name;
+  const lines = bootLines({ documents: await documentsPromise, profile: profileState(profile), name: profileName });
 
   // Domyślna data podróży z serwera — bez rozjazdu dat przy hydratacji.
   // key: przejście na inną rozmowę montuje czat od nowa, więc nic ze starej nie zostaje w stanie.
@@ -58,6 +74,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
       pendingText={pendingText}
       loadFailed={loadFailed}
       profileName={profileName}
+      bootLines={lines}
     />
   );
 }

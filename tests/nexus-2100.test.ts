@@ -21,7 +21,7 @@ test("animacje tylko w bloku prefers-reduced-motion: no-preference, a bez ruchu 
   const withoutMotionBlock = nexusCode.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*\n\}\n?$/, "");
   assert.ok(!/animation\s*:/.test(withoutMotionBlock), "poza blokiem ruchu nie ma żadnej animacji");
   const motion = nexusCode.slice(nexusCode.indexOf("@media (prefers-reduced-motion: no-preference)"));
-  assert.equal([...motion.matchAll(/animation:/g)].length, 5, "pierścień, węzeł odpowiedzi, kursor, węzeł śladu, linie konstelacji");
+  assert.equal([...motion.matchAll(/animation:/g)].length, 7, "pierścień, węzeł odpowiedzi, kursor, węzeł śladu, linie konstelacji, nakładka i linie startu");
   // Statyczne odpowiedniki są poza blokiem: łuki pierścienia przy pracy agenta, węzeł i kursor odpowiedzi.
   assert.match(withoutMotionBlock, /html\[data-agent="working"\] \.composer::after \{\s*opacity: 1;/);
   assert.match(withoutMotionBlock, /\.msg-ai\[data-live="true"\]::after \{\s*content: "▍";/);
@@ -159,6 +159,7 @@ const PAIRS: [string, string, string[], number][] = [
   ["wiadomość użytkownika 1 (bez zmian)", "--on-accent", ["--bg", "--user-1"], 4.5],
   ["wiadomość użytkownika 2 (bez zmian)", "--on-accent", ["--bg", "--user-2"], 4.5],
   ["meta w dymku użytkownika", "--user-meta", ["--bg", "--user-2"], 4.5],
+  ["start: znacznik ● w kolorze jonu", "--ion", ["--bg"], 4.5],
   ["przycisk: błękit", "--on-accent", ["--bg", "--btn-1"], 4.5],
   ["przycisk: plazma", "--on-accent", ["--bg", "--btn-2"], 4.5],
   ["przycisk: głębia", "--on-accent", ["--bg", "--btn-3"], 4.5],

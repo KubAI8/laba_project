@@ -19,6 +19,8 @@ import ChatSidebar from "./chat-sidebar";
 import AnswerPanel from "./answer-panel";
 import AnswerText from "./answer-text";
 import RowMenu from "./row-menu";
+import BootSequence from "./boot-sequence";
+import type { BootLine } from "../lib/boot";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
 import { ENERGY_REFERENCE_USD, energyPercent, formatCost, formatTokens, type Cost } from "../lib/cost-format";
@@ -179,6 +181,7 @@ export default function Chat({
   pendingText,
   loadFailed,
   profileName,
+  bootLines,
 }: {
   travelDate: string;
   // Rozmowa wczytana z bazy po odświeżeniu (albo nowy, pusty identyfikator). Zmiana rozmowy montuje czat od nowa.
@@ -191,6 +194,8 @@ export default function Chat({
   loadFailed: boolean;
   // Imię z profilu do powitania w pustej rozmowie (null = nie podano).
   profileName: string | null;
+  // Linie sekwencji startu (NEXUS 2100) z prawdziwymi danymi z serwera.
+  bootLines: BootLine[];
 }) {
   // Adres zawsze wskazuje bieżącą rozmowę, więc F5 wraca do niej, a nie do „ostatniej” z bazy.
   useEffect(() => {
@@ -476,6 +481,7 @@ export default function Chat({
 
   return (
     <main className="app app-b">
+      <BootSequence lines={bootLines} />
       <div className="header">
         <div>
           <h1 className="title">Agent</h1>

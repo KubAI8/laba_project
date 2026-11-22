@@ -1,0 +1,84 @@
+// Sekwencja startu: linie z prawdziwymi danymi, skrypt „raz na sesję”, podpięcie i style (animacje tylko bez reduced motion).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { BOOT_KEY, BOOT_SCRIPT, bootLines, documentsLabel, profileState } from "../lib/boot.ts";
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("dokumenty: polska odmiana (1 dokument, 2–4 dokumenty, 5+ i 12–14 dokumentów)", () => {
+  assert.deepEqual(
+    [0, 1, 2, 4, 5, 11, 12, 14, 22, 24, 25, 112].map(documentsLabel),
+    ["0 dokumentów", "1 dokument", "2 dokumenty", "4 dokumenty", "5 dokumentów", "11 dokumentów", "12 dokumentów", "14 dokumentów", "22 dokumenty", "24 dokumenty", "25 dokumentów", "112 dokumentów"],
+  );
+});
+
+test("stan profilu: niedostępny, wczytany (imię albo preferencje) albo pusty", () => {
+  assert.equal(profileState({ name: null, preferences: {}, unavailable: true }), "unavailable");
+  assert.equal(profileState({ name: "Kuba", preferences: {} }), "loaded");
+  assert.equal(profileState({ name: null, preferences: { styl: "krótko" } }), "loaded");
+  assert.equal(profileState({ name: null, preferences: {} }), "empty");
+});
+
+test("linie startu: prawdziwe dane z bazy, a awaria albo pusta baza to ostrzeżenie, nie kłamstwo „ONLINE”", () => {
+  assert.deepEqual(bootLines({ documents: 3, profile: "loaded", name: "Kuba" }), [
+    { label: "NEXUS", value: "ONLINE", tone: "ok" },
+    { label: "PAMIĘĆ", value: "3 dokumenty", tone: "ok" },
+    { label: "PROFIL", value: "WCZYTANY · Kuba", tone: "ok" },
+    { label: "AGENT", value: "GOTOWY", tone: "ok" },
+  ]);
+  const down = bootLines({ documents: null, profile: "unavailable", name: null });
+  assert.deepEqual([down[1].value, down[1].tone, down[2].value, down[2].tone], ["NIEDOSTĘPNA", "warn", "NIEDOSTĘPNY", "warn"]);
+  assert.deepEqual([bootLines({ documents: 0, profile: "empty", name: null })[1].value, bootLines({ documents: 0, profile: "empty", name: null })[2].value], ["PUSTA", "PUSTY"]);
+  assert.equal(bootLines({ documents: 1, profile: "loaded", name: null })[2].value, "WCZYTANY");
+});
+
+test("skrypt w <head>: pomija start przy reduced motion i gdy karta już go widziała, w przeciwnym razie oznacza <html> jako pending", () => {
+  assert.equal(BOOT_KEY, "nexus-boot");
+  assert.match(BOOT_SCRIPT, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/);
+  assert.match(BOOT_SCRIPT, /sessionStorage\.getItem\("nexus-boot"\)/);
+  assert.match(BOOT_SCRIPT, /setAttribute\("data-boot","pending"\)/);
+  assert.match(BOOT_SCRIPT, /catch\(e\)\{\}/, "zablokowany sessionStorage nie wywraca strony");
+  // Zachowanie: uruchamiamy skrypt na atrapach przeglądarki.
+  const run = (reduced: boolean, seen: boolean) => {
+    const attrs: Record<string, string> = {};
+    new Function("matchMedia", "sessionStorage", "document", BOOT_SCRIPT)(
+      () => ({ matches: reduced }),
+      { getItem: () => (seen ? "1" : null) },
+      { documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) } },
+    );
+    return attrs["data-boot"];
+  };
+  assert.equal(run(false, false), "pending");
+  assert.equal(run(true, false), undefined);
+  assert.equal(run(false, true), undefined);
+});
+
+test("podpięcie: skrypt w head layoutu, dane z serwera w page, nakładka w czacie, czyszczenie znacznika na ekranie logowania", () => {
+  assert.match(read("app/layout.tsx"), /<InlineScript html=\{THEME_SCRIPT\} \/>\s*<InlineScript html=\{BOOT_SCRIPT\} \/>/);
+  const page = read("app/page.tsx");
+  assert.match(page, /const documentsPromise = countDocuments\(supabase\);/);
+  assert.match(page, /bootLines\(\{ documents: await documentsPromise, profile: profileState\(profile\), name: profileName \}\)/);
+  assert.match(page, /bootLines=\{lines\}/);
+  assert.match(page, /catch \{\s*return null;\s*\}/, "błąd bazy = null, nie wywrotka");
+  assert.match(read("app/chat.tsx"), /<main className="app app-b">\s*<BootSequence lines=\{bootLines\} \/>/);
+  assert.match(read("app/login.tsx"), /sessionStorage\.removeItem\(BOOT_KEY\)/);
+  const component = read("app/boot-sequence.tsx");
+  assert.match(component, /if \(root\.dataset\.boot !== "pending"\) return;/);
+  assert.match(component, /sessionStorage\.setItem\(BOOT_KEY, "1"\)/);
+  assert.match(component, /<div className="boot" aria-hidden="true">/, "dekoracja, czytniki ekranu ją pomijają");
+  assert.match(component, /if \(performance\.now\(\) - startedAt > 300\) delete root\.dataset\.boot;/);
+});
+
+test("style: nakładka tylko przy pending i bez ruchu ukryta; animacje startu tylko w bloku prefers-reduced-motion: no-preference", () => {
+  const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.boot \{\s*display: none;\s*position: fixed;\s*inset: 0;[^}]*pointer-events: none;/);
+  assert.match(css, /html\[data-boot="pending"\] \.boot \{\s*display: flex;/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-boot="pending"\] \.boot \{\s*display: none;/);
+  const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
+  const motion = css.slice(motionAt);
+  assert.match(motion, /\.boot \{\s*animation: boot-out 0\.35s ease 1\.45s forwards;/);
+  assert.match(motion, /\.boot-line \{\s*opacity: 0;\s*animation: boot-in 0\.25s ease forwards;\s*animation-delay: calc\(var\(--i\) \* 170ms\);/);
+  assert.ok(!/boot-(in|out) 0/.test(css.slice(0, motionAt)), "poza blokiem ruchu brak animacji startu");
+  assert.match(css, /\.boot-value\[data-tone="ok"\]::before \{\s*content: "● ";\s*color: var\(--ion\);/);
+});

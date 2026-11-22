@@ -606,6 +606,60 @@ html[data-phase="done"] .composer::before {
   box-shadow: 0 0 8px var(--ion);
 }
 
+/* Sekwencja startu (app/boot-sequence.tsx): nakładka na pełny ekran, widoczna tylko gdy skrypt z <head> oznaczył <html> jako
+   data-boot="pending" (pierwsze wejście w tej karcie, bez prefers-reduced-motion). Linie wjeżdżają jedna po drugiej, a cała nakładka
+   gaśnie sama (animacje CSS, więc działa nawet bez JS). Nie blokuje klików. Kolory tylko z tokenów, tekst na --bg ma kontrast WCAG. */
+.boot {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+  pointer-events: none;
+}
+html[data-boot="pending"] .boot {
+  display: flex;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-boot="pending"] .boot {
+    display: none;
+  }
+}
+.boot-panel {
+  width: min(420px, 100%);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.boot-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+}
+.boot-label {
+  color: var(--muted);
+}
+.boot-dots {
+  flex: 1;
+  border-bottom: 1px dotted var(--border);
+}
+.boot-value {
+  font-weight: 700;
+  color: var(--text);
+}
+.boot-value[data-tone="ok"]::before {
+  content: "● ";
+  color: var(--ion);
+}
+.boot-value[data-tone="warn"]::before {
+  content: "△ ";
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -687,6 +741,22 @@ html[data-phase="done"] .composer::before {
     stroke-dashoffset: 0;
   }
 }
+@keyframes boot-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes boot-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
 @keyframes caret {
   0%,
   49% {
@@ -710,6 +780,15 @@ html[data-phase="done"] .composer::before {
   }
   .energy i {
     transition: width 0.8s ease;
+  }
+  /* Sekwencja startu: linie wjeżdżają co 170 ms (--i = numer linii), a po ok. 1,45 s cała nakładka gaśnie. */
+  .boot {
+    animation: boot-out 0.35s ease 1.45s forwards;
+  }
+  .boot-line {
+    opacity: 0;
+    animation: boot-in 0.25s ease forwards;
+    animation-delay: calc(var(--i) * 170ms);
   }
   /* Linie konstelacji „rysują się” od środka do dokumentów (pathLength=1 w znaczniku; bez ruchu linie są od razu pełne). */
   .kb-link {

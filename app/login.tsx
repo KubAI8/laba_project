@@ -1,13 +1,20 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import ThemeToggle from "./theme-toggle";
+import { BOOT_KEY } from "../lib/boot";
 
 export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Ekran logowania = nowa sesja: po udanym wejściu sekwencja startu ma się pokazać ponownie (także po wylogowaniu w tej samej karcie).
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(BOOT_KEY);
+    } catch {}
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

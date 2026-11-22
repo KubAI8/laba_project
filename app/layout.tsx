@@ -4,6 +4,7 @@ import "./globals.css";
 // Wizja „NEXUS 2100”: osobna warstwa NAD wersją B, ładowana po niej. Usunięcie tego importu przywraca wersję B.
 import "./nexus.css";
 import { THEME_SCRIPT } from "../lib/theme";
+import { BOOT_SCRIPT } from "../lib/boot";
 import InlineScript from "./inline-script";
 import NeuralField from "./neural-field";
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="pl" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <InlineScript html={THEME_SCRIPT} />
+        <InlineScript html={BOOT_SCRIPT} />
       </head>
       <body>
         <NeuralField />
