@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { KnowledgeSource } from "../lib/knowledge-sources";
+import Constellation, { SignalBars } from "./constellation";
 
 // Źródła z bazy wiedzy pod odpowiedzią: tytuł dokumentu, podobieństwo w procentach i „Pokaż fragment” z dokładnym tekstem fragmentu.
 export default function KnowledgeSources({ sources }: { sources: KnowledgeSource[] }) {
@@ -18,12 +19,15 @@ export default function KnowledgeSources({ sources }: { sources: KnowledgeSource
   return (
     <div className="kb-sources">
       <strong>Źródła z bazy wiedzy</strong>
+      <Constellation sources={sources} />
       <ul>
         {sources.map((source, index) => (
           <li key={`${source.tytul}-${index}`} className="kb-source">
             <div className="kb-source-head">
               <span>
-                <span className="sigil" aria-hidden="true">◈</span> {source.tytul} <span className="msg-meta">· podobieństwo {source.procent}%</span>
+                <span className="kb-index" aria-hidden="true">{index + 1}</span>
+                {source.tytul} <span className="msg-meta">· podobieństwo {source.procent}%</span>
+                <SignalBars procent={source.procent} />
               </span>
               <button type="button" className="btn btn-ghost btn-small" aria-expanded={open.has(index)} onClick={() => toggle(index)}>
                 {open.has(index) ? "Ukryj fragment" : "Pokaż fragment"}

@@ -518,6 +518,67 @@ html[data-phase="done"] .composer::before {
   }
 }
 
+/* Źródła jako konstelacja (app/constellation.tsx): odpowiedź w środku (słońce), dokumenty wokół (plazma), linie w kolorze jonu,
+   a grubość linii i kreski „siły sygnału” przy każdym źródle odpowiadają podobieństwu. Numery węzłów = numery na liście. */
+.kb-constellation {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 6px auto 2px;
+  overflow: visible;
+}
+.kb-link {
+  stroke: var(--ion);
+  stroke-linecap: round;
+  stroke-opacity: 0.85;
+}
+.kb-core {
+  fill: var(--solar);
+  filter: drop-shadow(0 0 6px var(--solar));
+}
+.kb-node circle {
+  fill: var(--surface-strong);
+  stroke: var(--plasma);
+  stroke-width: 1.5;
+}
+.kb-node text {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--text);
+}
+.kb-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border: 1.5px solid var(--plasma);
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text);
+}
+.kb-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.kb-signal i {
+  width: 3px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--ion) 25%, transparent);
+}
+.kb-signal i.on {
+  background: var(--ion);
+  box-shadow: 0 0 6px var(--ion);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -591,6 +652,14 @@ html[data-phase="done"] .composer::before {
     opacity: 0.6;
   }
 }
+@keyframes kb-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @keyframes caret {
   0%,
   49% {
@@ -611,6 +680,11 @@ html[data-phase="done"] .composer::before {
   }
   .header {
     transition: border-color 0.6s ease, box-shadow 0.6s ease;
+  }
+  /* Linie konstelacji „rysują się” od środka do dokumentów (pathLength=1 w znaczniku; bez ruchu linie są od razu pełne). */
+  .kb-link {
+    stroke-dasharray: 1;
+    animation: kb-draw 0.9s ease-out both;
   }
   /* Obrót zawsze „w toku”, tylko wstrzymany w spoczynku: po zakończeniu pracy łuki nie wracają skokiem do zera, a wygaszają się
      w miejscu (opacity 0,5 s), przy kolejnej pracy ruszają od tego samego kąta. Wstrzymana animacja nie kosztuje klatek. */
