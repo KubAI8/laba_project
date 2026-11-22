@@ -52,7 +52,7 @@ function AccountMenu() {
         aria-expanded={open}
         title="Motyw i wylogowanie"
       >
-        ⚙
+        ⚙️
       </button>
       {open && (
         <div className="row-menu-list account-menu-list" role="menu">

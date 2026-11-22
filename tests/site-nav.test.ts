@@ -31,7 +31,9 @@ test("nawigacja: dok ma tylko strony w stałej kolejności, a motyw i wylogowani
   assert.ok(account.includes("<ThemeToggle />") && account.includes('title="Wyloguj"'), "AccountMenu zawiera motyw i wylogowanie");
   const dock = nav.slice(nav.indexOf("export default function SiteNav"));
   assert.ok(!dock.includes("<ThemeToggle />") && !dock.includes("Wyloguj"), "dok sam nie renderuje motywu ani wylogowania");
-  assert.match(account, /aria-label="Konto i ustawienia"[\s\S]*⚙/);
+  assert.match(account, /aria-label="Konto i ustawienia"[\s\S]*⚙️/, "kolorowe emoji (z selektorem wariantu U+FE0F), jak ikony linków w doku");
+  const css = read("app/globals.css");
+  assert.match(css, /\.account-menu \.row-menu-button \{\s*font-size: 1\.15rem;[^}]*min-height: 30px;/, "ikona menu konta nie jest mniejsza od ikon linków");
   assert.ok(!nav.includes("Nowa rozmowa"), "„Nowa rozmowa” nie jest w nagłówku — jest przy trybach czatu i nad listą historii");
 });
 

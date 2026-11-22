@@ -85,6 +85,30 @@ test("karty list: wiersze historii, profilu i bazy wiedzy są wypukłe, a wybór
   assert.match(form, /className="upload-radio"/);
 });
 
+test("logowanie: pływająca karta ze szkła z poświatą, wynurzaniem tylko bez prefers-reduced-motion i dalej z przełącznikiem motywu", () => {
+  const login = css.slice(css.indexOf("/* ---------- logowanie: pływająca karta ----------"));
+  assert.match(login, /\.login \{[^}]*isolation: isolate;[^}]*backdrop-filter: blur\(18px\)[^}]*box-shadow: var\(--bevel\), var\(--elev-3\)/);
+  assert.match(login, /\.login::before \{[^}]*z-index: -1;[^}]*filter: blur\(22px\)/, "poświata leży pod kartą");
+  assert.match(login, /\.login \.btn:disabled \{\s*opacity: 0\.62;/);
+  assert.match(login, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.login \{[^}]*animation: login-in/);
+  assert.equal([...login.matchAll(/animation:\s*login-in/g)].length, 1, "animacja logowania tylko w bloku z zabezpieczeniem");
+  const component = readFileSync(new URL("../app/login.tsx", import.meta.url), "utf8");
+  assert.match(component, /<main className="login">/);
+  assert.match(component, /<ThemeToggle \/>/);
+});
+
+test("logowanie: podgląd hasła to klasyczna ikona oka (SVG), a nie emoji, z etykietą i stanem dla czytników ekranu", () => {
+  const component = readFileSync(new URL("../app/login.tsx", import.meta.url), "utf8");
+  assert.ok(!component.includes("👁") && !component.includes("🙈"), "bez emoji");
+  assert.match(component, /className="password-toggle"/);
+  assert.match(component, /aria-label=\{showPassword \? "Ukryj hasło" : "Pokaż hasło"\}/);
+  assert.match(component, /aria-pressed=\{showPassword\}/);
+  assert.match(component, /<svg[\s\S]*stroke="currentColor"[\s\S]*<circle cx="12" cy="12" r="3" \/>/, "oko z źrenicą");
+  assert.match(component, /<line x1="1" y1="1" x2="23" y2="23" \/>/, "przekreślenie, gdy hasło jest widoczne");
+  assert.match(css, /\.password-toggle \{[^}]*position: absolute;[^}]*color: var\(--muted\)/);
+  assert.match(css, /\.password-toggle:focus-visible \{\s*outline: 2px solid var\(--focus\)/, "fokus z klawiatury jest widoczny");
+});
+
 test("jasny motyw: podświetlenie krawędzi łagodniejsze (35%), żeby panele były szklane, a nie białe", () => {
   assert.match(section, /:root\[data-theme="light"\] \{[^}]*--hi-soft: 0\.35;/);
   assert.match(section, /@media \(prefers-color-scheme: light\) \{\s*:root:not\(\[data-theme="dark"\]\) \{[^}]*--hi-soft: 0\.35;/);

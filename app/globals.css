@@ -1241,9 +1241,13 @@ html::after {
 .row-menu-list {
   box-shadow: var(--bevel), var(--elev-3);
 }
+/* Ikona menu konta ma ten sam „ciężar” co emoji linków w doku: kolorowe emoji (z selektorem wariantu), większa czcionka,
+   a wysokość przycisku równa sąsiednim (ikona 1,15 rem przy 12 px etykiet linków). */
 .account-menu .row-menu-button {
-  font-size: 1rem;
-  padding: 5px 11px;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 4px 12px;
+  min-height: 30px;
 }
 .account-menu-list {
   min-width: 220px;
@@ -1284,5 +1288,82 @@ html::after {
   .tabs-bar {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* ---------- logowanie: pływająca karta ----------
+   Cały blok logowania jest kartą ze szkła (jak dok i pasek pisania): fazowana krawędź, najwyższy cień i poświata w kolorach akcentów
+   za kartą (`isolation` trzyma ją pod zawartością). Nieaktywny przycisk „Zaloguj” zostaje czytelny. */
+.login {
+  position: relative;
+  isolation: isolate;
+  width: min(440px, calc(100% - 32px));
+  max-width: none;
+  margin: 12vh auto 0;
+  padding: 22px 28px 32px;
+  background-color: var(--surface);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, var(--hi-soft)), transparent 55%);
+  border: 1px solid var(--border);
+  border-top-color: rgba(255, 255, 255, var(--hi));
+  border-radius: 24px;
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: var(--bevel), var(--elev-3);
+}
+.login::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 27px;
+  background: linear-gradient(135deg, var(--magenta), var(--cyan), var(--lime));
+  filter: blur(22px);
+  opacity: 0.28;
+}
+.login form {
+  margin-top: 24px;
+}
+.login .btn:disabled {
+  opacity: 0.62;
+}
+/* Klasyczne oko do podglądu hasła: wektorowa ikona w kolorze tekstu, wewnątrz pola po prawej. */
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.password-toggle:hover {
+  color: var(--text);
+  background: var(--msg-ai-bg);
+}
+.password-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+@keyframes login-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login {
+    animation: login-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 }
