@@ -578,6 +578,13 @@ html[data-phase="done"] .composer::before {
   background: var(--ion);
   box-shadow: 0 0 6px var(--ion);
 }
+/* Na szerokim ekranie konstelacja żyje w prawej kolumnie (ostatnia odpowiedź), a pod starszymi odpowiedziami zostaje sama lista —
+   wykres zabierałby wysokość oknu rozmowy. Na wąskim ekranie, gdzie kolumny nie ma, jest pod odpowiedzią. */
+@media (min-width: 1180px) {
+  .msg .kb-constellation {
+    display: none;
+  }
+}
 
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */

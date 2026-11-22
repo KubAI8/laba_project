@@ -62,4 +62,7 @@ test("style: linie rysują się tylko bez prefers-reduced-motion, a bez ruchu s�
   assert.match(css, /\.kb-node circle \{\s*fill: var\(--surface-strong\);\s*stroke: var\(--plasma\);/);
   assert.match(css, /\.kb-node text \{[^}]*fill: var\(--text\);/, "numer w węźle w kolorze tekstu (kontrast)");
   assert.match(css, /\.kb-signal i\.on \{\s*background: var\(--ion\);/);
+  // Szeroki ekran: wykres tylko w prawej kolumnie (poza .msg), pod starszymi odpowiedziami sama lista; wąski: pod odpowiedzią.
+  assert.match(css, /@media \(min-width: 1180px\) \{\s*\.msg \.kb-constellation \{\s*display: none;/);
+  assert.match(read("app/answer-panel.tsx"), /<KnowledgeSources sources=\{knowledgeSources\} \/>/, "kolumna po prawej renderuje źródła razem z konstelacją");
 });
