@@ -1366,3 +1366,87 @@ html::after {
     animation: login-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 }
+
+/* ---------- wersja B: przestrzeń robocza (historia · scena · kroki i źródła) ----------
+   Na szerokim ekranie czat ma trzy kolumny: historia rozmów po lewej, scena pośrodku, kroki i źródła ostatniej odpowiedzi po prawej.
+   Boczne kolumny są przyklejone pod dokiem i mają własne przewijanie. Poniżej progu są ukryte, a kroki i źródła zostają pod odpowiedziami
+   (jak w wersji A), więc na telefonie nic nie znika i nie ma szuflad. Kopie przy ostatniej odpowiedzi chowają się tylko na szerokim ekranie,
+   bo wtedy pokazuje je prawa kolumna; starsze odpowiedzi zachowują swoje.
+   Uwaga: `.workspace`, `.stage` i `.side` bez transform/filter/perspective — patrz uwaga o `position: fixed` przy `.panel`. */
+.side {
+  display: none;
+}
+.side-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.side-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.side-head .side-title {
+  margin: 0;
+}
+.side-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+.side-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.side-list .history-item {
+  padding: 8px 12px;
+}
+.side-item-current {
+  border-color: var(--focus);
+  box-shadow: var(--sink);
+  transform: translateY(1px);
+}
+.panel-steps {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (min-width: 1180px) {
+  .app-b {
+    max-width: 1360px;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr) 300px;
+    gap: 20px;
+    align-items: start;
+  }
+  .workspace-no-panel {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+  .stage {
+    min-width: 0;
+  }
+  .side {
+    display: block;
+    position: sticky;
+    top: 104px;
+    max-height: calc(100vh - 128px);
+    overflow-y: auto;
+  }
+  .msg-panelled .msg-steps,
+  .msg-panelled .msg-websources,
+  .msg-panelled .kb-sources {
+    display: none;
+  }
+}

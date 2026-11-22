@@ -13,6 +13,8 @@ import { greetingText } from "../lib/greeting";
 import { toolSteps } from "../lib/tool-labels";
 import { collectKnowledgeSources, filterCitedSources } from "../lib/knowledge-sources";
 import KnowledgeSources from "./knowledge-sources";
+import ChatSidebar from "./chat-sidebar";
+import AnswerPanel from "./answer-panel";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
 import { formatCost, formatTokens, type Cost } from "../lib/cost-format";
@@ -136,6 +138,7 @@ const thumbButton = { padding: 0, border: "none", background: "none", cursor: "z
 // Nazwa narzędzia na liście kroków — wyszukiwanie po polsku, reszta tak jak w agencie.
 const TOOL_DISPLAY_NAMES: Record<string, string> = { web_search: "wyszukiwanie", searchKnowledge: "baza wiedzy" };
 const toolDisplayName = (name: string) => TOOL_DISPLAY_NAMES[name] ?? name;
+const answerTextOf = (message: Pick<UIMessage, "parts">) => message.parts.map((part) => (part.type === "text" ? part.text : "")).join("\n");
 
 const TOOL_LABELS: Record<string, string> = {
   web_search: "🔎",
@@ -268,6 +271,31 @@ export default function Chat({
 
   const isBusy = isAgentWorking || isGenerating || isExtracting || backgroundRunning;
 
+  // Pasek boczny odświeża listę rozmów za każdym razem, gdy agent skończy odpowiedź (też ta z pracy w tle).
+  const [answerTick, setAnswerTick] = useState(0);
+  const wasWorkingRef = useRef(false);
+  const working = isAgentWorking || backgroundRunning;
+  useEffect(() => {
+    if (working) wasWorkingRef.current = true;
+    else if (wasWorkingRef.current) {
+      wasWorkingRef.current = false;
+      setAnswerTick((tick) => tick + 1);
+    }
+  }, [working]);
+
+  // Kolumna po prawej pokazuje kroki i źródła OSTATNIEJ odpowiedzi agenta (na żywo). Jej kopie pod odpowiedzią chowa CSS
+  // na szerokim ekranie; starsze odpowiedzi zachowują własne kroki i źródła, więc nic nie staje się nieosiągalne.
+  const lastAssistant = [...messages].reverse().find((message) => message.role === "assistant");
+  const panelSteps = lastAssistant
+    ? toolSteps(lastAssistant).map((tools) =>
+        tools.map(({ name, count }) => `${TOOL_LABELS[name] ?? ""} ${toolDisplayName(name)}${count > 1 ? ` ×${count}` : ""}`),
+      )
+    : [];
+  const panelKnowledge = lastAssistant ? filterCitedSources(collectKnowledgeSources(lastAssistant.parts), answerTextOf(lastAssistant)) : [];
+  const panelWeb = lastAssistant
+    ? lastAssistant.parts.flatMap((part) => (part.type === "source-url" ? [{ id: part.sourceId, url: part.url, title: part.title }] : []))
+    : [];
+
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = ""; // ten sam plik można wybrać ponownie
@@ -396,7 +424,7 @@ export default function Chat({
   }
 
   return (
-    <main className="app">
+    <main className="app app-b">
       <div className="header">
         <div>
           <h1 className="title">Agent</h1>
@@ -410,6 +438,10 @@ export default function Chat({
         <SiteNav current="chat" />
       </div>
 
+      {/* Wersja B: przestrzeń robocza w trzech kolumnach (historia · scena · kroki i źródła). Na wąskim ekranie boczne kolumny są ukryte. */}
+      <div className={`workspace${mode === "chat" ? "" : " workspace-no-panel"}`}>
+        <ChatSidebar currentId={conversationId} refreshKey={answerTick} />
+        <div className="stage">
       {/* Poziom 2 nawigacji: tryby pracy w tej stronie (segment) i osobna akcja „Nowa rozmowa”. Strony są w doku (SiteNav). */}
       <div className="tabs-bar">
         <div className="tabs" role="group" aria-label="Tryb pracy">
@@ -485,9 +517,12 @@ export default function Chat({
               message.metadata?.modelId &&
               (message.metadata.kind === "generated-image" || message.metadata.kind === "extracted-json" || answersPhoto);
             return (
-              <div key={message.id} className={`msg ${message.role === "user" ? "msg-user" : "msg-ai"}`}>
+              <div
+                key={message.id}
+                className={`msg ${message.role === "user" ? "msg-user" : "msg-ai"}${message.id === lastAssistant?.id ? " msg-panelled" : ""}`}
+              >
                 {steps.length > 0 && (
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginBottom: 4 }}>
+                  <div className="msg-steps" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginBottom: 4 }}>
                     {steps.map((tools, step) => (
                       <span key={step} style={{ display: "contents" }}>
                         {step > 0 && <span className="msg-meta">→</span>}
@@ -653,7 +688,7 @@ export default function Chat({
                 )}
                 <KnowledgeSources sources={knowledgeSources} />
                 {sources.length > 0 && (
-                  <div style={{ marginTop: 6, fontSize: 13, whiteSpace: "normal" }}>
+                  <div className="msg-websources" style={{ marginTop: 6, fontSize: 13, whiteSpace: "normal" }}>
                     <strong>Źródła</strong>
                     <ul style={{ margin: "4px 0", paddingLeft: 20 }}>
                       {sources.map((source) => (
@@ -781,6 +816,16 @@ export default function Chat({
             ))}
           </div>
         </div>
+      </div>
+        </div>
+        {mode === "chat" && (
+          <AnswerPanel
+            steps={panelSteps}
+            knowledgeSources={panelKnowledge}
+            webSources={panelWeb}
+            fetchedAt={lastAssistant?.metadata?.fetchedAt}
+          />
+        )}
       </div>
       <ImageLightbox image={zoomed} onClose={closeZoom} />
     </main>
