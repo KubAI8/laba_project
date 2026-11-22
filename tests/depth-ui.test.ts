@@ -59,6 +59,22 @@ test("scena: na wąskim ekranie dok i pasek są ciaśniejsze, a zakładki zajmuj
   assert.match(stage, /@media \(max-width: 560px\) \{[\s\S]*\.header \{[^}]*top: 8px;[\s\S]*\.composer \{[^}]*bottom: 8px;[\s\S]*\.tabs \{\s*display: flex;/);
 });
 
+test("panel rozmowy: suwak stylowany (WebKit) z osobną regułą dla Firefoksa, a przewijana treść nie jest niczym zasłaniana", () => {
+  assert.match(stage, /\.chat-box::-webkit-scrollbar \{\s*width: 14px;/);
+  assert.match(stage, /\.chat-box::-webkit-scrollbar-track \{[^}]*var\(--sink\)/);
+  assert.match(stage, /\.chat-box::-webkit-scrollbar-thumb \{[^}]*linear-gradient\(180deg, var\(--btn-1\), var\(--btn-2\)\)/);
+  // `scrollbar-color` w Chrome wyłącza pseudoelementy WebKit, więc wolno go użyć tylko w bloku dla Firefoksa.
+  const outsideSupports = stage.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@supports \(-moz-appearance: none\) \{[\s\S]*?\n\}\n/, "");
+  assert.ok(!/scrollbar-color|scrollbar-width/.test(outsideSupports), "scrollbar-color i scrollbar-width tylko w @supports Firefoksa");
+  // Przyklejone cienie na krawędziach (::before/::after jako elementy listy z ujemnym marginesem) zasłaniały ostatnią linię odpowiedzi.
+  assert.ok(!/\.chat-box::(before|after)/.test(css.replace(/\/\*[\s\S]*?\*\//g, "")), "panel rozmowy bez pseudoelementów ::before i ::after");
+});
+
+test("jasny motyw: podświetlenie krawędzi łagodniejsze (35%), żeby panele były szklane, a nie białe", () => {
+  assert.match(section, /:root\[data-theme="light"\] \{[^}]*--hi-soft: 0\.35;/);
+  assert.match(section, /@media \(prefers-color-scheme: light\) \{\s*:root:not\(\[data-theme="dark"\]\) \{[^}]*--hi-soft: 0\.35;/);
+});
+
 test("głębia: sekcja nie zmienia kolorów motywu (tylko cienie), więc kontrast zostaje jak był", () => {
   const colorTokens = ["--bg:", "--surface:", "--text:", "--muted:", "--border:", "--link:", "--msg-ai-bg:", "--user-1:", "--btn-1:"];
   for (const token of colorTokens) assert.ok(!section.includes(token), `sekcja głębi nie powinna ustawiać ${token}`);
