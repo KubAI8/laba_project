@@ -832,3 +832,25 @@ html::after {
   color: var(--accent, var(--text));
   font-weight: 600;
 }
+.upload-progress {
+  color: var(--muted);
+  font-weight: 600;
+}
+.upload-heading {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+.upload-docs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.upload-doc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

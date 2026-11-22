@@ -1,92 +1,242 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { MAX_CONTENT_LENGTH, MAX_TITLE_LENGTH, chunksLabel, validateUpload } from "../../lib/knowledge";
+import {
+  MAX_CONTENT_LENGTH,
+  MAX_TITLE_LENGTH,
+  STAGE_HINTS,
+  STAGE_NAMES,
+  STAGE_PROGRESS,
+  chunksLabel,
+  sameTitle,
+  validateUpload,
+  type ImportStage,
+} from "../../lib/knowledge";
 
-export default function UploadForm() {
+export type ListedDocument = { id: number; title: string; addedAt: string; chunks: number };
+
+// Błąd z etapem (np. „tworzenie embeddingów”) i podpowiedzią, co zrobić; walidacja formularza nie ma etapu.
+type Problem = { message: string; stage?: ImportStage; hint?: string };
+
+type ImportEvent =
+  | { type: "stage"; stage: ImportStage }
+  | { type: "done"; ok: true; title: string; chunks: number; backfilled: number; replaced: number }
+  | { type: "done"; ok: false; message: string; stage: ImportStage };
+
+export default function UploadForm({ documents, listFailed }: { documents: ListedDocument[]; listFailed: boolean }) {
+  const router = useRouter();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [stage, setStage] = useState<ImportStage | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  // Import, a także usuwanie, blokują przyciski — dokument nie poleci do bazy dwa razy.
+  const busy = stage !== null || deletingId !== null;
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setSaved(null);
-    // Te same reguły co na serwerze — pusty tytuł lub treść dostają komunikat od razu, bez zapytania.
-    const input = validateUpload({ title, content });
-    if (input.ok === false) {
-      setError(input.message);
-      return;
-    }
-
-    setBusy(true);
-    setError(null);
+  async function runImport(input: { title: string; content: string }, replace: boolean) {
+    setStage("split");
+    let lastStage: ImportStage = "split";
     try {
       const response = await fetch("/api/knowledge/upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: input.title, content: input.content }),
+        body: JSON.stringify({ ...input, replace }),
       });
       if (response.status === 401) {
         window.location.reload(); // sesja wygasła — wracamy do logowania
         return;
       }
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok) {
-        setError(data?.message ?? "Coś poszło nie tak. Spróbuj ponownie.");
+
+      // Błędy przed startem (walidacja, konfiguracja, „dokument już istnieje”) to zwykły JSON, a import to strumień zdarzeń.
+      if (!response.headers.get("content-type")?.includes("ndjson") || !response.body) {
+        const data = await response.json().catch(() => null);
+        if (data?.code === "exists" && window.confirm(replaceQuestion(input.title, documents))) {
+          await runImport(input, true);
+          return;
+        }
+        setProblem({ message: data?.message ?? "Coś poszło nie tak. Spróbuj ponownie." });
         return;
       }
-      const backfilled = data.backfilled > 0 ? `. Uzupełniono też embeddingi starszych fragmentów: ${data.backfilled}` : "";
-      setSaved(`Zapisano dokument „${data.title}”: ${chunksLabel(data.chunks)}${backfilled}`);
-      setTitle("");
-      setContent("");
+
+      let result: Extract<ImportEvent, { type: "done" }> | null = null;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines.filter(Boolean)) {
+          const event = JSON.parse(line) as ImportEvent;
+          if (event.type === "stage") {
+            lastStage = event.stage;
+            setStage(event.stage);
+          } else {
+            result = event;
+          }
+        }
+        if (done) break;
+      }
+
+      if (!result) {
+        // Połączenie urwało się w trakcie — nie wiemy, czy zapis doszedł do końca, więc odsyłamy do listy.
+        setProblem({
+          message: `Połączenie z serwerem przerwało się podczas etapu „${STAGE_NAMES[lastStage]}”. Nie wiem, czy dokument się zapisał.`,
+          hint: "Co zrobić: sprawdź listę dokumentów poniżej — jeśli go nie ma, wklej go ponownie.",
+        });
+        router.refresh();
+      } else if (result.ok === false) {
+        setProblem({ message: result.message, stage: result.stage, hint: STAGE_HINTS[result.stage] });
+      } else {
+        const replaced = result.replaced > 0 ? ", poprzednia wersja zastąpiona" : "";
+        const backfilled = result.backfilled > 0 ? `. Uzupełniono też embeddingi starszych fragmentów: ${result.backfilled}` : "";
+        setSaved(`Zapisano dokument „${result.title}”: ${chunksLabel(result.chunks)}${replaced}${backfilled}`);
+        setTitle("");
+        setContent("");
+        router.refresh();
+      }
     } catch {
-      setError("Brak połączenia z serwerem. Spróbuj ponownie.");
+      setProblem({
+        message: "Brak połączenia z serwerem.",
+        hint: "Co zrobić: sprawdź internet i czy serwer działa, potem spróbuj ponownie. Dokumentu nie zmieniaj — formularz zachował Twój tekst.",
+      });
     } finally {
-      setBusy(false);
+      setStage(null);
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setSaved(null);
+    // Te same reguły co na serwerze — pusty tytuł lub treść dostają komunikat od razu, bez zapytania.
+    const input = validateUpload({ title, content });
+    if (input.ok === false) {
+      setProblem({ message: input.message });
+      return;
+    }
+    setProblem(null);
+    const exists = documents.some((doc) => sameTitle(doc.title, input.title));
+    if (exists && !window.confirm(replaceQuestion(input.title, documents))) return;
+    await runImport({ title: input.title, content: input.content }, exists);
+  }
+
+  async function remove(doc: ListedDocument) {
+    if (busy) return;
+    if (!window.confirm(`Usunąć dokument „${doc.title}”?\nZnikną też jego fragmenty (${chunksLabel(doc.chunks)}), agent przestanie z niego korzystać i nie da się tego cofnąć.`)) return;
+    setSaved(null);
+    setProblem(null);
+    setDeletingId(doc.id);
+    try {
+      const response = await fetch(`/api/knowledge/documents/${doc.id}`, { method: "DELETE" });
+      if (response.status === 401) {
+        window.location.reload();
+        return;
+      }
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setProblem({ message: data?.message ?? "Nie udało się usunąć dokumentu. Spróbuj ponownie." });
+        return;
+      }
+      router.refresh();
+    } catch {
+      setProblem({ message: "Brak połączenia z serwerem. Dokument nie został usunięty.", hint: "Co zrobić: sprawdź internet i spróbuj ponownie." });
+    } finally {
+      setDeletingId(null);
     }
   }
 
   return (
-    <form onSubmit={submit} className="upload-form" noValidate>
-      <label className="upload-field">
-        <span className="profile-label">Tytuł</span>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={MAX_TITLE_LENGTH}
-          placeholder="np. Cennik Studio Nova"
-          className="input"
-        />
-      </label>
+    <>
+      <div className="panel">
+        <form onSubmit={submit} className="upload-form" noValidate>
+          <label className="upload-field">
+            <span className="profile-label">Tytuł</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={MAX_TITLE_LENGTH}
+              placeholder="np. Cennik Studio Nova"
+              className="input"
+            />
+            <span className="profile-hint">Tytuł to nazwa źródła. Ten sam tytuł zastępuje poprzednią wersję dokumentu (po potwierdzeniu).</span>
+          </label>
 
-      <label className="upload-field">
-        <span className="profile-label">Treść</span>
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          maxLength={MAX_CONTENT_LENGTH}
-          placeholder="Wklej treść dokumentu. Akapity oddzielaj pustą linią — każdy akapit to osobny fragment."
-          className="input upload-content"
-        />
-        <span className="profile-hint">
-          {content.length.toLocaleString("pl-PL")} / {MAX_CONTENT_LENGTH.toLocaleString("pl-PL")} znaków
-        </span>
-      </label>
+          <label className="upload-field">
+            <span className="profile-label">Treść</span>
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              maxLength={MAX_CONTENT_LENGTH}
+              placeholder="Wklej treść dokumentu. Akapity oddzielaj pustą linią — każdy akapit to osobny fragment."
+              className="input upload-content"
+            />
+            <span className="profile-hint">
+              {content.length.toLocaleString("pl-PL")} / {MAX_CONTENT_LENGTH.toLocaleString("pl-PL")} znaków
+            </span>
+          </label>
 
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {saved && <p className="upload-saved" role="status">{saved}</p>}
+          {stage && (
+            <p className="upload-progress" role="status">
+              {STAGE_PROGRESS[stage]}
+            </p>
+          )}
+          {problem && (
+            <div role="alert">
+              <p className="error">
+                {problem.stage ? `Import nie udał się na etapie „${STAGE_NAMES[problem.stage]}”. ` : ""}
+                {problem.message}
+              </p>
+              {problem.hint && <p className="profile-hint">{problem.hint}</p>}
+            </div>
+          )}
+          {saved && (
+            <p className="upload-saved" role="status">
+              {saved}
+            </p>
+          )}
 
-      <div>
-        <button type="submit" disabled={busy} className="btn">
-          {busy ? "Zapisuję…" : "Dodaj do bazy wiedzy"}
-        </button>
+          <div>
+            <button type="submit" disabled={busy} className="btn">
+              {stage ? STAGE_PROGRESS[stage] : "Dodaj do bazy wiedzy"}
+            </button>
+          </div>
+        </form>
       </div>
-    </form>
+
+      <div className="panel">
+        <h2 className="upload-heading">Dokumenty w bazie{listFailed ? "" : ` (${documents.length})`}</h2>
+        {listFailed ? (
+          <p className="empty">Nie udało się wczytać listy dokumentów — brak połączenia z bazą. Sprawdź internet i odśwież stronę.</p>
+        ) : documents.length === 0 ? (
+          <p className="empty">Baza wiedzy jest pusta. Wklej pierwszy dokument powyżej.</p>
+        ) : (
+          <ul className="upload-docs">
+            {documents.map((doc) => (
+              <li key={doc.id} className="upload-doc">
+                <div className="profile-text">
+                  <span className="profile-value">{doc.title}</span>
+                  <span className="profile-hint">
+                    Dodano {doc.addedAt} · {chunksLabel(doc.chunks)}
+                  </span>
+                </div>
+                <button type="button" onClick={() => remove(doc)} disabled={busy} className="btn btn-ghost btn-small" title="Usuń dokument z bazy wiedzy">
+                  {deletingId === doc.id ? "Usuwam…" : "Usuń"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
+}
+
+function replaceQuestion(title: string, documents: ListedDocument[]) {
+  const old = documents.find((doc) => sameTitle(doc.title, title));
+  const details = old ? ` (dodany ${old.addedAt}, ${chunksLabel(old.chunks)})` : "";
+  return `Dokument „${title}” już jest w bazie${details}.\nZastąpić go nową wersją? Stare fragmenty znikną, zostaną tylko nowe.`;
 }

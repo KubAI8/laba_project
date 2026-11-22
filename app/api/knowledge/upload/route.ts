@@ -2,9 +2,11 @@ import { embedMany } from "ai";
 import { requireSession } from "../../../../lib/session";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
-import { saveDocumentText, validateUpload } from "../../../../lib/knowledge";
+import { findDocumentsByTitle, saveDocumentText, validateUpload } from "../../../../lib/knowledge";
 
 // Zapis wklejonego dokumentu (tytuł + treść) do bazy wiedzy, razem z embeddingami.
+// Odpowiedź to strumień linii JSON (po jednej na zdarzenie): kolejne etapy importu, a na końcu wynik — formularz pokazuje je na żywo.
+// Błędy przed startem (sesja, walidacja, konfiguracja, „dokument już istnieje”) wracają zwykłym JSON-em z kodem HTTP.
 export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
   const denied = await requireSession();
@@ -26,10 +28,39 @@ export async function POST(req: Request) {
     );
   }
 
-  const saved = await saveDocumentText(db, input.title, input.content, async (values) => {
-    const { embeddings } = await embedMany({ model: embedding.model, values });
-    return embeddings;
+  // Ten sam tytuł = nowa wersja zastępuje starą, ale tylko za wyraźną zgodą (replace: true) — przeglądarka pyta o potwierdzenie.
+  const existing = await findDocumentsByTitle(db, input.title);
+  if (existing.ok === false) {
+    console.warn("Sprawdzenie tytułów nie powiodło się:", existing.message);
+    return Response.json({ ok: false, message: "Nie udało się sprawdzić, czy dokument o tym tytule już istnieje. Spróbuj ponownie." }, { status: 502 });
+  }
+  const replace = (body as { replace?: unknown }).replace === true;
+  if (existing.ids.length && !replace) {
+    return Response.json(
+      { ok: false, code: "exists", message: `Dokument „${input.title}” już jest w bazie. Potwierdź zastąpienie, żeby podmienić go na nową wersję.` },
+      { status: 409 },
+    );
+  }
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (event: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      try {
+        const saved = await saveDocumentText(
+          db,
+          input.title,
+          input.content,
+          async (values) => (await embedMany({ model: embedding.model, values })).embeddings,
+          { replaceIds: existing.ids, onStage: (stage) => send({ type: "stage", stage }) },
+        );
+        send(saved.ok === true ? { type: "done", ok: true, title: input.title, ...saved } : { type: "done", ok: false, ...saved });
+      } catch (error) {
+        console.warn("Import dokumentu przerwany niespodziewanym błędem:", error instanceof Error ? error.message : error);
+        send({ type: "done", ok: false, stage: "save", message: "Import przerwał niespodziewany błąd. Dokument mógł się nie zapisać." });
+      }
+      controller.close();
+    },
   });
-  if (saved.ok === false) return Response.json({ ok: false, message: saved.message }, { status: 502 });
-  return Response.json({ ok: true, title: input.title, chunks: saved.chunks, backfilled: saved.backfilled });
+  return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
 }

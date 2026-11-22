@@ -161,9 +161,78 @@ export type Embedder = (values: string[]) => Promise<number[][]>;
 const BACKFILL_MAX = 500;
 const BACKFILL_BATCH = 10;
 
+// Etapy importu — formularz pokazuje je na żywo, a przy błędzie mówi, na którym się zatrzymało i co zrobić.
+export type ImportStage = "split" | "embed" | "save";
+export const STAGE_PROGRESS: Record<ImportStage, string> = {
+  split: "Dzielę tekst…",
+  embed: "Tworzę embeddingi…",
+  save: "Zapisuję…",
+};
+export const STAGE_NAMES: Record<ImportStage, string> = {
+  split: "dzielenie tekstu",
+  embed: "tworzenie embeddingów",
+  save: "zapisywanie w bazie",
+};
+export const STAGE_HINTS: Record<ImportStage, string> = {
+  split: "Co zrobić: wklej tekst jeszcze raz — akapity oddziel pustą linią.",
+  embed: "Co zrobić: jeśli błąd się powtarza, sprawdź OPENROUTER_API_KEY i OPENROUTER_EMBEDDING_MODEL (w .env.local i na Vercelu); dokument możesz wkleić ponownie.",
+  save: "Co zrobić: sprawdź połączenie z internetem i z bazą (SUPABASE_URL, SUPABASE_SECRET_KEY); dokument możesz wkleić ponownie.",
+};
+
+export type SaveOptions = {
+  // Dokumenty o tym samym tytule, które nowa wersja zastępuje (zniknąć mają dopiero po udanym zapisie nowej).
+  replaceIds?: number[];
+  onStage?: (stage: ImportStage) => void;
+};
+
+const normalizeTitle = (title: string) => title.trim().toLowerCase();
+// Ten sam tytuł = ta sama nazwa źródła, bez względu na wielkość liter i spacje na brzegach.
+export const sameTitle = (a: string, b: string) => normalizeTitle(a) === normalizeTitle(b);
+
+export type StoredDocument = { id: number; title: string; createdAt: string; chunks: number };
+
+export async function findDocumentsByTitle(
+  db: SupabaseClient,
+  title: string,
+): Promise<{ ok: true; ids: number[] } | { ok: false; message: string }> {
+  const { data, error } = await db.from("documents").select("id, title");
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, ids: (data ?? []).filter((row) => sameTitle(row.title, title)).map((row) => row.id) };
+}
+
+// Lista do formularza: tytuł (nazwa źródła), data dodania (wersja) i liczba fragmentów. Najnowsze na górze.
+export async function listDocuments(
+  db: SupabaseClient,
+): Promise<{ ok: true; documents: StoredDocument[] } | { ok: false; message: string }> {
+  const { data, error } = await db.from("documents").select("id, title, created_at, chunks(count)").order("created_at", { ascending: false });
+  if (error) return { ok: false, message: error.message };
+  const documents = (data ?? []).map((row: any) => ({
+    id: row.id as number,
+    title: row.title as string,
+    createdAt: row.created_at as string,
+    chunks: (row.chunks?.[0]?.count ?? 0) as number,
+  }));
+  return { ok: true, documents };
+}
+
+// Fragmenty znikają razem z dokumentem. Najpierw fragmenty — dokument bez fragmentów jest nieszkodliwy, odwrotnie byłoby sierotą.
+export async function deleteDocument(db: SupabaseClient, documentId: number): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { error: chunksError } = await db.from("chunks").delete().eq("document_id", documentId);
+  if (chunksError) return { ok: false, message: chunksError.message };
+  const { error } = await db.from("documents").delete().eq("id", documentId);
+  return error ? { ok: false, message: error.message } : { ok: true };
+}
+
+// Data dodania do listy: po polsku, w czasie Warszawy (formatuje serwer, żeby serwer i przeglądarka pokazywały to samo).
+export function formatAddedAt(iso: string): string {
+  return new Intl.DateTimeFormat("pl-PL", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Warsaw" }).format(new Date(iso));
+}
+
 const EMBEDDING_FAILURE =
   "Nie udało się utworzyć embeddingów (model nie odpowiedział). Dokument nie został zapisany — spróbuj ponownie za chwilę.";
 const SAVE_FAILURE = "Nie udało się zapisać dokumentu w bazie wiedzy. Spróbuj ponownie za chwilę.";
+const REPLACE_FAILURE =
+  "Nie udało się zastąpić poprzedniej wersji dokumentu. Poprzednia wersja została, a nowa nie została zapisana — spróbuj ponownie za chwilę.";
 const BACKFILL_FAILURE =
   "Nie udało się uzupełnić embeddingów starszych fragmentów. Dokument nie został zapisany — spróbuj ponownie za chwilę.";
 
@@ -182,31 +251,39 @@ export async function saveDocumentText(
   title: string,
   content: string,
   embed: Embedder,
-): Promise<{ ok: true; documentId: number; chunks: number; backfilled: number } | { ok: false; message: string }> {
+  { replaceIds = [], onStage }: SaveOptions = {},
+): Promise<
+  | { ok: true; documentId: number; chunks: number; backfilled: number; replaced: number }
+  | { ok: false; message: string; stage: ImportStage }
+> {
+  onStage?.("split");
   const pieces = splitIntoChunks(content);
-  if (!pieces.length) return { ok: false, message: "Wklej treść dokumentu." };
+  if (!pieces.length) return { ok: false, message: "Wklej treść dokumentu.", stage: "split" };
 
+  onStage?.("embed");
   let vectors: number[][];
-  let pending: { id: number; content: string }[] = [];
+  let pending: { id: number; content: string; document_id?: number }[] = [];
   let pendingVectors: number[][] = [];
   try {
     vectors = await embed(pieces);
     if (vectors.length !== pieces.length) throw new Error("Liczba embeddingów nie zgadza się z liczbą fragmentów.");
 
-    const { data, error } = await db.from("chunks").select("id, content").is("embedding", null).limit(BACKFILL_MAX);
+    const { data, error } = await db.from("chunks").select("id, content, document_id").is("embedding", null).limit(BACKFILL_MAX);
     if (error) throw new Error(error.message);
-    pending = data ?? [];
+    // Fragmenty zastępowanej wersji i tak znikną — nie liczymy dla nich embeddingów.
+    pending = (data ?? []).filter((row) => !replaceIds.includes(row.document_id));
     pendingVectors = pending.length ? await embed(pending.map((row) => row.content)) : [];
     if (pendingVectors.length !== pending.length) throw new Error("Liczba embeddingów starszych fragmentów się nie zgadza.");
   } catch (error) {
     console.warn("Embeddingi nie powiodły się:", error instanceof Error ? error.message : error);
-    return { ok: false, message: EMBEDDING_FAILURE };
+    return { ok: false, message: EMBEDDING_FAILURE, stage: "embed" };
   }
 
+  onStage?.("save");
   const { data: created, error: createError } = await db.from("documents").insert({ title }).select("id").single();
   if (createError || !created) {
     console.warn("Zapis dokumentu nie powiódł się:", createError?.message);
-    return { ok: false, message: SAVE_FAILURE };
+    return { ok: false, message: SAVE_FAILURE, stage: "save" };
   }
 
   const rows = pieces.map((piece, index) => ({
@@ -219,7 +296,7 @@ export async function saveDocumentText(
   if (chunksError) {
     console.warn("Zapis fragmentów nie powiódł się:", chunksError.message);
     await removeDocument(db, created.id);
-    return { ok: false, message: SAVE_FAILURE };
+    return { ok: false, message: SAVE_FAILURE, stage: "save" };
   }
 
   for (let start = 0; start < pending.length; start += BACKFILL_BATCH) {
@@ -231,8 +308,20 @@ export async function saveDocumentText(
     if (failed) {
       console.warn("Uzupełnianie embeddingów nie powiodło się:", failed.error?.message);
       await removeDocument(db, created.id);
-      return { ok: false, message: BACKFILL_FAILURE };
+      return { ok: false, message: BACKFILL_FAILURE, stage: "save" };
     }
   }
-  return { ok: true, documentId: created.id, chunks: rows.length, backfilled: pending.length };
+
+  // Zastąpienie poprzedniej wersji dopiero teraz, gdy nowa jest cała: błąd wcześniej zostawia starą nietkniętą.
+  if (replaceIds.length) {
+    const { error: oldChunksError } = await db.from("chunks").delete().in("document_id", replaceIds);
+    if (oldChunksError) {
+      console.warn("Usunięcie starej wersji nie powiodło się:", oldChunksError.message);
+      await removeDocument(db, created.id);
+      return { ok: false, message: REPLACE_FAILURE, stage: "save" };
+    }
+    const { error: oldDocsError } = await db.from("documents").delete().in("id", replaceIds);
+    if (oldDocsError) console.warn("Pusty wpis starej wersji został w bazie:", oldDocsError.message);
+  }
+  return { ok: true, documentId: created.id, chunks: rows.length, backfilled: pending.length, replaced: replaceIds.length };
 }
