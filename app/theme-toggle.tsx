@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { DEFAULT_THEME, THEME_KEY, nextTheme, parseTheme, type ThemeChoice } from "../lib/theme";
 
 const LABELS: Record<ThemeChoice, { icon: string; text: string }> = {
-  system: { icon: "🖥️", text: "Auto" },
-  light: { icon: "☀️", text: "Jasny" },
-  dark: { icon: "🌙", text: "Ciemny" },
+  system: { icon: "◐", text: "Auto" },
+  light: { icon: "○", text: "Jasny" },
+  dark: { icon: "●", text: "Ciemny" },
 };
 
 function readTheme(): ThemeChoice {

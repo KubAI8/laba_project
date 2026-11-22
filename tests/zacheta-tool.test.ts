@@ -142,5 +142,5 @@ test("zachęty: dokument w docs/baza-wiedzy parsuje się, ma tytuł narzędzia, 
   assert.equal(doc?.title, PROMO_DOCUMENT_TITLE);
   assert.match(doc?.chunks.map((chunk) => chunk.content).join("\n") ?? "", /10% rabatu/);
   assert.match(await readFile("app/api/agent/route.ts", "utf8"), /zacheta: createZachetaTool\(db\)/);
-  assert.match(await readFile("app/chat.tsx", "utf8"), /zacheta: "🎁"/);
+  assert.match(await readFile("app/chat.tsx", "utf8"), /zacheta: "❖"/);
 });

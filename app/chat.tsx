@@ -134,33 +134,33 @@ const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "
 // Miniatura jako przycisk: klik powiększa obraz w czacie zamiast otwierać nową kartę.
 const thumbButton = { padding: 0, border: "none", background: "none", cursor: "zoom-in", display: "block" } as const;
 
-// Emoji narzędzi na liście kroków; obok emoji pokazujemy nazwę (toolDisplayName).
+// Sigile narzędzi (monochromatyczne znaki geometryczne zamiast emoji, spójne z NEXUS 2100) na liście kroków; obok emoji pokazujemy nazwę (toolDisplayName).
 // Nazwa narzędzia na liście kroków — wyszukiwanie po polsku, reszta tak jak w agencie.
 const TOOL_DISPLAY_NAMES: Record<string, string> = { web_search: "wyszukiwanie", searchKnowledge: "baza wiedzy" };
 const toolDisplayName = (name: string) => TOOL_DISPLAY_NAMES[name] ?? name;
 const answerTextOf = (message: Pick<UIMessage, "parts">) => message.parts.map((part) => (part.type === "text" ? part.text : "")).join("\n");
 
 const TOOL_LABELS: Record<string, string> = {
-  web_search: "🔎",
-  czas: "🕒",
-  dataZaDni: "📅",
-  swietaWKraju: "🌍",
-  waluty: "💱",
-  swieta: "🎉",
-  pogoda: "🌤️",
-  wikipedia: "📖",
-  kalkulator: "➗",
-  notatki: "📝",
-  diagnostyka: "🩺",
-  policzCene: "🧮",
-  kartaDnia: "🔮",
-  pogodaKosmiczna: "🌌",
-  radaNaDzis: "🧘",
-  roastMe: "🔥",
-  zapiszProfil: "🧠",
-  searchKnowledge: "📚",
-  zacheta: "🎁",
-  generujObraz: "🎨",
+  web_search: "⌖",
+  czas: "◷",
+  dataZaDni: "▦",
+  swietaWKraju: "◍",
+  waluty: "⇄",
+  swieta: "✦",
+  pogoda: "≋",
+  wikipedia: "§",
+  kalkulator: "±",
+  notatki: "≡",
+  diagnostyka: "⌁",
+  policzCene: "Σ",
+  kartaDnia: "✧",
+  pogodaKosmiczna: "✺",
+  radaNaDzis: "❂",
+  roastMe: "✹",
+  zapiszProfil: "◎",
+  searchKnowledge: "▤",
+  zacheta: "❖",
+  generujObraz: "▣",
 };
 
 
@@ -340,7 +340,7 @@ export default function Chat({
         id: crypto.randomUUID(),
         role: "user",
         metadata: { kind: "image-request" },
-        parts: [{ type: "text", text: "📄 Odczytaj dane (JSON)" }, sentPhoto],
+        parts: [{ type: "text", text: "▤ Odczytaj dane (JSON)" }, sentPhoto],
       },
     ]);
     try {
@@ -379,7 +379,7 @@ export default function Chat({
     setInput("");
     setMessages((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), role: "user", metadata: { kind: "image-request" }, parts: [{ type: "text", text: `🎨 ${prompt}` }] },
+      { id: crypto.randomUUID(), role: "user", metadata: { kind: "image-request" }, parts: [{ type: "text", text: `▣ ${prompt}` }] },
     ]);
     try {
       const response = await fetch("/api/image", {
@@ -456,7 +456,7 @@ export default function Chat({
       <div className="tabs-bar">
         <div className="tabs" role="group" aria-label="Tryb pracy">
         <button type="button" onClick={() => setMode("chat")} disabled={mode === "chat"} className="btn" title="Rozmowa">
-          Rozmowa 💬
+          <span className="sigil" aria-hidden="true">◈</span> Rozmowa
         </button>
         <button
           type="button"
@@ -465,10 +465,10 @@ export default function Chat({
           className="btn"
           title="Analiza wiadomości"
         >
-          Analiza wiadomości 🔍
+          <span className="sigil" aria-hidden="true">⌖</span> Analiza wiadomości
         </button>
         <button type="button" onClick={() => setMode("travel")} disabled={mode === "travel"} className="btn" title="Asystent podróży">
-          Podróż 🧳
+          <span className="sigil" aria-hidden="true">△</span> Podróż
         </button>
         </div>
         <NewConversationButton className="btn" />
@@ -553,12 +553,12 @@ export default function Chat({
                 )}
                 {stopReason && hasText && (
                   <div className="warn" style={{ fontSize: 12, marginTop: 4 }}>
-                    ⚠ {stopMessage(stopReason, message.metadata?.steps ?? 0)} — powyżej to, co udało się ustalić.
+                    △ {stopMessage(stopReason, message.metadata?.steps ?? 0)} — powyżej to, co udało się ustalić.
                   </div>
                 )}
                 {message.metadata?.stoppedByUser && (
                   <div className="warn" style={{ fontSize: 12, marginTop: 4 }}>
-                    ⏹ Przerwane przez użytkownika
+                    ■ Przerwane przez użytkownika
                     {!hasText && steps.length > 0 &&
                       ` — zdążyłem sprawdzić: ${checkedNames}.`}
                   </div>
@@ -600,7 +600,7 @@ export default function Chat({
                         download={`studio-nova-obraz.${EXTENSIONS[file.mediaType] ?? "png"}`}
                         style={{ display: "inline-block", marginTop: 4, fontSize: 13 }}
                       >
-                        ⬇ Pobierz
+                        ↓ Pobierz
                       </a>
                     )}
                   </div>
@@ -641,7 +641,7 @@ export default function Chat({
                         download={`studio-nova-obraz.${EXTENSIONS[output.mediaType] ?? "png"}`}
                         style={{ display: "inline-block", marginTop: 4, fontSize: 13 }}
                       >
-                        ⬇ Pobierz
+                        ↓ Pobierz
                       </a>
                       <div className="msg-meta">
                         styl: {output.style} · model: {output.modelId}
@@ -652,7 +652,7 @@ export default function Chat({
                 {extracted && (
                   <div style={{ marginTop: 4, whiteSpace: "normal" }}>
                     <div style={{ fontSize: 13 }}>
-                      📄 <strong>{extracted.typ}</strong> · pewność: {extracted.pewnosc}
+                      ▤ <strong>{extracted.typ}</strong> · pewność: {extracted.pewnosc}
                     </div>
                     <pre className="json">
                       {JSON.stringify(extracted, null, 2)}
@@ -663,7 +663,7 @@ export default function Chat({
                       className="btn btn-small"
                       title="Pobierz JSON"
                     >
-                      ⬇ Zabierz JSON do domu
+                      ↓ Zabierz JSON do domu
                     </button>
                   </div>
                 )}
@@ -783,7 +783,7 @@ export default function Chat({
             className="btn btn-ghost"
             title="Dodaj zdjęcie"
           >
-            Dodaj zdjęcie 📎
+            Dodaj zdjęcie
           </button>
           <button
             type="button"
@@ -792,11 +792,11 @@ export default function Chat({
             title={`Wygeneruj obraz z opisu (do ${MAX_IMAGE_PROMPT_LENGTH} znaków)`}
             className="btn btn-ghost"
           >
-            {isGenerating ? "Generuję…" : "Wygeneruj obraz 🎨"}
+            {isGenerating ? "Generuję…" : "Wygeneruj obraz"}
           </button>
           {(isAgentWorking || backgroundRunning) && (
             <button type="button" onClick={handleStop} className="btn btn-stop" title="Przerwij pracę agenta">
-              ⏹ Stop
+              ■ Stop
             </button>
           )}
           <button

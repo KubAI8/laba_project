@@ -13,7 +13,7 @@ export default function NewConversationButton({ className = "btn" }: { className
       className={className}
       title="Zacznij pustą rozmowę (poprzednia zostaje zapisana)"
     >
-      Nowa rozmowa ✨
+      <span className="sigil" aria-hidden="true">+</span> Nowa rozmowa
     </button>
   );
 }

@@ -263,6 +263,35 @@ html[data-agent="working"] .composer::before {
   opacity: 1;
 }
 
+/* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
+   Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
+.sigil,
+.nav-icon,
+.tool-chip {
+  font-variant-emoji: text;
+}
+.sigil,
+.nav-icon {
+  font-family: var(--mono);
+  color: var(--ion);
+  text-shadow: 0 0 10px var(--ion);
+}
+.btn:not(.btn-ghost) .sigil,
+.tabs .btn:not(:disabled) .sigil {
+  color: inherit;
+  text-shadow: none;
+}
+
+/* Typografia HUD: dok, zakładki trybów i licznik kosztu jako znaczniki systemu (mono, wersaliki, rozstrzelenie). */
+.header-actions a.btn,
+.tabs .btn,
+.header .subtle {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 /* Logowanie: poświata w kolorach jon–plazma–słońce. */
 .login::before {
   background: linear-gradient(135deg, var(--ion), var(--plasma), var(--solar));

@@ -22,7 +22,7 @@ export function toSidebarItems(conversations: ConversationSummary[], limit = SID
     title: conversation.title,
     running: conversation.running,
     meta: conversation.running
-      ? "⏳ agent pracuje…"
+      ? "◌ agent pracuje…"
       : [formatSidebarDate(conversation.lastMessageAt), conversation.messageCount > 0 ? formatMessageCount(conversation.messageCount) : null]
           .filter(Boolean)
           .join(" · "),

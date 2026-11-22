@@ -14,7 +14,7 @@ type Comparison = {
   uwagi: string[];
 };
 
-const ICONS: Record<CardId, string> = { pogoda: "🌤️", waluty: "💱", swieta: "🎉", wikipedia: "📖", czas: "🕒" };
+const ICONS: Record<CardId, string> = { pogoda: "≋", waluty: "⇄", swieta: "✦", wikipedia: "§", czas: "◷" };
 const STATUS_LABEL: Record<CardStatus, string> = { loading: "Ładuję…", ok: "OK", missing: "Brak danych" };
 
 // „RRRR-MM-DD GG:MM” czasu polskiego — jak `pobrano` z serwera (fetchedAt), bez ciągnięcia kodu serwera do przeglądarki.
@@ -253,7 +253,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
           Jedno miasto
         </button>
         <button type="button" className="btn btn-ghost btn-small" disabled={compare} onClick={() => switchMode("compare")}>
-          Porównaj ⚖️
+          Porównaj
         </button>
       </div>
 
@@ -306,7 +306,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
               </div>
               {summary && (
                 <section className="panel travel-summary" aria-live="polite">
-                  <h3 className="travel-card-title">🧳 Podsumowanie od agenta</h3>
+                  <h3 className="travel-card-title">◈ Podsumowanie od agenta</h3>
                   {summary.status === "loading" ? (
                     <p className="status">Agent czyta karty i pakuje walizkę…</p>
                   ) : (
@@ -329,7 +329,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
                 {side.place ? (
                   <h2 className="travel-heading">
                     {side.place.miasto}, {side.place.kraj}
-                    {recommended?.indeks === i && <span className="travel-badge travel-badge-ok compare-pick">⭐ Polecane</span>}
+                    {recommended?.indeks === i && <span className="travel-badge travel-badge-ok compare-pick">✦ Polecane</span>}
                   </h2>
                 ) : side.error ? (
                   <p className="error" role="alert">{side.error}</p>
@@ -352,7 +352,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
 
           {comparison && (
             <section className="panel travel-summary" aria-live="polite">
-              <h3 className="travel-card-title">⚖️ Rekomendacja agenta</h3>
+              <h3 className="travel-card-title">◈ Rekomendacja agenta</h3>
               {comparison.status === "loading" && <p className="status">Agent porównuje karty obu miast…</p>}
               {comparison.status === "error" && <p className="warn" style={{ margin: 0 }}>{comparison.text}</p>}
               {comparison.status === "ok" && (

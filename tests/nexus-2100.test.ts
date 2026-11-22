@@ -60,6 +60,22 @@ test("ślad rozumowania i panele HUD: węzły na przerywanej linii, narożniki w
   assert.doesNotMatch(panel, /background-attachment: local/, "narożniki nie jadą z przewijaną treścią");
 });
 
+test("sigile zamiast emoji: w kodzie interfejsu nie ma kolorowych emoji ani selektora wariantu emoji (U+FE0F)", async () => {
+  const { globSync } = await import("node:fs");
+  const files = [...globSync("app/**/*.tsx"), ...globSync("lib/*.ts")];
+  const colourEmoji = /[\u{1F300}-\u{1FAFF}]|️/u;
+  const hits = files.flatMap((file) =>
+    read(file)
+      .split("\n")
+      .map((line, index) => ({ line: line.trim(), at: `${file}:${index + 1}` }))
+      .filter(({ line }) => !line.startsWith("//") && colourEmoji.test(line))
+      .map(({ at }) => at),
+  );
+  assert.deepEqual(hits, []);
+  assert.match(nexusCode, /\.sigil,\s*\.nav-icon,\s*\.tool-chip \{\s*font-variant-emoji: text;/, "system nie podmieni znaku na kolorowe emoji");
+  assert.match(read("app/site-nav.tsx"), /⚙︎/, "zębatka w wariancie tekstowym");
+});
+
 // ---- kontrast WCAG dla nowej palety (istniejący test sprawdza tylko pierwszy blok :root) ----
 const vars = (body: string) => Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 const block = (css: string, selector: string, from = 0) => {

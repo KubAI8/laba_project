@@ -23,7 +23,7 @@ export default function KnowledgeSources({ sources }: { sources: KnowledgeSource
           <li key={`${source.tytul}-${index}`} className="kb-source">
             <div className="kb-source-head">
               <span>
-                📎 {source.tytul} <span className="msg-meta">· podobieństwo {source.procent}%</span>
+                <span className="sigil" aria-hidden="true">◈</span> {source.tytul} <span className="msg-meta">· podobieństwo {source.procent}%</span>
               </span>
               <button type="button" className="btn btn-ghost btn-small" aria-expanded={open.has(index)} onClick={() => toggle(index)}>
                 {open.has(index) ? "Ukryj fragment" : "Pokaż fragment"}

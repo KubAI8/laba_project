@@ -31,7 +31,7 @@ test("nawigacja: dok ma tylko strony w stałej kolejności, a motyw i wylogowani
   assert.ok(account.includes("<ThemeToggle />") && account.includes('title="Wyloguj"'), "AccountMenu zawiera motyw i wylogowanie");
   const dock = nav.slice(nav.indexOf("export default function SiteNav"));
   assert.ok(!dock.includes("<ThemeToggle />") && !dock.includes("Wyloguj"), "dok sam nie renderuje motywu ani wylogowania");
-  assert.match(account, /aria-label="Konto i ustawienia"[\s\S]*⚙️/, "kolorowe emoji (z selektorem wariantu U+FE0F), jak ikony linków w doku");
+  assert.match(account, /aria-label="Konto i ustawienia"[\s\S]*⚙\uFE0E/, "tekstowy wariant znaku (U+FE0E), monochromatyczny jak reszta sigili");
   const css = read("app/globals.css");
   assert.match(css, /\.account-menu \.row-menu-button \{\s*font-size: 1\.15rem;[^}]*min-height: 30px;/, "ikona menu konta nie jest mniejsza od ikon linków");
   assert.ok(!nav.includes("Nowa rozmowa"), "„Nowa rozmowa” nie jest w nagłówku — jest przy trybach czatu i nad listą historii");
@@ -41,7 +41,7 @@ test("dwa poziomy: dok to strony, a tryby czatu to osobny segment z „Nową roz
   const chat = read("app/chat.tsx");
   const bar = chat.slice(chat.indexOf('<div className="tabs-bar">'));
   assert.ok(bar.includes('<div className="tabs" role="group" aria-label="Tryb pracy">'), "tryby są w segmencie");
-  const modes = ["Rozmowa 💬", "Analiza wiadomości 🔍", "Podróż 🧳"].map((text) => bar.indexOf(text));
+  const modes = ["</span> Rozmowa", "</span> Analiza wiadomości", "</span> Podróż"].map((text) => bar.indexOf(text));
   assert.ok(modes.every((i) => i >= 0) && [...modes].sort((a, b) => a - b).join() === modes.join(), "kolejność trybów: Rozmowa, Analiza wiadomości, Podróż");
   const segmentEnd = bar.indexOf("</div>", modes[2]);
   assert.ok(bar.indexOf("<NewConversationButton") > segmentEnd, "„Nowa rozmowa” jest akcją poza segmentem trybów, zaraz po nim");

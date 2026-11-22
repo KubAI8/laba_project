@@ -21,7 +21,7 @@ test("pasek boczny: tytuł, data w czasie Warszawy i liczba wiadomości; agent p
   assert.equal(item.title, "Rozmowa 1");
   assert.equal(item.running, false);
   assert.match(item.meta, /^22 lis,? 14:05 · 4 wiadomości$/, "13:05 UTC to 14:05 w Warszawie");
-  assert.deepEqual([working.meta, working.running], ["⏳ agent pracuje…", true]);
+  assert.deepEqual([working.meta, working.running], ["◌ agent pracuje…", true]);
   assert.match(formatSidebarDate("2026-07-01T10:00:00Z"), /12:00/, "czas letni");
 });
 

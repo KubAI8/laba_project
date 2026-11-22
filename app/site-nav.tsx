@@ -9,10 +9,10 @@ export type NavPage = "chat" | "history" | "profile" | "upload";
 // Dwa poziomy nawigacji. Poziom 1 to ten dok: wyłącznie STRONY aplikacji. Poziom 2 to tryby pracy wewnątrz czatu
 // (Rozmowa, Analiza wiadomości, Podróż) — zakładki w chat.tsx. Dlatego tryb nazywa się „Rozmowa”, a nie „Czat”.
 const LINKS: { page: NavPage; href: string; label: string; icon: string; title: string }[] = [
-  { page: "chat", href: "/", label: "Czat", icon: "💬", title: "Czat z agentem (ostatnia rozmowa)" },
-  { page: "history", href: "/history", label: "Historia", icon: "🕘", title: "Zapisane rozmowy" },
-  { page: "upload", href: "/upload", label: "Baza wiedzy", icon: "📚", title: "Dodaj dokument do bazy wiedzy" },
-  { page: "profile", href: "/profile", label: "Profil", icon: "👤", title: "Co agent o Tobie pamięta" },
+  { page: "chat", href: "/", label: "Czat", icon: "◈", title: "Czat z agentem (ostatnia rozmowa)" },
+  { page: "history", href: "/history", label: "Historia", icon: "◷", title: "Zapisane rozmowy" },
+  { page: "upload", href: "/upload", label: "Baza wiedzy", icon: "▤", title: "Dodaj dokument do bazy wiedzy" },
+  { page: "profile", href: "/profile", label: "Profil", icon: "◎", title: "Co agent o Tobie pamięta" },
 ];
 
 // Menu „⚙”: narzędzia konta, a nie nawigacja — motyw i wylogowanie. Zamyka się po kliknięciu poza menu i klawiszem Escape.
@@ -52,7 +52,7 @@ function AccountMenu() {
         aria-expanded={open}
         title="Motyw i wylogowanie"
       >
-        ⚙️
+        ⚙︎
       </button>
       {open && (
         <div className="row-menu-list account-menu-list" role="menu">

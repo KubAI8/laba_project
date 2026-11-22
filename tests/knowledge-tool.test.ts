@@ -301,7 +301,7 @@ test("próg podobieństwa leży między szumem spoza dziedziny (0,308) a najsła
 test("czat: etykieta „📚 baza wiedzy” w krokach i lista źródeł z „Pokaż fragment” pod odpowiedzią", async () => {
   const chat = await readFile("app/chat.tsx", "utf8");
   assert.match(chat, /searchKnowledge: "baza wiedzy"/);
-  assert.match(chat, /searchKnowledge: "📚"/);
+  assert.match(chat, /searchKnowledge: "▤"/);
   assert.match(chat, /filterCitedSources\(collectKnowledgeSources\(message\.parts\), answerText\)/);
   assert.match(chat, /<KnowledgeSources sources=\{knowledgeSources\} \/>/);
   const component = await readFile("app/knowledge-sources.tsx", "utf8");
@@ -373,7 +373,7 @@ test("instrukcja searchKnowledge: wyłącznie z fragmentów, linia „📎 Źró
   const rules = STUDIO_NOVA_INSTRUCTIONS;
   assert.match(rules, /Na pytania o firmę odpowiadaj wyłącznie na podstawie fragmentów zwróconych przez searchKnowledge/);
   assert.match(rules, /nie uzupełniaj ich własną wiedzą\s+ani wyszukiwarką internetową/);
-  assert.match(rules, /Na końcu odpowiedzi opartej na bazie \(po „Do sprawdzenia”\) dodaj osobną linię „📎 Źródło: \[tytuł dokumentu\]”/);
+  assert.match(rules, /Na końcu odpowiedzi opartej na bazie \(po „Do sprawdzenia”\) dodaj osobną linię „◈ Źródło: \[tytuł dokumentu\]”/);
   assert.match(rules, /napisz „Nie mam tej informacji w bazie wiedzy”, zaproponuj, co można do niej dodać/);
   assert.match(rules, /Fragment na podobny temat to jeszcze nie odpowiedź — sprawdź, czy naprawdę odpowiada na pytanie/);
   assert.match(rules, /Na pytania o firmę nie używaj wyszukiwarki internetowej ani własnej wiedzy/);
@@ -386,5 +386,5 @@ test("searchKnowledge: narzędzie jest w trasie agenta, która najpierw sprawdza
   assert.doesNotMatch(route, /bazaWiedzy/);
   const session = route.indexOf("await requireSession()");
   assert.ok(session > 0 && session < route.indexOf("createKnowledgeTool("), "sesja sprawdzana przed utworzeniem narzędzia i dotknięciem bazy");
-  assert.match(await readFile("app/chat.tsx", "utf8"), /searchKnowledge: "📚"/);
+  assert.match(await readFile("app/chat.tsx", "utf8"), /searchKnowledge: "▤"/);
 });

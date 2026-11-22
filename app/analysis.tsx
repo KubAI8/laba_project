@@ -69,7 +69,7 @@ export default function Analysis() {
           title="Analizuj wiadomość"
           style={{ alignSelf: "flex-end" }}
         >
-          {isBusy ? "Analizuję…" : "Analizuj 🔍"}
+          {isBusy ? "Analizuję…" : "Analizuj"}
         </button>
       </form>
 
@@ -98,7 +98,7 @@ export default function Analysis() {
           <dt><strong>Status</strong></dt>
           <dd style={{ margin: 0 }}>
             {result.needs_review
-              ? "⚠️ Wymaga sprawdzenia przez pracownika"
+              ? "△ Wymaga sprawdzenia przez pracownika"
               : "Szkic — przejrzyj przed wysłaniem"}
           </dd>
 

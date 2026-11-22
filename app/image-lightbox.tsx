@@ -58,7 +58,7 @@ export default function ImageLightbox({ image, onClose }: { image: ZoomedImage |
           title="Pobierz obraz"
           style={{ textDecoration: "none" }}
         >
-          ⬇ Pobierz
+          ↓ Pobierz
         </a>
         <button type="button" onClick={onClose} autoFocus className="btn btn-ghost" title="Zamknij (Esc)">
           ✕ Zamknij

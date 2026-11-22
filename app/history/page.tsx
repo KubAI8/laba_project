@@ -73,7 +73,7 @@ export default async function HistoryPage() {
                 title={conversation.title}
                 running={conversation.running}
                 meta={[
-                  conversation.running ? "⏳ agent pracuje…" : null,
+                  conversation.running ? "◌ agent pracuje…" : null,
                   formatDate(conversation.lastMessageAt),
                   conversation.messageCount > 0 ? formatMessageCount(conversation.messageCount) : null,
                 ]
