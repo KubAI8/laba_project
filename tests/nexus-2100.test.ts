@@ -1,9 +1,9 @@
 // Wizja „NEXUS 2100” (app/nexus.css): warstwa nad wersją B, z animacjami tylko dla osób bez prefers-reduced-motion i z poprawnym kontrastem.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
+import { contrast, cssBlock as block, vars } from "./css-helpers.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const base = read("app/globals.css");
 const nexus = read("app/nexus.css");
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -73,7 +73,13 @@ test("dekodowanie: spokojniejsze — dłuższe czoło i wolniejsze odświeżanie
 test("jasny motyw: jaskrawe kolory (elektryczny błękit, magenta, pomarańcz) zamiast stonowanych, sieć w tle w tych samych kolorach", () => {
   const light = vars(block(nexusCode, ':root[data-theme="light"]'));
   assert.deepEqual([light["--ion"], light["--plasma"], light["--solar"]], ["#2f4bff", "#d4009b", "#ff7a00"]);
-  assert.match(read("app/neural-field.tsx"), /line: "47, 75, 255", node: "212, 0, 155", gain: 0\.85/);
+  // Paleta sieci w tle (RGB w app/neural-field.tsx) pochodzi z tych samych kolorów co tokeny CSS — nie może się rozjechać po cichu.
+  const field = read("app/neural-field.tsx");
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ");
+  const tones = (tokens: Record<string, string>) => `{ ion: "${rgb(tokens["--ion"])}", plasma: "${rgb(tokens["--plasma"])}", solar: "${rgb(tokens["--solar"])}" }`;
+  assert.ok(field.includes(`light: ${tones(light)}`), "jasna paleta sieci = tokeny jasnego motywu");
+  assert.ok(field.includes(`dark: ${tones(vars(block(nexusCode, ":root")))}`), "ciemna paleta sieci = tokeny ciemnego motywu");
+  assert.match(field, /return \{ tones, line: tones\.ion, node: tones\.plasma, gain: light \? 0\.85 : 1 \};/);
 });
 
 test("pole wpisywania: obie warstwy pierścienia mają maskę wycinającą środek i są nieinteraktywne", () => {
@@ -109,37 +115,11 @@ test("sigile zamiast emoji: w kodzie interfejsu nie ma kolorowych emoji ani sele
 });
 
 // ---- kontrast WCAG dla nowej palety (istniejący test sprawdza tylko pierwszy blok :root) ----
-const vars = (body: string) => Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-const block = (css: string, selector: string, from = 0) => {
-  const start = css.indexOf(`${selector} {`, from);
-  assert.ok(start >= 0, `brak bloku ${selector}`);
-  return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
-};
 const baseDark = vars(block(base, ":root"));
 const baseLight = { ...baseDark, ...vars(block(base, ':root[data-theme="light"]')) };
 const nexusDark = { ...baseDark, ...vars(block(nexusCode, ":root")) };
 // W jasnym motywie wygrywa blok bazowy jasny (wyższa specyficzność) dla wspólnych zmiennych; nexus dokłada tylko --ion/--plasma/--solar i tła pomocnicze.
 const nexusLight = { ...nexusDark, ...baseLight, ...vars(block(nexusCode, ':root[data-theme="light"]')) };
-
-type Rgba = [number, number, number, number];
-const parse = (value: string): Rgba => {
-  const hex = value.match(/^#([0-9a-f]{6})$/i);
-  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1) as Rgba;
-  const rgba = value.match(/^rgba?\(([^)]+)\)$/);
-  assert.ok(rgba, `nieobsługiwany kolor: ${value}`);
-  const [r, g, b, a = 1] = rgba[1].split(",").map(Number);
-  return [r, g, b, a];
-};
-const flatten = (theme: Record<string, string>, layers: string[]): Rgba =>
-  layers.map((name) => parse(theme[name])).reduce((under, [r, g, b, a]) => [r * a + under[0] * (1 - a), g * a + under[1] * (1 - a), b * a + under[2] * (1 - a), 1]);
-const luminance = ([r, g, b]: Rgba) => {
-  const [R, G, B] = [r, g, b].map((c) => ((c / 255) <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
-};
-const contrast = (theme: Record<string, string>, fg: string, layers: string[]) => {
-  const [hi, lo] = [luminance(flatten(theme, [...layers, fg])), luminance(flatten(theme, layers))].sort((a, b) => b - a);
-  return (hi + 0.05) / (lo + 0.05);
-};
 
 const PAIRS: [string, string, string[], number][] = [
   ["tekst na stronie", "--text", ["--bg"], 4.5],

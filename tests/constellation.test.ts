@@ -1,10 +1,9 @@
 // Źródła jako konstelacja: układ węzłów, grubość linii, siła sygnału i podpięcie w liście źródeł.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { SIGNAL_BARS, constellationLayout, linkWidth, signalBars } from "../lib/constellation.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("siła sygnału: próg 50% = 1 kreska, co 10 punktów kolejna, od 90% pełny zasięg, wartości skrajne obcięte", () => {
   assert.deepEqual([50, 59, 60, 70, 80, 89, 90, 100].map(signalBars), [1, 1, 2, 3, 4, 4, 5, 5]);

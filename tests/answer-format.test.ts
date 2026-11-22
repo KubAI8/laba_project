@@ -1,11 +1,10 @@
 // Odpowiedź jako raport systemu: rozkład formatu „Kategoria / Szkic / Do sprawdzenia” na części do wyświetlenia.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { parseAnswer, parseReview, splitInline } from "../lib/answer-format.ts";
 import { DECODE_GLYPHS, DECODE_LENGTH, scramble, splitDecodeTail } from "../lib/decode.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("pełna odpowiedź: kategoria osobno, szkic bez etykiety, status z needs_review", () => {
   const parsed = parseAnswer(

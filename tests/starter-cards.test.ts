@@ -1,11 +1,10 @@
 // Holo-karty w pustej rozmowie: dane, wstawianie polecenia do pola (bez wysyłania) i style.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { STARTER_CARDS } from "../lib/starter-cards.ts";
 import { MAX_IMAGE_PROMPT_LENGTH } from "../lib/images.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("karty: cztery polecenia ze świata Studio Nova, unikalne, z sigilem i tytułem, opis obrazu mieści się w limicie generatora", () => {
   assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["cennik", "promocje", "zasady", "obraz"]);

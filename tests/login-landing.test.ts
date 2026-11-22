@@ -1,10 +1,9 @@
 // Po zalogowaniu: nowa, pusta rozmowa z holo-kartami zamiast ostatniej rozmowy z historii.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { isConversationId } from "../lib/conversations.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("logowanie: po sukcesie przekierowanie do świeżej rozmowy (?c=<uuid>), a nie przeładowanie do ostatniej", () => {
   const login = read("app/login.tsx");

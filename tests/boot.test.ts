@@ -1,10 +1,9 @@
 // Sekwencja startu: linie z prawdziwymi danymi, skrypt „raz na sesję”, podpięcie i style (animacje tylko bez reduced motion).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { BOOT_KEY, BOOT_SCRIPT, bootLines, documentsLabel, profileState } from "../lib/boot.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("dokumenty: polska odmiana (1 dokument, 2–4 dokumenty, 5+ i 12–14 dokumentów)", () => {
   assert.deepEqual(

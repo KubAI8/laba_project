@@ -70,9 +70,14 @@ export function linkAlpha(distance: number, maxDistance: number = LINK_DISTANCE)
 
 export function links(nodes: Node[], maxDistance: number = LINK_DISTANCE): { a: number; b: number; alpha: number }[] {
   const result: { a: number; b: number; alpha: number }[] = [];
+  const maxSquared = maxDistance * maxDistance;
   for (let a = 0; a < nodes.length; a++) {
     for (let b = a + 1; b < nodes.length; b++) {
-      const alpha = linkAlpha(Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y), maxDistance);
+      const dx = nodes[a].x - nodes[b].x;
+      const dy = nodes[a].y - nodes[b].y;
+      // Pierwiastek tylko dla par w zasięgu: z ~2400 par na klatkę większość odpada po samym porównaniu kwadratów.
+      if (dx * dx + dy * dy >= maxSquared) continue;
+      const alpha = linkAlpha(Math.hypot(dx, dy), maxDistance);
       if (alpha > 0) result.push({ a, b, alpha });
     }
   }

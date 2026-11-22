@@ -1,10 +1,9 @@
 // Koszt dnia jako wskaźnik energii: wypełnienie paska i podpięcie w nagłówku czatu.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { ENERGY_REFERENCE_USD, energyPercent } from "../lib/cost-format.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("energia: procent kosztu względem punktu odniesienia, obcięty do 0–100, odporny na dziwne wartości", () => {
   assert.equal(ENERGY_REFERENCE_USD, 5);

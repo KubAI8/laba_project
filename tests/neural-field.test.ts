@@ -1,7 +1,7 @@
 // Żywe tło „NEXUS 2100”: logika sieci (bez canvas) i podpięcie do aplikacji.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import {
   IDLE_SPEED,
   LINK_DISTANCE,
@@ -18,7 +18,6 @@ import {
   stepNodes,
 } from "../lib/neural-field.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 // Deterministyczny „losowy” generator, żeby testy się nie rozjeżdżały.
 function seeded(seed: number) {

@@ -1,10 +1,9 @@
 // Synapsy narzędzi: impuls przez sieć od pola wpisywania do kolumny kroków, w kolorze narzędzia.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { SYNAPSE_EVENT, pointAlong, synapsePath, toolTone } from "../lib/neural-field.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("kolor impulsu: pieniądze = słońce, twórcze = plazma, wiedza i reszta = jon", () => {
   assert.equal(toolTone("policzCene"), "solar");

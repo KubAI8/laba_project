@@ -1,10 +1,9 @@
 // Barwa interfejsu zależna od fazy pracy agenta (data-phase): logika fazy, podpięcie w czacie i reguły CSS.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { read } from "./helpers.ts";
 import { DONE_GLOW_MS, hasRunningTool, phaseFor } from "../lib/agent-phase.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const part = (value: object) => value as never;
 
 test("faza: bez pracy brak fazy, przy pracy „myśli”, a gdy narzędzie w toku „narzędzie”", () => {

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import {
   IDLE_SPEED,
-  LINK_DISTANCE,
   POINTER_DISTANCE,
   SYNAPSE_EVENT,
   SYNAPSE_MS,
@@ -24,11 +23,15 @@ import {
 
 type Pulse = { from: Point; to: Point; path: number[]; tone: SynapseTone; start: number };
 
-// Kolory impulsów (RGB) — te same co jon / plazma / słońce w nexus.css.
+// Kolory (RGB) — te same co jon / plazma / słońce w nexus.css (pilnuje tego test w tests/nexus-2100.test.ts).
+// Linie sieci mają kolor jonu, węzły kolor plazmy, impulsy kolor narzędzia.
 const TONES: Record<"dark" | "light", Record<SynapseTone, string>> = {
   dark: { ion: "94, 242, 255", plasma: "184, 107, 255", solar: "255, 211, 107" },
   light: { ion: "47, 75, 255", plasma: "212, 0, 155", solar: "255, 122, 0" },
 };
+
+// W spokoju (bez pracy agenta i impulsów) węzły dryfują o ułamek piksela na klatkę, więc rysujemy co ok. 33 ms (30 klatek/s).
+const CALM_FRAME_S = 0.03;
 
 // Środek elementu na ekranie albo zapasowy punkt, gdy go nie ma (np. wąski ekran bez prawej kolumny).
 function anchor(selector: string, fallback: Point): Point {
@@ -43,9 +46,12 @@ export default function NeuralField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    const maybeCanvas = canvasRef.current;
+    const maybeContext = maybeCanvas?.getContext("2d");
+    if (!maybeCanvas || !maybeContext) return;
+    // Jawnie niepuste: zawężenie typu z powyższego warunku nie sięga do funkcji zadeklarowanych niżej.
+    const canvas: HTMLCanvasElement = maybeCanvas;
+    const g: CanvasRenderingContext2D = maybeContext;
 
     const root = document.documentElement;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -62,10 +68,9 @@ export default function NeuralField() {
     function palette() {
       const theme = root.dataset.theme;
       const light = theme === "light" || (theme !== "dark" && prefersLight.matches);
-      // [kolor linii, kolor węzłów, siła] — jasny motyw dostaje elektryczny błękit i magentę (te same co jon i plazma w nexus.css).
-      return light
-        ? { line: "47, 75, 255", node: "212, 0, 155", gain: 0.85, tones: TONES.light }
-        : { line: "94, 242, 255", node: "184, 107, 255", gain: 1, tones: TONES.dark };
+      const tones = light ? TONES.light : TONES.dark;
+      // Jasny motyw ma elektryczny błękit i magentę, a sieć jest tam odrobinę mniej przezroczysta niż mocny kolor sugeruje (gain).
+      return { tones, line: tones.ion, node: tones.plasma, gain: light ? 0.85 : 1 };
     }
 
     // Impuls narzędzia: od pola wpisywania, przez najbliższe węzły, do kolumny kroków (albo prawej krawędzi ekranu).
@@ -86,25 +91,25 @@ export default function NeuralField() {
         const points = [pulse.from, ...pulse.path.map((i) => nodes[i]).filter(Boolean), pulse.to];
         const color = tones[pulse.tone];
         const steps = 24;
-        ctx!.lineWidth = 2;
-        ctx!.strokeStyle = `rgba(${color}, ${0.75 * fade})`;
-        ctx!.shadowColor = `rgba(${color}, ${fade})`;
-        ctx!.shadowBlur = 12;
-        ctx!.beginPath();
+        g.lineWidth = 2;
+        g.strokeStyle = `rgba(${color}, ${0.75 * fade})`;
+        g.shadowColor = `rgba(${color}, ${fade})`;
+        g.shadowBlur = 12;
+        g.beginPath();
         for (let s = 0; s <= steps; s++) {
           const p = pointAlong(points, (Math.min(t, 1) * s) / steps);
-          if (s === 0) ctx!.moveTo(p.x, p.y);
-          else ctx!.lineTo(p.x, p.y);
+          if (s === 0) g.moveTo(p.x, p.y);
+          else g.lineTo(p.x, p.y);
         }
-        ctx!.stroke();
+        g.stroke();
         if (t <= 1) {
           const head = pointAlong(points, t);
-          ctx!.fillStyle = `rgba(${color}, 1)`;
-          ctx!.beginPath();
-          ctx!.arc(head.x, head.y, 4, 0, Math.PI * 2);
-          ctx!.fill();
+          g.fillStyle = `rgba(${color}, 1)`;
+          g.beginPath();
+          g.arc(head.x, head.y, 4, 0, Math.PI * 2);
+          g.fill();
         }
-        ctx!.shadowBlur = 0;
+        g.shadowBlur = 0;
       }
     }
 
@@ -112,11 +117,11 @@ export default function NeuralField() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas!.width = Math.round(width * dpr);
-      canvas!.height = Math.round(height * dpr);
-      canvas!.style.width = `${width}px`;
-      canvas!.style.height = `${height}px`;
-      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
       nodes = createNodes(nodeCount(width, height), width, height);
       draw();
     }
@@ -125,49 +130,53 @@ export default function NeuralField() {
       const { line, node, gain, tones } = palette();
       // 0 przy spokoju, 1 przy pełnej pracy agenta — steruje jasnością i „oddechem” sieci.
       const heat = Math.min(1, Math.max(0, (energy - IDLE_SPEED) / 2.6));
-      ctx!.clearRect(0, 0, width, height);
+      g.clearRect(0, 0, width, height);
 
-      ctx!.lineWidth = 1;
+      g.lineWidth = 1;
       for (const { a, b, alpha } of links(nodes)) {
-        ctx!.strokeStyle = `rgba(${line}, ${alpha * (0.2 + 0.4 * heat) * gain})`;
-        ctx!.beginPath();
-        ctx!.moveTo(nodes[a].x, nodes[a].y);
-        ctx!.lineTo(nodes[b].x, nodes[b].y);
-        ctx!.stroke();
+        g.strokeStyle = `rgba(${line}, ${alpha * (0.2 + 0.4 * heat) * gain})`;
+        g.beginPath();
+        g.moveTo(nodes[a].x, nodes[a].y);
+        g.lineTo(nodes[b].x, nodes[b].y);
+        g.stroke();
       }
 
       for (const n of nodes) {
         const distance = Math.hypot(n.x - pointer.x, n.y - pointer.y);
         const near = linkAlpha(distance, POINTER_DISTANCE);
         if (near > 0) {
-          ctx!.strokeStyle = `rgba(${node}, ${near * 0.55 * gain})`;
-          ctx!.beginPath();
-          ctx!.moveTo(pointer.x, pointer.y);
-          ctx!.lineTo(n.x, n.y);
-          ctx!.stroke();
+          g.strokeStyle = `rgba(${node}, ${near * 0.55 * gain})`;
+          g.beginPath();
+          g.moveTo(pointer.x, pointer.y);
+          g.lineTo(n.x, n.y);
+          g.stroke();
         }
         const radius = n.r * (1 + 0.5 * heat + near);
-        ctx!.fillStyle = `rgba(${node}, ${(0.45 + 0.4 * heat + near * 0.3) * gain})`;
-        ctx!.beginPath();
-        ctx!.arc(n.x, n.y, radius, 0, Math.PI * 2);
-        ctx!.fill();
+        g.fillStyle = `rgba(${node}, ${(0.45 + 0.4 * heat + near * 0.3) * gain})`;
+        g.beginPath();
+        g.arc(n.x, n.y, radius, 0, Math.PI * 2);
+        g.fill();
         if (heat > 0.15) {
-          ctx!.fillStyle = `rgba(${line}, ${0.08 * heat * gain})`;
-          ctx!.beginPath();
-          ctx!.arc(n.x, n.y, radius * 4, 0, Math.PI * 2);
-          ctx!.fill();
+          g.fillStyle = `rgba(${line}, ${0.08 * heat * gain})`;
+          g.beginPath();
+          g.arc(n.x, n.y, radius * 4, 0, Math.PI * 2);
+          g.fill();
         }
       }
       if (pulses.length > 0) drawPulses(performance.now(), tones);
     }
 
     function tick(now: number) {
+      frame = requestAnimationFrame(tick);
       const dt = (now - last) / 1000;
+      const state = agentState(root.dataset.agent);
+      // Spokój = agent bezczynny, energia na poziomie dryfu i brak impulsów: pomijamy co drugą klatkę (czas się sumuje w dt).
+      const calm = state === "idle" && energy - IDLE_SPEED < 0.05 && pulses.length === 0;
+      if (calm && dt < CALM_FRAME_S) return;
       last = now;
-      energy = easeEnergy(energy, speedFor(agentState(root.dataset.agent)), dt);
+      energy = easeEnergy(energy, speedFor(state), dt);
       stepNodes(nodes, dt, energy, width, height);
       draw();
-      frame = requestAnimationFrame(tick);
     }
 
     function start() {
