@@ -810,3 +810,25 @@ html::after {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* ---------- baza wiedzy: formularz wklejania dokumentów ---------- */
+
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.upload-content {
+  min-height: 18rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+.upload-saved {
+  color: var(--accent, var(--text));
+  font-weight: 600;
+}

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import ThemeToggle from "./theme-toggle";
 
-export type NavPage = "chat" | "history" | "profile";
+export type NavPage = "chat" | "history" | "profile" | "upload";
 
 const LINKS: { page: NavPage; href: string; label: string; title: string }[] = [
   { page: "chat", href: "/", label: "Czat", title: "Czat z agentem (ostatnia rozmowa)" },
   { page: "history", href: "/history", label: "Historia", title: "Zapisane rozmowy" },
   { page: "profile", href: "/profile", label: "Profil", title: "Co agent o Tobie pamięta" },
+  { page: "upload", href: "/upload", label: "Baza wiedzy", title: "Dodaj dokument do bazy wiedzy" },
 ];
 
 // Jedna nawigacja dla wszystkich stron: te same przyciski w tej samej kolejności, a bieżąca strona jest podświetlona.
