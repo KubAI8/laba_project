@@ -15,7 +15,15 @@
   --ion: #5ef2ff;
   --plasma: #b86bff;
   --solar: #ffd36b;
-  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --mono: var(--font-nexus-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: var(--font-nexus), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Wypełnione przyciski, zakładki i dymek użytkownika w palecie NEXUS (biały tekst: kontrast 5,5–6,8 na każdym kolorze). */
+  --btn-1: #2f4bff;
+  --btn-2: #7a1fe0;
+  --btn-3: #0068c9;
+  --user-1: #7a1fe0;
+  --user-2: #c2008f;
+  --user-meta: #f3e8ff;
   --grid-line: rgba(94, 242, 255, 0.05);
   --aura-a: rgba(94, 242, 255, 0.1);
   --aura-b: rgba(184, 107, 255, 0.12);
@@ -56,6 +64,7 @@
 
 /* Tło: poświaty w rogach, siatka rozpływająca się ku dołowi i żywa sieć (canvas) nad nimi. */
 body {
+  font-family: var(--sans);
   background:
     radial-gradient(1200px 700px at 12% -10%, var(--aura-a), transparent 60%),
     radial-gradient(900px 600px at 100% 110%, var(--aura-b), transparent 60%), var(--bg);
@@ -174,13 +183,28 @@ html::before {
   background: var(--ion);
   box-shadow: 0 0 12px var(--ion), 0 0 2px #fff;
 }
-.msg-ai > strong {
-  margin-right: 6px;
+/* Znaczniki mówców: stałe (te same w obu motywach) pigułki w stylu systemu. AGENT = wypełniony gradient jon→plazma z białym tekstem,
+   USER = obrys w dymku użytkownika. */
+.speaker {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--ion);
+  vertical-align: 2px;
+  color: #ffffff;
+}
+.msg-ai > .speaker {
+  background: linear-gradient(90deg, #2f4bff, #7a1fe0);
+  box-shadow: 0 0 12px rgba(47, 75, 255, 0.45);
+}
+.msg-user > .speaker {
+  border: 1px solid rgba(255, 255, 255, 0.6);
 }
 .msg-ai[data-live="true"]::after {
   content: "▍";
@@ -189,7 +213,7 @@ html::before {
 }
 .msg-user {
   border-radius: 18px 18px 4px 18px;
-  box-shadow: 0 0 0 1px rgba(184, 107, 255, 0.5), 0 10px 40px rgba(184, 107, 255, 0.3);
+  box-shadow: 0 0 0 1px rgba(194, 0, 143, 0.5), 0 10px 40px rgba(122, 31, 224, 0.35);
 }
 .msg-meta {
   font-family: var(--mono);

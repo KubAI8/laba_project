@@ -42,7 +42,10 @@ test("nowe warstwy nie psują układu: żadnych transform/filter/perspective na 
 test("strumień myśli: odpowiedź agenta bez dymka, z gradientową nitką, węzłem i podpisem; kursor i pulsowanie tylko przy odpowiedzi „na żywo”", () => {
   assert.match(nexusCode, /\.msg-ai \{[^}]*background: transparent;[^}]*border-left: 2px solid transparent;[^}]*border-image: linear-gradient\(180deg, var\(--ion\), var\(--plasma\) 60%, transparent\) 1;/);
   assert.match(nexusCode, /\.msg-ai::before \{[^}]*border-radius: 50%;[^}]*box-shadow: 0 0 12px var\(--ion\)/);
-  assert.match(nexusCode, /\.msg-ai > strong \{[^}]*font-family: var\(--mono\);[^}]*text-transform: uppercase;/);
+  assert.match(nexusCode, /\.speaker \{[^}]*font-family: var\(--mono\);[^}]*text-transform: uppercase;[^}]*color: #ffffff;/);
+  assert.match(nexusCode, /\.msg-ai > \.speaker \{\s*background: linear-gradient\(90deg, #2f4bff, #7a1fe0\);/, "AGENT: stały kolor w obu motywach");
+  assert.match(read("app/chat.tsx"), /<strong className="speaker">\{message\.role === "user" \? "User" : "Agent"\}<\/strong>\{" "\}/);
+  assert.ok(!read("app/chat.tsx").includes('"Ty: "'), "bez „Ty:”");
   assert.match(nexusCode, /\.msg-ai\[data-live="true"\]::before \{\s*animation: node-pulse/);
 });
 
@@ -138,7 +141,21 @@ const PAIRS: [string, string, string[], number][] = [
   ["obrys fokusu", "--focus", ["--bg"], 3],
   ["wiadomość użytkownika 1 (bez zmian)", "--on-accent", ["--bg", "--user-1"], 4.5],
   ["wiadomość użytkownika 2 (bez zmian)", "--on-accent", ["--bg", "--user-2"], 4.5],
+  ["meta w dymku użytkownika", "--user-meta", ["--bg", "--user-2"], 4.5],
+  ["przycisk: błękit", "--on-accent", ["--bg", "--btn-1"], 4.5],
+  ["przycisk: plazma", "--on-accent", ["--bg", "--btn-2"], 4.5],
+  ["przycisk: głębia", "--on-accent", ["--bg", "--btn-3"], 4.5],
 ];
+
+test("krój pisma w całej aplikacji: Space Grotesk na body, JetBrains Mono jako --mono, oba przez next/font z polskimi znakami", () => {
+  const layout = read("app/layout.tsx");
+  assert.match(layout, /Space_Grotesk\(\{ subsets: \["latin", "latin-ext"\], variable: "--font-nexus"/);
+  assert.match(layout, /JetBrains_Mono\(\{ subsets: \["latin", "latin-ext"\], variable: "--font-nexus-mono"/);
+  assert.match(layout, /<html lang="pl" className=\{`\$\{sans\.variable\} \$\{mono\.variable\}`\}/);
+  assert.match(nexusCode, /\nbody \{\s*font-family: var\(--sans\);/);
+  // Przyciski, pola i inne kontrolki dziedziczą krój (font: inherit w bazie), więc jedna deklaracja obejmuje całą aplikację.
+  assert.ok([...base.matchAll(/font: inherit;/g)].length >= 3);
+});
 
 for (const [name, theme] of [["ciemny", nexusDark], ["jasny", nexusLight]] as const) {
   test(`kontrast WCAG AA nowej palety — motyw ${name}`, () => {

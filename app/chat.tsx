@@ -547,7 +547,8 @@ export default function Chat({
                     ))}
                   </div>
                 )}
-                <strong>{message.role === "user" ? "Ty: " : "Agent: "}</strong>
+                {/* Znacznik mówcy w stylu systemu (USER / AGENT); spacja po nim dla czytników ekranu i kopiowania tekstu. */}
+                <strong className="speaker">{message.role === "user" ? "User" : "Agent"}</strong>{" "}
                 {message.parts.map((part, i) =>
                   part.type === "text" ? <span key={i}>{part.text}</span> : null,
                 )}

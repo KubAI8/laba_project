@@ -1,10 +1,16 @@
 import type { ReactNode } from "react";
+import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 // Wizja „NEXUS 2100”: osobna warstwa NAD wersją B, ładowana po niej. Usunięcie tego importu przywraca wersję B.
 import "./nexus.css";
 import { THEME_SCRIPT } from "../lib/theme";
 import InlineScript from "./inline-script";
 import NeuralField from "./neural-field";
+
+// Kroje NEXUS 2100: Space Grotesk (geometryczny, „techniczny” tekst) i JetBrains Mono (znaczniki systemu). next/font pobiera je przy
+// budowaniu i serwuje z naszej domeny, więc przeglądarka nie łączy się z Google; latin-ext = polskie znaki.
+const sans = Space_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-nexus", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-nexus-mono", display: "swap" });
 
 export const metadata = {
   title: "Studio Nova · Agent",
@@ -13,7 +19,7 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // suppressHydrationWarning: skrypt motywu dopisuje data-theme do <html> przed hydracją React.
-    <html lang="pl" suppressHydrationWarning>
+    <html lang="pl" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <InlineScript html={THEME_SCRIPT} />
       </head>
