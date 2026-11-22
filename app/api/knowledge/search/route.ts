@@ -1,0 +1,33 @@
+import { embed } from "ai";
+import { requireSession } from "../../../../lib/session";
+import { getSupabase } from "../../../../lib/supabase";
+import { getEmbeddingModel } from "../../../../lib/model";
+import { MAX_QUERY_LENGTH, searchKnowledge } from "../../../../lib/knowledge";
+
+// Wyszukiwanie w bazie wiedzy: GET /api/knowledge/search?q=pytanie[&n=3]
+export async function GET(req: Request) {
+  // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
+  const denied = await requireSession();
+  if (denied) return denied;
+
+  const url = new URL(req.url);
+  const query = url.searchParams.get("q")?.trim() ?? "";
+  if (!query || query.length > MAX_QUERY_LENGTH) {
+    return Response.json({ ok: false, message: `Podaj pytanie w parametrze q (1–${MAX_QUERY_LENGTH} znaków).` }, { status: 400 });
+  }
+
+  const db = getSupabase();
+  const embedding = getEmbeddingModel();
+  if (!db || !embedding) {
+    return Response.json({ ok: false, message: "Brak konfiguracji bazy lub modelu embeddingów." }, { status: 500 });
+  }
+
+  try {
+    const { embedding: vector } = await embed({ model: embedding.model, value: query });
+    const result = await searchKnowledge(db, vector, Number(url.searchParams.get("n")) || undefined);
+    if (result.ok === false) return Response.json({ ok: false, message: result.message }, { status: 502 });
+    return Response.json({ ok: true, query, matches: result.matches });
+  } catch (error) {
+    return Response.json({ ok: false, message: error instanceof Error ? error.message : "Błąd embeddingu." }, { status: 502 });
+  }
+}
