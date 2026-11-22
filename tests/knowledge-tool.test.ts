@@ -83,6 +83,12 @@ test("instrukcja agenta: tylko to, o co pytano; brak w bazie to nie zaprzeczenie
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Brak wzmianki w bazie to nie zaprzeczenie[\s\S]*needs_review = true/);
 });
 
+test("instrukcja agenta: oferty z terminem — data z narzędzia czas, wygasłe nie są „dostępne”; kilka wycen naraz", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Oferty z terminem:[\s\S]*sprawdź dzisiejszą datę\s+narzędziem czas[\s\S]*równolegle z bazaWiedzy/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Gdy termin minął, nie przedstawiaj oferty jako dostępnej[\s\S]*Nie zakładaj daty z pamięci/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /kilku wycen[^\n]*wywołaj policzCene dla wszystkich naraz, w jednym kroku/);
+});
+
 test("instrukcja agenta: bez niezamówionych ofert (rabaty, promocje) i bez kroków procesu spoza bazy (proforma)", () => {
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /ani niezamówionych ofert \(rabaty, promocje, inne pakiety\)/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie dopisuj też kroków procesu, których nie ma w bazie[\s\S]*proforma/);

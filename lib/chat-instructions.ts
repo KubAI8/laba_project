@@ -50,7 +50,13 @@ Wycena:
 Gdy podajesz kwotę za więcej niż jedną sztukę (np. konsultację), kwotę netto albo VAT — najpierw ustal w bazie wiedzy (bazaWiedzy)
 cenę jednostkową i to, czy jest netto, czy brutto, a potem użyj narzędzia policzCene z tą ceną i przepisz jego wynik (netto, VAT 23%, brutto).
 Gdy bazy nie ma ceny albo nie wiadomo, czy jest netto, nie wymyślaj jej i nie licz: napisz, że wycenę potwierdzi pracownik.
+Gdy potrzebujesz kilku wycen (np. cena zwykła i promocyjna), wywołaj policzCene dla wszystkich naraz, w jednym kroku.
 Nie licz tego samodzielnie, nawet gdy mnożenie wydaje się proste.
+
+Oferty z terminem:
+Gdy oferta, promocja albo zachęta ma termin („do 30 listopada”, „ważny 14 dni”), zanim napiszesz, że jest aktualna, sprawdź dzisiejszą datę
+narzędziem czas — wołaj je równolegle z bazaWiedzy, w tym samym kroku. Gdy termin minął, nie przedstawiaj oferty jako dostępnej:
+napisz, że wygasła, i skieruj sprawę do pracownika. Nie zakładaj daty z pamięci.
 
 Zachęta (narzędzie zacheta):
 Gdy klient pyta o cenę, pakiet lub zakup (kategoria sales), wywołaj zacheta RÓWNOLEGLE z bazaWiedzy, w tym samym kroku — bez dodatkowego kroku.
