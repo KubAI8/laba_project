@@ -54,7 +54,15 @@ test("CSS: poświata fazy to zarejestrowany kolor (płynne przenikanie), warstwa
   }
   assert.match(css, /html\[data-phase="thinking"\] \.composer::before \{\s*background: color-mix\(in srgb, var\(--plasma\) 55%, transparent\);/);
   assert.match(css, /html\[data-phase="tool"\] \.composer::before \{\s*background: color-mix\(in srgb, var\(--solar\) 60%, transparent\);/);
+  // Widoczny wskaźnik: pigułka ze stanem w nagłówku (po jednej treści na fazę) i obwiednia nagłówka w barwie fazy.
+  assert.match(css, /html\[data-phase\] \.header > div:first-child::after \{[^}]*border: 1px solid var\(--phase-color\);[^}]*color: var\(--text\);/);
+  for (const [phase, text] of [["thinking", "Agent myśli"], ["tool", "Używa narzędzia"], ["done", "Gotowe"]]) {
+    assert.match(css, new RegExp(`html\\[data-phase="${phase}"\\] \\.header > div:first-child::after \\{\\s*content: "${text}";`));
+  }
+  assert.match(css, /html\[data-phase="tool"\] \{\s*--phase-color: var\(--solar\);/);
+  assert.match(css, /html\[data-phase\] \.header \{\s*border-color: color-mix\(in srgb, var\(--phase-color\) 75%, transparent\);/);
   const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  assert.match(motion, /\.header \{\s*transition: border-color 0\.6s ease, box-shadow 0\.6s ease;/);
   assert.match(motion, /html \{\s*transition: --phase-glow 1\.2s ease;/);
   assert.match(motion, /\.composer::before \{\s*transition: background-color 1s ease;/);
   const outsideMotion = css.slice(0, css.indexOf("@media (prefers-reduced-motion: no-preference)"));

@@ -404,6 +404,43 @@ html[data-phase="tool"] {
 html[data-phase="done"] {
   --phase-glow: var(--glow-done);
 }
+/* Najłatwiej zauważalne miejsce: nagłówek. Pigułka ze stanem agenta obok licznika kosztu i obwiednia nagłówka w barwie fazy.
+   Tekst pigułki zawsze w kolorze tekstu (kontrast), barwa fazy tylko na obrysie i poświacie. */
+html[data-phase="thinking"] {
+  --phase-color: var(--plasma);
+}
+html[data-phase="tool"] {
+  --phase-color: var(--solar);
+}
+html[data-phase="done"] {
+  --phase-color: var(--ion);
+}
+html[data-phase] .header {
+  border-color: color-mix(in srgb, var(--phase-color) 75%, transparent);
+  box-shadow: var(--bevel), var(--elev-3), 0 0 30px color-mix(in srgb, var(--phase-color) 40%, transparent);
+}
+html[data-phase] .header > div:first-child::after {
+  align-self: center;
+  padding: 1px 10px;
+  border: 1px solid var(--phase-color);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--phase-color) 60%, transparent);
+}
+html[data-phase="thinking"] .header > div:first-child::after {
+  content: "Agent myśli";
+}
+html[data-phase="tool"] .header > div:first-child::after {
+  content: "Używa narzędzia";
+}
+html[data-phase="done"] .header > div:first-child::after {
+  content: "Gotowe";
+}
 html[data-phase="thinking"] .composer::before {
   background: color-mix(in srgb, var(--plasma) 55%, transparent);
 }
@@ -571,6 +608,9 @@ html[data-phase="done"] .composer::before {
   }
   .composer::before {
     transition: background-color 1s ease;
+  }
+  .header {
+    transition: border-color 0.6s ease, box-shadow 0.6s ease;
   }
   /* Obrót zawsze „w toku”, tylko wstrzymany w spoczynku: po zakończeniu pracy łuki nie wracają skokiem do zera, a wygaszają się
      w miejscu (opacity 0,5 s), przy kolejnej pracy ruszają od tego samego kąta. Wstrzymana animacja nie kosztuje klatek. */
