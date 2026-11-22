@@ -1,0 +1,44 @@
+// Holo-karty w pustej rozmowie: dane, wstawianie polecenia do pola (bez wysyłania) i style.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { STARTER_CARDS } from "../lib/starter-cards.ts";
+import { MAX_IMAGE_PROMPT_LENGTH } from "../lib/images.ts";
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("karty: cztery polecenia ze świata Studio Nova, unikalne, z sigilem i tytułem, opis obrazu mieści się w limicie generatora", () => {
+  assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["cennik", "promocje", "zasady", "obraz"]);
+  assert.equal(new Set(STARTER_CARDS.map((card) => card.id)).size, STARTER_CARDS.length);
+  assert.equal(new Set(STARTER_CARDS.map((card) => card.prompt)).size, STARTER_CARDS.length);
+  for (const card of STARTER_CARDS) {
+    assert.ok(card.prompt.trim().length > 5 && card.title.trim() !== "" && [...card.sigil].length === 1, card.id);
+  }
+  const image = STARTER_CARDS.find((card) => card.id === "obraz")!;
+  assert.ok(image.prompt.length <= MAX_IMAGE_PROMPT_LENGTH, "opis obrazu nie przekracza limitu");
+  assert.ok(image.hint, "karta obrazu podpowiada, że generowanie jest w menu „+”");
+});
+
+test("czat: karty tylko w pustej rozmowie (po powitaniu), kliknięcie wstawia tekst do pola i ustawia kursor, niczego nie wysyła", () => {
+  const chat = read("app/chat.tsx");
+  assert.match(chat, /\{messages\.length === 0 && \(\s*<div className="empty-state">\s*<p className="empty">\{greetingText\(profileName\)\}<\/p>\s*<StarterCards onPick=\{pickStarter\} disabled=\{isBusy\} \/>/);
+  const handler = chat.slice(chat.indexOf("function pickStarter"), chat.indexOf("function handleSubmit"));
+  assert.match(handler, /setInput\(prompt\);\s*textInputRef\.current\?\.focus\(\);/);
+  assert.doesNotMatch(handler, /sendMessage|handleSubmit|fetch/, "wysyła dopiero użytkownik");
+  assert.match(chat, /<input\s*ref=\{textInputRef\}\s*type="text"/);
+  const cards = read("app/starter-cards.tsx");
+  assert.match(cards, /onClick=\{\(\) => onPick\(card\.prompt\)\}/);
+  assert.match(cards, /disabled=\{disabled\}/);
+  assert.match(cards, /<span className="sigil" aria-hidden="true">/);
+});
+
+test("style: dwie kolumny (jedna na telefonie), poświata po najechaniu i fokus, karty wjeżdżają tylko bez reduced motion", () => {
+  const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.starter-cards \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(css, /@media \(max-width: 480px\) \{\s*\.starter-cards \{\s*grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(css, /\.starter-card:focus-visible \{\s*outline: 2px solid var\(--focus\);/);
+  assert.match(css, /\.starter-card-prompt \{[^}]*color: var\(--muted\);/, "szary tekst z tokenu o sprawdzonym kontraście");
+  const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
+  assert.match(css.slice(motionAt), /\.starter-card \{\s*opacity: 0;\s*animation: starter-in 0\.45s ease forwards;\s*animation-delay: calc\(var\(--i\) \* 90ms\);/);
+  assert.ok(!/starter-in 0/.test(css.slice(0, motionAt)), "poza blokiem ruchu brak animacji kart");
+});

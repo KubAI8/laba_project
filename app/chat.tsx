@@ -20,6 +20,7 @@ import AnswerPanel from "./answer-panel";
 import AnswerText from "./answer-text";
 import RowMenu from "./row-menu";
 import BootSequence from "./boot-sequence";
+import StarterCards from "./starter-cards";
 import type { BootLine } from "../lib/boot";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
@@ -225,6 +226,7 @@ export default function Chat({
   }, []);
   const closeZoom = useCallback(() => setZoomed(null), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
   // Stan Reacta zmienia się dopiero po renderze — ref blokuje szybkie podwójne kliknięcie od razu.
   const generatingRef = useRef(false);
   const { messages, sendMessage, setMessages, status, error, stop } = useChat<ChatMessage>({
@@ -462,6 +464,12 @@ export default function Chat({
     }
   }
 
+  // Karta startowa wstawia polecenie do pola i ustawia w nim kursor — wysyła dopiero użytkownik.
+  function pickStarter(prompt: string) {
+    setInput(prompt);
+    textInputRef.current?.focus();
+  }
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if ((input.trim() === "" && !photo) || backgroundRunning) return;
@@ -557,7 +565,10 @@ export default function Chat({
           {/* Powitanie wyśrodkowane w pustym oknie nowej rozmowy; znika po pierwszej wiadomości. Nie jest zapisywane
               ani wysyłane do modelu. */}
           {messages.length === 0 && (
-            <p className="empty">{greetingText(profileName)}</p>
+            <div className="empty-state">
+              <p className="empty">{greetingText(profileName)}</p>
+              <StarterCards onPick={pickStarter} disabled={isBusy} />
+            </div>
           )}
           {messages.map((message, index) => {
             const hasText = message.parts.some((part) => part.type === "text" && part.text.trim() !== "");
@@ -828,6 +839,7 @@ export default function Chat({
 
         <form onSubmit={handleSubmit} className="composer">
           <input
+            ref={textInputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
