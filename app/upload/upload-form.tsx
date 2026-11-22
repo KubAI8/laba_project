@@ -37,7 +37,8 @@ export default function UploadForm() {
         setError(data?.message ?? "Coś poszło nie tak. Spróbuj ponownie.");
         return;
       }
-      setSaved(`Zapisano dokument „${data.title}”: ${chunksLabel(data.chunks)}`);
+      const backfilled = data.backfilled > 0 ? `. Uzupełniono też embeddingi starszych fragmentów: ${data.backfilled}` : "";
+      setSaved(`Zapisano dokument „${data.title}”: ${chunksLabel(data.chunks)}${backfilled}`);
       setTitle("");
       setContent("");
     } catch {

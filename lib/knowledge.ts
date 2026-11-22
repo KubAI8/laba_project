@@ -154,30 +154,85 @@ export function chunksLabel(count: number): string {
   return `${count} ${form}`;
 }
 
-// Zapis bez embeddingów: dokument + fragmenty (document_id, chunk_index, content). Kolumna embedding zostaje pusta.
-// Gdy zapis fragmentów się nie uda, usuwamy dokument — w bazie nie zostaje „pusty” dokument bez fragmentów.
+// Funkcja licząca embeddingi (w tej samej kolejności co teksty) — w endpoincie to embedMany z modelu z lib/model.ts.
+export type Embedder = (values: string[]) => Promise<number[][]>;
+
+// Ile starych fragmentów bez embeddingu uzupełniamy przy jednym imporcie, i po ile naraz zapisujemy je do bazy.
+const BACKFILL_MAX = 500;
+const BACKFILL_BATCH = 10;
+
+const EMBEDDING_FAILURE =
+  "Nie udało się utworzyć embeddingów (model nie odpowiedział). Dokument nie został zapisany — spróbuj ponownie za chwilę.";
+const SAVE_FAILURE = "Nie udało się zapisać dokumentu w bazie wiedzy. Spróbuj ponownie za chwilę.";
+const BACKFILL_FAILURE =
+  "Nie udało się uzupełnić embeddingów starszych fragmentów. Dokument nie został zapisany — spróbuj ponownie za chwilę.";
+
+async function removeDocument(db: SupabaseClient, documentId: number) {
+  await db.from("chunks").delete().eq("document_id", documentId);
+  await db.from("documents").delete().eq("id", documentId);
+}
+
+// Zapis dokumentu: dokument + fragmenty (document_id, chunk_index, content, embedding).
+// 1) Embeddingi liczymy PRZED zapisem — gdy model zawiedzie, w bazie nie zostaje nic.
+//    Nowe fragmenty jednym wywołaniem; do tego fragmenty już w bazie z pustym embeddingiem (np. z czasów importu bez embeddingów).
+// 2) Gdy zapis do bazy się nie uda (także uzupełnianie starych fragmentów), usuwamy nowy dokument — „Zapisano” pojawia się
+//    tylko wtedy, gdy niczego nie brakuje. Uzupełnianie jest idempotentne, więc ponowna próba dokończy resztę.
 export async function saveDocumentText(
   db: SupabaseClient,
   title: string,
   content: string,
-): Promise<{ ok: true; documentId: number; chunks: number } | { ok: false; message: string }> {
-  const failure = { ok: false as const, message: "Nie udało się zapisać dokumentu w bazie wiedzy. Spróbuj ponownie za chwilę." };
+  embed: Embedder,
+): Promise<{ ok: true; documentId: number; chunks: number; backfilled: number } | { ok: false; message: string }> {
   const pieces = splitIntoChunks(content);
   if (!pieces.length) return { ok: false, message: "Wklej treść dokumentu." };
+
+  let vectors: number[][];
+  let pending: { id: number; content: string }[] = [];
+  let pendingVectors: number[][] = [];
+  try {
+    vectors = await embed(pieces);
+    if (vectors.length !== pieces.length) throw new Error("Liczba embeddingów nie zgadza się z liczbą fragmentów.");
+
+    const { data, error } = await db.from("chunks").select("id, content").is("embedding", null).limit(BACKFILL_MAX);
+    if (error) throw new Error(error.message);
+    pending = data ?? [];
+    pendingVectors = pending.length ? await embed(pending.map((row) => row.content)) : [];
+    if (pendingVectors.length !== pending.length) throw new Error("Liczba embeddingów starszych fragmentów się nie zgadza.");
+  } catch (error) {
+    console.warn("Embeddingi nie powiodły się:", error instanceof Error ? error.message : error);
+    return { ok: false, message: EMBEDDING_FAILURE };
+  }
 
   const { data: created, error: createError } = await db.from("documents").insert({ title }).select("id").single();
   if (createError || !created) {
     console.warn("Zapis dokumentu nie powiódł się:", createError?.message);
-    return failure;
+    return { ok: false, message: SAVE_FAILURE };
   }
 
-  const rows = pieces.map((piece, index) => ({ document_id: created.id, chunk_index: index, content: piece }));
+  const rows = pieces.map((piece, index) => ({
+    document_id: created.id,
+    chunk_index: index,
+    content: piece,
+    embedding: vectors[index],
+  }));
   const { error: chunksError } = await db.from("chunks").insert(rows);
   if (chunksError) {
     console.warn("Zapis fragmentów nie powiódł się:", chunksError.message);
-    await db.from("chunks").delete().eq("document_id", created.id);
-    await db.from("documents").delete().eq("id", created.id);
-    return failure;
+    await removeDocument(db, created.id);
+    return { ok: false, message: SAVE_FAILURE };
   }
-  return { ok: true, documentId: created.id, chunks: rows.length };
+
+  for (let start = 0; start < pending.length; start += BACKFILL_BATCH) {
+    const batch = pending.slice(start, start + BACKFILL_BATCH);
+    const results = await Promise.all(
+      batch.map((row, i) => db.from("chunks").update({ embedding: pendingVectors[start + i] }).eq("id", row.id)),
+    );
+    const failed = results.find((result) => result.error);
+    if (failed) {
+      console.warn("Uzupełnianie embeddingów nie powiodło się:", failed.error?.message);
+      await removeDocument(db, created.id);
+      return { ok: false, message: BACKFILL_FAILURE };
+    }
+  }
+  return { ok: true, documentId: created.id, chunks: rows.length, backfilled: pending.length };
 }

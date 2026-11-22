@@ -95,8 +95,9 @@ test("chunksLabel: polska odmiana", () => {
   assert.deepEqual(labels, ["1 fragment", "2 fragmenty", "4 fragmenty", "5 fragmentów", "12 fragmentów", "14 fragmentów", "22 fragmenty", "25 fragmentów"]);
 });
 
-// Minimalny zamiennik klienta bazy: zapamiętuje wywołania; wstawienie do wskazanej tabeli może się nie udać.
-function stubDb(failOn?: "documents" | "chunks") {
+// Minimalny zamiennik klienta bazy: zapamiętuje wywołania. Wstawienie do wskazanej tabeli albo uzupełnianie
+// starych fragmentów może się nie udać; `pending` to stare fragmenty z pustym embeddingiem.
+function stubDb({ failOn, failUpdate, pending = [] }: { failOn?: "documents" | "chunks"; failUpdate?: boolean; pending?: { id: number; content: string }[] } = {}) {
   const calls: { table: string; op: string; arg?: unknown }[] = [];
   const db = {
     from(table: string) {
@@ -105,6 +106,17 @@ function stubDb(failOn?: "documents" | "chunks") {
           calls.push({ table, op: "insert", arg });
           const result = failOn === table ? { data: null, error: { message: "boom" } } : { data: { id: 7 }, error: null };
           return { select: () => ({ single: async () => result }), then: (resolve: (value: unknown) => void) => resolve(result) };
+        },
+        select() {
+          return { is: () => ({ limit: async () => ({ data: pending, error: null }) }) };
+        },
+        update(arg: unknown) {
+          return {
+            eq(column: string, value: unknown) {
+              calls.push({ table, op: "update", arg: [column, value, arg] });
+              return Promise.resolve({ error: failUpdate ? { message: "boom" } : null });
+            },
+          };
         },
         delete() {
           return {
@@ -120,28 +132,73 @@ function stubDb(failOn?: "documents" | "chunks") {
   return { db: db as unknown as SupabaseClient, calls };
 }
 
-test("saveDocumentText: zapisuje dokument i fragmenty bez kolumny embedding", async () => {
+// Zamiennik modelu: wektor [długość tekstu] dla każdego tekstu; zapamiętuje, z czym go wołano.
+function fakeEmbedder(fail = false) {
+  const batches: string[][] = [];
+  const embed = async (values: string[]) => {
+    batches.push(values);
+    if (fail) throw new Error("model nie odpowiada");
+    return values.map((value) => [value.length]);
+  };
+  return { embed, batches };
+}
+
+const deletedDocument = (calls: { table: string; op: string; arg?: unknown }[]) =>
+  calls.some((call) => call.table === "documents" && call.op === "delete" && JSON.stringify(call.arg) === '["id",7]');
+
+test("saveDocumentText: wszystkie fragmenty nowego dokumentu jednym wywołaniem modelu, wektory trafiają do chunks", async () => {
   const { db, calls } = stubDb();
-  const saved = await saveDocumentText(db, "Regulamin", "Akapit pierwszy.\n\nAkapit drugi.");
-  assert.deepEqual(saved, { ok: true, documentId: 7, chunks: 2 });
+  const { embed, batches } = fakeEmbedder();
+  const saved = await saveDocumentText(db, "Regulamin", "Akapit pierwszy.\n\nAkapit drugi.", embed);
+  assert.deepEqual(saved, { ok: true, documentId: 7, chunks: 2, backfilled: 0 });
+  assert.deepEqual(batches, [["Akapit pierwszy.", "Akapit drugi."]], "jedno wywołanie dla całego dokumentu");
   assert.deepEqual(calls[0], { table: "documents", op: "insert", arg: { title: "Regulamin" } });
   assert.deepEqual(calls[1].arg, [
-    { document_id: 7, chunk_index: 0, content: "Akapit pierwszy." },
-    { document_id: 7, chunk_index: 1, content: "Akapit drugi." },
+    { document_id: 7, chunk_index: 0, content: "Akapit pierwszy.", embedding: [16] },
+    { document_id: 7, chunk_index: 1, content: "Akapit drugi.", embedding: [13] },
   ]);
 });
 
+test("saveDocumentText: uzupełnia embeddingi starych fragmentów, które mają pustą kolumnę", async () => {
+  const { db, calls } = stubDb({ pending: [{ id: 21, content: "Stary fragment." }, { id: 22, content: "Drugi stary." }] });
+  const { embed, batches } = fakeEmbedder();
+  const saved = await saveDocumentText(db, "Nowy", "Nowy akapit.", embed);
+  assert.deepEqual(saved, { ok: true, documentId: 7, chunks: 1, backfilled: 2 });
+  assert.deepEqual(batches[1], ["Stary fragment.", "Drugi stary."]);
+  const updates = calls.filter((call) => call.op === "update").map((call) => call.arg);
+  assert.deepEqual(updates, [
+    ["id", 21, { embedding: [15] }],
+    ["id", 22, { embedding: [12] }],
+  ]);
+});
+
+test("saveDocumentText: gdy model embeddingów zawiedzie, nic nie trafia do bazy i jest komunikat po polsku", async () => {
+  const { db, calls } = stubDb();
+  const saved = await saveDocumentText(db, "Regulamin", "Akapit.", fakeEmbedder(true).embed);
+  assert.equal(saved.ok, false);
+  assert.match(saved.ok === false ? saved.message : "", /Nie udało się utworzyć embeddingów.*nie został zapisany/);
+  assert.deepEqual(calls, [], "żadnego zapisu ani usuwania — dokument w ogóle nie powstał");
+});
+
 test("saveDocumentText: gdy zapis fragmentów się nie uda, dokument jest usuwany i jest komunikat po polsku", async () => {
-  const { db, calls } = stubDb("chunks");
-  const saved = await saveDocumentText(db, "Regulamin", "Akapit.");
+  const { db, calls } = stubDb({ failOn: "chunks" });
+  const saved = await saveDocumentText(db, "Regulamin", "Akapit.", fakeEmbedder().embed);
   assert.equal(saved.ok, false);
   assert.match(saved.ok === false ? saved.message : "", /Nie udało się zapisać dokumentu/);
-  assert.ok(calls.some((call) => call.table === "documents" && call.op === "delete" && JSON.stringify(call.arg) === '["id",7]'));
+  assert.ok(deletedDocument(calls));
+});
+
+test("saveDocumentText: gdy uzupełnienie starych fragmentów się nie uda, nowy dokument jest usuwany (bez „Zapisano”)", async () => {
+  const { db, calls } = stubDb({ failUpdate: true, pending: [{ id: 21, content: "Stary." }] });
+  const saved = await saveDocumentText(db, "Nowy", "Akapit.", fakeEmbedder().embed);
+  assert.equal(saved.ok, false);
+  assert.match(saved.ok === false ? saved.message : "", /starszych fragmentów.*nie został zapisany/);
+  assert.ok(deletedDocument(calls));
 });
 
 test("saveDocumentText: gdy nie powstał dokument, nie zapisuje fragmentów", async () => {
-  const { db, calls } = stubDb("documents");
-  const saved = await saveDocumentText(db, "Regulamin", "Akapit.");
+  const { db, calls } = stubDb({ failOn: "documents" });
+  const saved = await saveDocumentText(db, "Regulamin", "Akapit.", fakeEmbedder().embed);
   assert.equal(saved.ok, false);
   assert.ok(!calls.some((call) => call.table === "chunks"));
 });
