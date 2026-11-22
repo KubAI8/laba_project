@@ -85,6 +85,16 @@ test("karty list: wiersze historii, profilu i bazy wiedzy są wypukłe, a wybór
   assert.match(form, /className="upload-radio"/);
 });
 
+test("nakładka obrazu (position: fixed) wewnątrz <main class=\"app\"> pokrywa całe okno: `.app` i jego rodzice nie tworzą bloku zawierającego", () => {
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const selector of [".app", ".app-b", ".workspace", ".stage"]) {
+    const rules = [...noComments.matchAll(new RegExp(`(?:^|\\n)${selector.replace(".", "\\.")} \\{([^}]*)\\}`, "g"))].map((match) => match[1]);
+    for (const body of rules) assert.ok(!/perspective|transform|filter|will-change|contain:/.test(body), `${selector} nie może mieć: ${body.trim()}`);
+  }
+  const lightbox = readFileSync(new URL("../app/image-lightbox.tsx", import.meta.url), "utf8");
+  assert.match(lightbox, /position: "fixed"/, "nakładka jest fixed — dlatego powyższe ma znaczenie");
+});
+
 test("logowanie: pływająca karta ze szkła z poświatą, wynurzaniem tylko bez prefers-reduced-motion i dalej z przełącznikiem motywu", () => {
   const login = css.slice(css.indexOf("/* ---------- logowanie: pływająca karta ----------"));
   assert.match(login, /\.login \{[^}]*isolation: isolate;[^}]*backdrop-filter: blur\(18px\)[^}]*box-shadow: var\(--bevel\), var\(--elev-3\)/);
