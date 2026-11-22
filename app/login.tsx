@@ -28,8 +28,9 @@ export default function Login() {
     });
 
     if (res.ok) {
-      // Cookie sesji już ustawione — przeładowanie pokaże czat.
-      window.location.reload();
+      // Cookie sesji już ustawione. Po zalogowaniu otwieramy NOWĄ, pustą rozmowę (z holo-kartami), a nie ostatnią z historii —
+      // tak samo jak „Nowa rozmowa”: id spoza bazy to pusta rozmowa, która zapisze się dopiero po pierwszej wiadomości.
+      window.location.assign(`/?c=${crypto.randomUUID()}`);
       return;
     }
 
