@@ -6,6 +6,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { readFile } from "node:fs/promises";
 import {
   KNOWLEDGE_EMPTY_NOTE,
+  KNOWLEDGE_MAX_SEARCHES,
   KNOWLEDGE_MIN_SIMILARITY,
   KNOWLEDGE_RESULT_COUNT,
   createKnowledgeTool,
@@ -165,6 +166,61 @@ test("formatKnowledgeContext: fragmenty z nazwą dokumentu, pusta lista i błąd
   assert.equal(formatKnowledgeContext(found), "[Cennik]\nCena: 150 zł brutto.");
   assert.equal(formatKnowledgeContext({ wyniki: [], uwaga: KNOWLEDGE_EMPTY_NOTE }), KNOWLEDGE_EMPTY_NOTE);
   assert.match(formatKnowledgeContext(await lookupKnowledge(null, embedder, "cena")), /Nie zgaduj/);
+});
+
+// ---------- ograniczenie powtórnych wyszukiwań ----------
+
+// Wywołanie narzędzia tak, jak robi to SDK: execute(input, opcje).
+const run = (tool: ReturnType<typeof createKnowledgeTool>, pytanie: string) =>
+  (tool.execute as (input: unknown, options: unknown) => Promise<any>)({ pytanie }, { toolCallId: "t", messages: [] });
+
+test("limit wyszukiwań: dwa na odpowiedź, trzecie dostaje „limit” i polecenie odpowiedzi z tego, co jest — bez zapytania do bazy", async () => {
+  assert.equal(KNOWLEDGE_MAX_SEARCHES, 2);
+  const { db, calls } = fakeDb([match(1, "Cennik", "Cena: 150 zł brutto.", 0.7)]);
+  const tool = createKnowledgeTool(db, async (text) => [text.length]);
+  assert.equal((await run(tool, "Ile kosztuje konsultacja?")).wyniki.length, 1);
+  assert.equal((await run(tool, "Jaka jest stawka VAT i rodzaj cen?")).wyniki.length, 0, "drugie zapytanie zwraca te same fragmenty");
+  const third = await run(tool, "Jeszcze jedno pytanie o cenę");
+  assert.equal(third.limit, true);
+  assert.deepEqual(third.wyniki, []);
+  assert.match(third.uwaga, /Limit 2 wyszukiwań[\s\S]*odpowiedz na podstawie tego, co już masz[\s\S]*wskaż wprost/);
+  assert.equal(calls.length, 2, "trzecie wywołanie nie dotknęło bazy");
+});
+
+test("powtórka: te same fragmenty drugi raz nie są wysyłane — „baza nie ma nic nowego”; nowy fragment przechodzi", async () => {
+  const rows = [match(1, "Cennik", "Cena: 150 zł brutto.", 0.7)];
+  const { db } = fakeDb(rows);
+  const seen = new Set<number>();
+  const first = await lookupKnowledge(db, embedder, "Ile kosztuje konsultacja?", seen);
+  assert.equal((first as any).wyniki.length, 1);
+  const again = (await lookupKnowledge(db, embedder, "Cena konsultacji?", seen)) as any;
+  assert.deepEqual(again.wyniki, []);
+  assert.equal(again.powtorka, true);
+  assert.match(again.uwaga, /te same fragmenty[\s\S]*baza nie ma nic nowego[\s\S]*Nie szukaj dalej/);
+
+  rows.push(match(2, "FAQ", "Stawka VAT 23%.", 0.6)); // teraz baza zwraca też nowy fragment → idzie dalej w całości
+  const next = (await lookupKnowledge(db, embedder, "Stawka VAT?", seen)) as any;
+  assert.deepEqual(next.wyniki.map((w: any) => w.tytul), ["Cennik", "FAQ"]);
+  assert.equal(next.powtorka, undefined);
+});
+
+test("powtórka nie dotyczy pustych wyników ani wywołania bez licznika (analiza wiadomości)", async () => {
+  const { db } = fakeDb([match(1, "Cennik", "…", 0.1)]);
+  const seen = new Set<number>();
+  const empty = (await lookupKnowledge(db, embedder, "pogoda", seen)) as any;
+  assert.equal(empty.powtorka, undefined);
+  assert.match(empty.uwaga, /Brak informacji w bazie wiedzy/);
+
+  const { db: db2 } = fakeDb([match(1, "Cennik", "Cena", 0.7)]);
+  for (let i = 0; i < 2; i++) assert.equal(((await lookupKnowledge(db2, embedder, "cena")) as any).wyniki.length, 1, "bez `seen` zawsze pełny wynik");
+});
+
+test("instrukcja i opis narzędzia: jedno wyszukiwanie na temat, bez ponawiania, limit 2 na odpowiedź", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Jedno wyszukiwanie na temat: kilka tematów \(np\. cena i stawka VAT\) wołaj naraz, w jednym kroku/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie ponawiaj wyszukiwania, gdy wyniki\s+nie zawierają odpowiedzi — ta sama baza nie da nic nowego/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Limit: 2 wyszukiwania na odpowiedź/);
+  const description = String(createKnowledgeTool(null, null).description ?? "");
+  assert.match(description, /Najwyżej 2 wyszukiwania na odpowiedź[\s\S]*nie ponawiaj wyszukiwania/);
 });
 
 // ---------- searchKnowledge według specyfikacji ----------

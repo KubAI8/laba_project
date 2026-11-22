@@ -50,7 +50,7 @@ test("ton: luźny i z humorem także w sprawach firmowych, liczby bez żartów; 
   // Przykład tonu nie niesie własnych liczb (to byłoby drugie źródło faktów) — kwoty to miejsca na wyniki policzCene.
   assert.match(
     STUDIO_NOVA_INSTRUCTIONS,
-    /Przykład 3 \(ton;[^)]*nigdy z tego przykładu\)[\s\S]*\[suma brutto z policzCene\] zł brutto \(\[suma netto\] zł netto \+ \[VAT\] zł VAT 23%\)/,
+    /Przykład 3 \(ton;[^)]*nigdy z tego przykładu\)[\s\S]*\[suma brutto z policzCene\] zł brutto \(\[suma netto\] zł netto \+ \[VAT\] zł VAT\)/,
   );
 });
 
