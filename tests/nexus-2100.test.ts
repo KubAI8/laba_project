@@ -173,6 +173,40 @@ test("dok: jeden wiersz z etykietami (pod tytułem, gdy brak miejsca), linki bez
   assert.match(nexusCode, /\.tabs-bar > \.btn,\s*\.page-actions > \.btn,/, "„Nowa rozmowa” w tym samym kroju co zakładki");
 });
 
+test("kompaktowy dok: niski pasek u góry (tytuł i koszt w jednym wierszu), a okno czatu dostaje całą resztę wysokości", () => {
+  assert.match(nexusCode, /\n\.app \{\s*padding: 22px 16px 12px;/, "margines nad paskiem");
+  assert.match(nexusCode, /\n\.header \{\s*top: 16px;\s*padding: 6px 16px;\s*margin-bottom: 12px;/);
+  assert.match(nexusCode, /\.header > div:first-child \{\s*display: flex;\s*flex-wrap: wrap;\s*align-items: baseline;/);
+  assert.match(nexusCode, /\.header \.title \{\s*font-size: 1\.45rem;/);
+  const box = nexusCode.match(/\n\.chat-box \{\s*height: clamp\((\d+)px, calc\(100vh - (\d+)px\), (\d+)px\);/);
+  assert.ok(box, "okno czatu: clamp(min, 100vh - odjęte, max)");
+  const [min, taken] = [Number(box[1]), Number(box[2])];
+  assert.ok(taken < 430, "odejmujemy mniej niż w wersji B (430 px)");
+  assert.ok(min > 280, "minimum większe niż w wersji B (280 px)");
+  // Pole wpisywania w jednym wierszu: pole dzieli wiersz z przyciskami (flex-basis 220 px zamiast 100%), a przyciski zawijają się dopiero na wąskiej scenie.
+  assert.match(nexusCode, /\.composer \.input \{\s*flex: 1 1 220px;/);
+  assert.match(base, /\.composer \.input \{\s*flex-basis: 100%;/, "wersja B: pole w osobnym wierszu (nadpisujemy tylko tu)");
+  assert.match(read("app/chat.tsx"), /display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6, fontSize: 13/, "podpowiedzi obrazów w jednym wierszu");
+  assert.ok(taken <= 300, "po zagęszczeniu okno czatu dostaje minimum 130 px więcej niż w wersji B");
+  // Kolumny boczne przyklejają się pod niższym dokiem.
+  assert.match(nexusCode, /@media \(min-width: 1180px\) \{\s*\.side \{\s*top: 80px;\s*max-height: calc\(100vh - 96px\);/);
+});
+
+test("pole wpisywania: jeden mały przycisk „+” z menu (dodaj zdjęcie / wygeneruj obraz) zamiast dwóch przycisków", () => {
+  const chat = read("app/chat.tsx");
+  const composer = chat.slice(chat.indexOf('<form onSubmit={handleSubmit} className="composer">'), chat.indexOf("</form>"));
+  assert.match(composer, /<RowMenu[\s\S]*icon="\+"[\s\S]*up[\s\S]*disabled=\{isBusy\}/);
+  assert.ok(composer.includes('label: "Dodaj zdjęcie"') && composer.includes('label: "Wygeneruj obraz"'), "obie opcje w menu");
+  assert.ok(!composer.includes('className="btn btn-ghost"'), "dwóch osobnych przycisków już nie ma");
+  // Generowanie ma te same warunki co wcześniej (pusty/za długi opis, dodane zdjęcie) i tłumaczy, dlaczego jest wyszarzone.
+  assert.match(composer, /disabled: input\.trim\(\) === "" \|\| input\.trim\(\)\.length > MAX_IMAGE_PROMPT_LENGTH \|\| photo !== null/);
+  assert.match(composer, /Najpierw wpisz opis obrazu w polu wiadomości/);
+  const menu = read("app/row-menu.tsx");
+  assert.match(menu, /icon = "⋯",\s*title = "Opcje",\s*up = false,/, "domyślnie jak dotąd (⋯, w dół)");
+  assert.match(menu, /row-menu-list\$\{up \? " row-menu-up" : ""\}/);
+  assert.match(nexusCode, /\.row-menu-list\.row-menu-up \{\s*top: auto;\s*bottom: 100%;/, "menu rozwija się nad polem");
+});
+
 test("krój pisma w całej aplikacji: Space Grotesk na body, JetBrains Mono jako --mono, oba przez next/font z polskimi znakami", () => {
   const layout = read("app/layout.tsx");
   assert.match(layout, /Space_Grotesk\(\{ subsets: \["latin", "latin-ext"\], variable: "--font-nexus"/);

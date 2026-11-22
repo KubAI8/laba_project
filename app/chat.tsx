@@ -17,6 +17,7 @@ import KnowledgeSources from "./knowledge-sources";
 import ChatSidebar from "./chat-sidebar";
 import AnswerPanel from "./answer-panel";
 import AnswerText from "./answer-text";
+import RowMenu from "./row-menu";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
 import { formatCost, formatTokens, type Cost } from "../lib/cost-format";
@@ -805,24 +806,30 @@ export default function Chat({
             onChange={handlePhotoChange}
             style={{ display: "none" }}
           />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
+          {/* Jeden mały przycisk „+” zamiast dwóch: wybór między dodaniem zdjęcia a wygenerowaniem obrazu z opisu w polu. */}
+          <RowMenu
+            label="Dodaj zdjęcie albo wygeneruj obraz"
+            title="Dodaj zdjęcie albo wygeneruj obraz"
+            icon="+"
+            up
             disabled={isBusy}
-            className="btn btn-ghost"
-            title="Dodaj zdjęcie"
-          >
-            Dodaj zdjęcie
-          </button>
-          <button
-            type="button"
-            onClick={handleGenerateImage}
-            disabled={isBusy || input.trim() === "" || input.trim().length > MAX_IMAGE_PROMPT_LENGTH || photo !== null}
-            title={`Wygeneruj obraz z opisu (do ${MAX_IMAGE_PROMPT_LENGTH} znaków)`}
-            className="btn btn-ghost"
-          >
-            {isGenerating ? "Generuję…" : "Wygeneruj obraz"}
-          </button>
+            items={[
+              { label: "Dodaj zdjęcie", title: "Dodaj zdjęcie dokumentu lub fotografii", onSelect: () => fileInputRef.current?.click() },
+              {
+                label: "Wygeneruj obraz",
+                onSelect: handleGenerateImage,
+                disabled: input.trim() === "" || input.trim().length > MAX_IMAGE_PROMPT_LENGTH || photo !== null,
+                title:
+                  input.trim() === ""
+                    ? "Najpierw wpisz opis obrazu w polu wiadomości"
+                    : input.trim().length > MAX_IMAGE_PROMPT_LENGTH
+                      ? `Opis jest za długi (maksymalnie ${MAX_IMAGE_PROMPT_LENGTH} znaków)`
+                      : photo !== null
+                        ? "Usuń dodane zdjęcie, żeby wygenerować obraz"
+                        : `Wygeneruj obraz z opisu w polu (do ${MAX_IMAGE_PROMPT_LENGTH} znaków)`,
+              },
+            ]}
+          />
           {(isAgentWorking || backgroundRunning) && (
             <button type="button" onClick={handleStop} className="btn btn-stop" title="Przerwij pracę agenta">
               ■ Stop
@@ -839,9 +846,10 @@ export default function Chat({
           </button>
         </form>
 
-        <div style={{ marginTop: 8, fontSize: 13 }}>
+        {/* Etykieta i chipsy w jednym wierszu (display: contents na wewnętrznym kontenerze), żeby nie zabierać wysokości oknu rozmowy. */}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6, fontSize: 13 }}>
           <span className="subtle">Pomysły na obraz (kliknij, żeby wstawić opis):</span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+          <div style={{ display: "contents" }}>
             {IMAGE_PROMPT_SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}

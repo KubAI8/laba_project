@@ -12,7 +12,22 @@ export type RowMenuItem = {
 
 // Menu „⋯” na końcu wiersza: opcje rozwijają się pod przyciskiem, przy prawej krawędzi.
 // Zamyka się po wyborze opcji, kliknięciu poza menu i klawiszem Escape.
-export default function RowMenu({ label, items, disabled }: { label: string; items: RowMenuItem[]; disabled?: boolean }) {
+// Opcjonalnie: własna ikona i podpowiedź przycisku oraz rozwijanie W GÓRĘ (menu przy dolnej krawędzi ekranu, np. w polu wpisywania).
+export default function RowMenu({
+  label,
+  items,
+  disabled,
+  icon = "⋯",
+  title = "Opcje",
+  up = false,
+}: {
+  label: string;
+  items: RowMenuItem[];
+  disabled?: boolean;
+  icon?: string;
+  title?: string;
+  up?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -42,12 +57,12 @@ export default function RowMenu({ label, items, disabled }: { label: string; ite
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Opcje"
+        title={title}
       >
-        ⋯
+        {icon}
       </button>
       {open && (
-        <div className="row-menu-list" role="menu">
+        <div className={`row-menu-list${up ? " row-menu-up" : ""}`} role="menu">
           {items.map((item) => (
             <button
               key={item.label}

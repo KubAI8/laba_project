@@ -377,6 +377,72 @@ html[data-agent="working"] .composer::after {
 }
 
 
+/* Kompaktowy dok: węższy pasek u góry = większe okno rozmowy. Tytuł i licznik kosztu w jednym wierszu, mniejsze odstępy, a okno czatu
+   dostaje całą wysokość, która zostaje po doku, zakładkach i pasku pisania (wersja B odejmowała 430 px, tu 280 px). Pole wpisywania
+   to jeden wiersz (pole + przyciski), a na wąskiej scenie przyciski zawijają się pod pole. */
+.app {
+  padding: 22px 16px 12px;
+}
+.header {
+  top: 16px;
+  padding: 6px 16px;
+  margin-bottom: 12px;
+  border-radius: 20px;
+}
+.header > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+}
+.header .title {
+  font-size: 1.45rem;
+  line-height: 1.15;
+}
+.tabs {
+  padding: 4px;
+  gap: 6px;
+}
+.tabs .btn {
+  padding: 6px 12px;
+}
+.tabs-bar {
+  margin-bottom: 10px;
+}
+.chat-box {
+  height: clamp(340px, calc(100vh - 292px), 960px);
+  margin-bottom: 8px;
+}
+.composer {
+  align-items: center;
+  bottom: 10px;
+  margin-top: 8px;
+}
+.composer .input {
+  flex: 1 1 220px;
+}
+/* Mały przycisk „+” w polu wpisywania (menu: dodaj zdjęcie / wygeneruj obraz) — wysokość pola, menu rozwija się w górę. */
+.composer .row-menu-button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 12px;
+  font-family: var(--mono);
+  font-size: 1.4rem;
+}
+.row-menu-list.row-menu-up {
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: 10px;
+  min-width: 190px;
+}
+@media (min-width: 1180px) {
+  .side {
+    top: 80px;
+    max-height: calc(100vh - 96px);
+  }
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
