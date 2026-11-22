@@ -19,19 +19,32 @@ test("nawigacja: czat, historia, profil i podróże używają wspólnego SiteNav
   }
 });
 
-test("nawigacja: te same przyciski w tej samej kolejności na każdej stronie", () => {
+test("nawigacja: dok ma tylko strony w stałej kolejności, a motyw i wylogowanie są w menu konta", () => {
   const nav = read("app/site-nav.tsx");
-  const order = ['label: "Czat"', 'label: "Historia"', 'label: "Profil"', "<ThemeToggle />", "Wyloguj"].map((text) => nav.indexOf(text));
+  const order = ['label: "Czat"', 'label: "Historia"', 'label: "Baza wiedzy"', 'label: "Profil"', "<ThemeToggle />", "Wyloguj"].map((text) => nav.indexOf(text));
   assert.ok(order.every((index) => index >= 0), "wszystkie pozycje są w pasku");
-  assert.deepEqual([...order].sort((a, b) => a - b), order, "kolejność: Czat, Historia, Profil, motyw, Wyloguj");
-  assert.ok(!nav.includes("Nowa rozmowa"), "„Nowa rozmowa” nie jest w nagłówku — jest przy zakładkach czatu i nad listą historii");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "kolejność: Czat, Historia, Baza wiedzy, Profil, a dalej motyw i wylogowanie w menu konta");
+  const links = nav.slice(nav.indexOf("export default function SiteNav"));
+  assert.ok(links.indexOf("LINKS.map") < links.indexOf("<AccountMenu />"), "menu konta jest po linkach stron, na końcu doku");
+  // Motyw i wylogowanie nie są linkami w doku — siedzą w menu „⚙” (komponent AccountMenu).
+  const account = nav.slice(nav.indexOf("function AccountMenu()"), nav.indexOf("export default function SiteNav"));
+  assert.ok(account.includes("<ThemeToggle />") && account.includes('title="Wyloguj"'), "AccountMenu zawiera motyw i wylogowanie");
+  const dock = nav.slice(nav.indexOf("export default function SiteNav"));
+  assert.ok(!dock.includes("<ThemeToggle />") && !dock.includes("Wyloguj"), "dok sam nie renderuje motywu ani wylogowania");
+  assert.match(account, /aria-label="Konto i ustawienia"[\s\S]*⚙/);
+  assert.ok(!nav.includes("Nowa rozmowa"), "„Nowa rozmowa” nie jest w nagłówku — jest przy trybach czatu i nad listą historii");
 });
 
-test("nowa rozmowa: w rzędzie zakładek czatu zaraz po „Podróż” i nad listą historii, jeden wspólny przycisk", () => {
+test("dwa poziomy: dok to strony, a tryby czatu to osobny segment z „Nową rozmową” jako akcją obok (bez duplikatu „Czat”)", () => {
   const chat = read("app/chat.tsx");
-  const tabs = chat.slice(chat.indexOf('<div className="tabs">'));
-  assert.ok(tabs.indexOf("Podróż 🧳") < tabs.indexOf("<NewConversationButton"), "przycisk jest obok Podróży, po niej");
-  assert.ok(tabs.indexOf("<NewConversationButton") < tabs.indexOf("</div>"), "przycisk jest w rzędzie zakładek");
+  const bar = chat.slice(chat.indexOf('<div className="tabs-bar">'));
+  assert.ok(bar.includes('<div className="tabs" role="group" aria-label="Tryb pracy">'), "tryby są w segmencie");
+  const modes = ["Rozmowa 💬", "Analiza wiadomości 🔍", "Podróż 🧳"].map((text) => bar.indexOf(text));
+  assert.ok(modes.every((i) => i >= 0) && [...modes].sort((a, b) => a - b).join() === modes.join(), "kolejność trybów: Rozmowa, Analiza wiadomości, Podróż");
+  const segmentEnd = bar.indexOf("</div>", modes[2]);
+  assert.ok(bar.indexOf("<NewConversationButton") > segmentEnd, "„Nowa rozmowa” jest akcją poza segmentem trybów, zaraz po nim");
+  assert.ok(!chat.includes("Czat 💬"), "tryb nazywa się „Rozmowa” — „Czat” zostaje nazwą strony w doku");
+  assert.ok(read("app/site-nav.tsx").includes('label: "Czat"'), "dok ma „Czat”");
   assert.ok(read("app/history/page.tsx").includes("<NewConversationButton"), "historia też ma przycisk");
 });
 

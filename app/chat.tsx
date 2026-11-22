@@ -410,9 +410,11 @@ export default function Chat({
         <SiteNav current="chat" />
       </div>
 
-      <div className="tabs">
-        <button type="button" onClick={() => setMode("chat")} disabled={mode === "chat"} className="btn" title="Czat">
-          Czat 💬
+      {/* Poziom 2 nawigacji: tryby pracy w tej stronie (segment) i osobna akcja „Nowa rozmowa”. Strony są w doku (SiteNav). */}
+      <div className="tabs-bar">
+        <div className="tabs" role="group" aria-label="Tryb pracy">
+        <button type="button" onClick={() => setMode("chat")} disabled={mode === "chat"} className="btn" title="Rozmowa">
+          Rozmowa 💬
         </button>
         <button
           type="button"
@@ -426,6 +428,7 @@ export default function Chat({
         <button type="button" onClick={() => setMode("travel")} disabled={mode === "travel"} className="btn" title="Asystent podróży">
           Podróż 🧳
         </button>
+        </div>
         <NewConversationButton className="btn" />
       </div>
 

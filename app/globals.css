@@ -1231,3 +1231,58 @@ html::after {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ---------- dwa poziomy nawigacji ----------
+   Poziom 1 (dok): strony z ikonami, a motyw i wylogowanie w menu „⚙”. Na wąskim ekranie linki to same ikony,
+   etykieta zostaje tylko przy bieżącej stronie. Poziom 2 (tylko w czacie): segment trybów pracy i osobna akcja „Nowa rozmowa”. */
+.nav-icon {
+  margin-right: 6px;
+}
+.row-menu-list {
+  box-shadow: var(--bevel), var(--elev-3);
+}
+.account-menu .row-menu-button {
+  font-size: 1rem;
+  padding: 5px 11px;
+}
+.account-menu-list {
+  min-width: 220px;
+}
+.account-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+}
+
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tabs-bar .tabs {
+  margin-bottom: 0;
+}
+
+@media (max-width: 560px) {
+  .header-actions .nav-label {
+    display: none;
+  }
+  .header-actions .nav-current .nav-label {
+    display: inline;
+  }
+  .nav-icon {
+    margin-right: 0;
+  }
+  .header-actions .nav-current .nav-icon {
+    margin-right: 6px;
+  }
+  .tabs-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
