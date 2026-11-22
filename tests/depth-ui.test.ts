@@ -70,6 +70,21 @@ test("panel rozmowy: suwak stylowany (WebKit) z osobną regułą dla Firefoksa, 
   assert.ok(!/\.chat-box::(before|after)/.test(css.replace(/\/\*[\s\S]*?\*\//g, "")), "panel rozmowy bez pseudoelementów ::before i ::after");
 });
 
+test("karty list: wiersze historii, profilu i bazy wiedzy są wypukłe, a wybór sposobu dzielenia to przyciski-karty z wciśniętym zaznaczeniem", () => {
+  const cards = css.slice(css.indexOf("/* ---------- karty list i przełączniki"));
+  assert.match(cards, /\.profile-item,\s*\.history-item,\s*\.upload-doc \{[^}]*box-shadow: var\(--bevel\), var\(--elev-1\)/);
+  assert.match(cards, /\.history-item:hover,\s*\.upload-doc:hover \{\s*transform: translateY\(-1px\)/);
+  assert.match(cards, /\.upload-doc \{[^}]*padding: 12px 16px;[^}]*border: 1px solid var\(--border\)/);
+  assert.match(cards, /\.panel \+ \.panel \{\s*margin-top: 18px;/);
+  assert.match(cards, /\.upload-radio \{[^}]*box-shadow: var\(--bevel\), var\(--elev-1\)[^}]*cursor: pointer/);
+  assert.match(cards, /\.upload-radio:has\(input:checked\) \{[^}]*box-shadow: var\(--sink\)/);
+  assert.match(cards, /\.upload-radio:has\(input:focus-visible\) \{\s*outline: 2px solid var\(--focus\)/, "fokus klawiatury jest widoczny");
+  // Dokumenty na liście używają klas z kartami (tytuł, data i liczba fragmentów w .profile-text).
+  const form = readFileSync(new URL("../app/upload/upload-form.tsx", import.meta.url), "utf8");
+  assert.match(form, /className="upload-doc"/);
+  assert.match(form, /className="upload-radio"/);
+});
+
 test("jasny motyw: podświetlenie krawędzi łagodniejsze (35%), żeby panele były szklane, a nie białe", () => {
   assert.match(section, /:root\[data-theme="light"\] \{[^}]*--hi-soft: 0\.35;/);
   assert.match(section, /@media \(prefers-color-scheme: light\) \{\s*:root:not\(\[data-theme="dark"\]\) \{[^}]*--hi-soft: 0\.35;/);
