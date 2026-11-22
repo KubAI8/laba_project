@@ -265,6 +265,12 @@ test("próg podobieństwa jest zdefiniowany w jednym miejscu (lib/knowledge-conf
   assert.match(await readFile("lib/knowledge-tool.ts", "utf8"), /from "\.\/knowledge-config\.ts"/);
 });
 
+test("próg podobieństwa leży między szumem spoza dziedziny (0,308) a najsłabszym trafnym fragmentem z prób (0,522)", () => {
+  assert.ok(KNOWLEDGE_MIN_SIMILARITY > 0.308, "odcina pytania spoza dziedziny");
+  assert.ok(KNOWLEDGE_MIN_SIMILARITY < 0.522, "nie gubi żadnego trafnego fragmentu z prób");
+  assert.equal(KNOWLEDGE_MIN_SIMILARITY, 0.5);
+});
+
 test("czat: etykieta „📚 baza wiedzy” w krokach i lista źródeł z „Pokaż fragment” pod odpowiedzią", async () => {
   const chat = await readFile("app/chat.tsx", "utf8");
   assert.match(chat, /searchKnowledge: "baza wiedzy"/);
