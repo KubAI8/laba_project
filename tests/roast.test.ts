@@ -47,8 +47,11 @@ test("ton: luźny i z humorem także w sprawach firmowych, liczby bez żartów; 
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Gdy klient ma realny problem[^\n]*\n?[^\n]*najpierw konkret i spokój/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /także w tej samej wiadomości co wycena, termin czy kurs/);
   assert.doesNotMatch(STUDIO_NOVA_INSTRUCTIONS, /nie wtrącaj ich do rozmów o konsultacjach i cenach/);
-  // Przykład tonu ma poprawne liczby (6 × 150 zł brutto) — humor nie zmienia faktów.
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Przykład 3 \(ton\)[\s\S]*900 zł brutto \(731,71 zł netto \+ 168,29 zł VAT 23%\)/);
+  // Przykład tonu nie niesie własnych liczb (to byłoby drugie źródło faktów) — kwoty to miejsca na wyniki policzCene.
+  assert.match(
+    STUDIO_NOVA_INSTRUCTIONS,
+    /Przykład 3 \(ton;[^)]*nigdy z tego przykładu\)[\s\S]*\[suma brutto z policzCene\] zł brutto \(\[suma netto\] zł netto \+ \[VAT\] zł VAT 23%\)/,
+  );
 });
 
 test("praca krok po kroku: prośba o N rzeczy = N wywołań, bez cichego skracania zadania", () => {

@@ -47,6 +47,14 @@ export async function lookupKnowledge(db: SupabaseClient | null, embedQuery: Emb
   }
 }
 
+// Tryb analizy wiadomości nie ma narzędzi, więc wynik wyszukiwania trafia do niego z góry jako tekst bloku <baza_wiedzy>.
+// Brak wyników albo błąd też są treścią bloku — model ma wtedy wskazać brak, a nie zgadywać.
+export function formatKnowledgeContext(found: Awaited<ReturnType<typeof lookupKnowledge>>): string {
+  if ("blad" in found) return found.blad;
+  if (!found.wyniki.length) return KNOWLEDGE_EMPTY_NOTE;
+  return found.wyniki.map((wynik) => `[${wynik.zrodlo}]\n${wynik.tresc}`).join("\n\n");
+}
+
 // Narzędzie jest zawsze zarejestrowane — bez konfiguracji zwraca "blad", zamiast znikać z listy, o której mówi instrukcja.
 export function createKnowledgeTool(db: SupabaseClient | null, embedQuery: EmbedQuery | null) {
   return tool({

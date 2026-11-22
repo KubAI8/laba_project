@@ -34,7 +34,7 @@ import { isConversationId, messageContent, saveExchange, titleFromText } from ".
 import { startRun, watchRun } from "../../../lib/conversation-runs";
 import { nameConversation } from "../../../lib/conversation-title";
 import { getSupabase } from "../../../lib/supabase";
-import { createKnowledgeTool } from "../../../lib/knowledge-tool";
+import { createKnowledgeTool, formatKnowledgeContext, lookupKnowledge } from "../../../lib/knowledge-tool";
 import { getQueryEmbedder } from "../../../lib/model";
 import { createChatMetadata } from "../../../lib/step-limit";
 import { getUsdPlnRate } from "../../../lib/cost";
@@ -43,6 +43,8 @@ import { after } from "next/server";
 
 // Zapas ponad limit zadania, po którym zegar sam zamyka pracę w tle, gdyby strumień nie dotarł do końca.
 const RUN_GUARD_EXTRA_MS = 30_000;
+// Tyle znaków wiadomości klienta idzie do wyszukiwania w bazie wiedzy w trybie analizy (do analizy model dostaje całość).
+const ANALYSIS_QUERY_MAX = 1000;
 
 // Jeden endpoint, dwa tryby: "chat" (streaming + narzędzia) i "analyze" (wynik strukturalny JSON).
 export async function POST(req: Request) {
@@ -80,7 +82,11 @@ async function analyze(body: unknown, apiKey: string, model: string) {
   }
   // require_parameters: tylko dostawcy obsługujący response_format (structured output).
   const openrouter = createOpenRouter({ apiKey });
-  const result = await analyzeMessage(openrouter(model, { provider: { require_parameters: true } }), message);
+  // Ten tryb nie ma narzędzi, więc fakty firmy z bazy wiedzy dostaje z góry (sesja była sprawdzona na początku POST).
+  const knowledge = formatKnowledgeContext(
+    await lookupKnowledge(getSupabase(), getQueryEmbedder(), message.slice(0, ANALYSIS_QUERY_MAX)),
+  );
+  const result = await analyzeMessage(openrouter(model, { provider: { require_parameters: true } }), message, knowledge);
   return analysisResponse(result);
 }
 

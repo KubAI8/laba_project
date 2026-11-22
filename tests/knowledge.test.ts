@@ -20,7 +20,6 @@ import {
   splitIntoChunks,
   validateUpload,
 } from "../lib/knowledge.ts";
-import { CONSULTATION_PRICE_PLN } from "../lib/studio-nova.ts";
 
 const SAMPLE = `# Cennik
 
@@ -54,7 +53,7 @@ test("parseDocument: brak tytułu albo treści = null", () => {
   assert.equal(parseDocument("# Tytuł\n\n## Pusta"), null);
 });
 
-test("dokumenty bazy wiedzy: każdy się parsuje, a cennik zgadza się z ceną w kodzie", async () => {
+test("dokumenty bazy wiedzy: każdy się parsuje, a cennik zawiera cenę konsultacji (jedyne źródło tej liczby)", async () => {
   const names = (await readdir(KNOWLEDGE_DIR)).filter((name) => name.endsWith(".md"));
   assert.ok(names.length >= 3);
   for (const name of names) {
@@ -62,7 +61,7 @@ test("dokumenty bazy wiedzy: każdy się parsuje, a cennik zgadza się z ceną w
     assert.ok(doc, `${name} nie parsuje się na dokument`);
   }
   const cennik = parseDocument(await readFile(`${KNOWLEDGE_DIR}/cennik.md`, "utf8"));
-  assert.match(cennik?.chunks.map((chunk) => chunk.content).join("\n") ?? "", new RegExp(`${CONSULTATION_PRICE_PLN} zł brutto`));
+  assert.match(cennik?.chunks.map((chunk) => chunk.content).join("\n") ?? "", /150 zł brutto/);
 });
 
 test("splitIntoChunks: jeden akapit = jeden fragment, krótkich nie łączy", () => {

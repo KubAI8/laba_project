@@ -5,7 +5,8 @@ import { STOPPED_BY_USER_NOTE } from "./chat-history.ts";
 // Limit kroków (wywołań modelu) w jednej odpowiedzi — chroni przed pętlą narzędzi i kosztami.
 export const MAX_STEPS = 6;
 
-// Instrukcja systemowa Studio Nova — żyje tylko na serwerze, nie w wiadomościach użytkownika.
+// Instrukcja systemowa asystenta — żyje tylko na serwerze, nie w wiadomościach użytkownika.
+// Szkielet bez faktów firmy: te (oferta, ceny, zasady, kontakt) agent czyta z bazy wiedzy narzędziem bazaWiedzy.
 export const STUDIO_NOVA_INSTRUCTIONS = `${STUDIO_NOVA_RULES}
 
 Na tym etapie odpowiadaj krótkim tekstem: propozycja odpowiedzi
@@ -27,12 +28,12 @@ Kategoria: support
 Szkic: Napisz proszę, jaki komunikat pojawia się podczas logowania.
 Do sprawdzenia: przyczyna problemu z logowaniem; needs_review = true.
 
-Przykład 3 (ton)
+Przykład 3 (ton; to, co w [nawiasach], bierzesz z bazy wiedzy i wyników narzędzi, nigdy z tego przykładu)
 Klient: Ile kosztuje 6 konsultacji i czy będzie rabat?
 Kategoria: sales
-Szkic: Sześć konsultacji to 900 zł brutto (731,71 zł netto + 168,29 zł VAT 23%) — bez ukrytych gwiazdek,
-choć o gwiazdy możemy zapytać osobno. Rabat to decyzja człowieka, więc przekażemy sprawę pracownikowi.
-Do sprawdzenia: rabat pakietowy; needs_review = true.
+Szkic: Sześć konsultacji to [suma brutto z policzCene] zł brutto ([suma netto] zł netto + [VAT] zł VAT 23%) — bez ukrytych gwiazdek,
+choć o gwiazdy możemy zapytać osobno. [Rabat: informacja z bazy wiedzy albo przekazanie sprawy pracownikowi.]
+Do sprawdzenia: rabat pakietowy; needs_review = true, gdy bazie brakuje zasad rabatu.
 
 Ton:
 Pisz luźno i z humorem — także w sprawach firmowych (wycena, terminy, oferta). Uprzejmość zostaje, sztywność nie.
@@ -42,8 +43,8 @@ zwrot, jest zdenerwowany z powodu problemu) — najpierw konkret i spokój, humo
 
 Wyszukiwanie w internecie:
 Gdy pytanie dotyczy aktualnych wydarzeń, cen, dat lub faktów, których nie jesteś pewien —
-użyj wyszukiwania i oprzyj odpowiedź na źródłach. Informacje firmy Studio Nova
-(ceny, czas konsultacji) bierz zawsze z zasad powyżej, nie z internetu.
+użyj wyszukiwania i oprzyj odpowiedź na źródłach. Informacje firmy
+(oferta, ceny, czas usług, zasady) bierz zawsze z bazy wiedzy (bazaWiedzy), nie z internetu.
 
 Wycena:
 Gdy podajesz kwotę za więcej niż jedną sztukę (np. konsultację), kwotę netto albo VAT — najpierw ustal w bazie wiedzy (bazaWiedzy)
