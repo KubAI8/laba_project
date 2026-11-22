@@ -867,3 +867,33 @@ html::after {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* ---------- źródła z bazy wiedzy pod odpowiedzią ---------- */
+
+.kb-sources {
+  margin-top: 8px;
+  font-size: 13px;
+  white-space: normal;
+}
+.kb-sources ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kb-source-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kb-fragment {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--border);
+  background: var(--surface-strong);
+  border-radius: 6px;
+  white-space: pre-wrap;
+}

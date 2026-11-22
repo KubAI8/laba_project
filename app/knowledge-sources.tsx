@@ -1,0 +1,38 @@
+"use client";
+
+import { useState } from "react";
+import type { KnowledgeSource } from "../lib/knowledge-sources";
+
+// Źródła z bazy wiedzy pod odpowiedzią: tytuł dokumentu, podobieństwo w procentach i „Pokaż fragment” z dokładnym tekstem fragmentu.
+export default function KnowledgeSources({ sources }: { sources: KnowledgeSource[] }) {
+  const [open, setOpen] = useState<Set<number>>(new Set());
+  if (sources.length === 0) return null;
+
+  const toggle = (index: number) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(index)) next.add(index);
+      return next;
+    });
+
+  return (
+    <div className="kb-sources">
+      <strong>Źródła z bazy wiedzy</strong>
+      <ul>
+        {sources.map((source, index) => (
+          <li key={`${source.tytul}-${index}`} className="kb-source">
+            <div className="kb-source-head">
+              <span>
+                📎 {source.tytul} <span className="msg-meta">· podobieństwo {source.procent}%</span>
+              </span>
+              <button type="button" className="btn btn-ghost btn-small" aria-expanded={open.has(index)} onClick={() => toggle(index)}>
+                {open.has(index) ? "Ukryj fragment" : "Pokaż fragment"}
+              </button>
+            </div>
+            {open.has(index) && <blockquote className="kb-fragment">{source.tresc}</blockquote>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

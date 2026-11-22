@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MockLanguageModelV4 } from "ai/test";
 import { readFile } from "node:fs/promises";
+import { collectKnowledgeSources, similarityPercent } from "../lib/knowledge-sources.ts";
 import {
   KNOWLEDGE_EMPTY_NOTE,
   KNOWLEDGE_MAX_SEARCHES,
@@ -222,6 +223,66 @@ test("instrukcja i opis narzędzia: domyślnie jedno wyszukiwanie, drugie tylko 
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Limit 2 na odpowiedź to sufit, a nie cel/);
   const description = String(createKnowledgeTool(null, null).description ?? "");
   assert.match(description, /Domyślnie jedno wyszukiwanie na odpowiedź; drugie tylko dla innego tematu[\s\S]*Limit 2 to sufit, nie cel[\s\S]*Nie ponawiaj wyszukiwania/);
+});
+
+// ---------- źródła pod odpowiedzią ----------
+
+const toolPart = (wyniki: unknown, state = "output-available", type = "tool-searchKnowledge") => ({ type, state, output: { wyniki } });
+const wynik = (tytul: string, tresc: string, podobienstwo: number) => ({ tytul, tresc, podobienstwo });
+
+test("źródła: tytuł, podobieństwo w procentach i dokładny tekst fragmentu, od najlepiej pasującego", () => {
+  const sources = collectKnowledgeSources([
+    { type: "text", state: "done" },
+    toolPart([wynik("Regulamin", "4. Termin można bezpłatnie przełożyć.", 0.7719), wynik("Cennik", "Cena: 150 zł.", 0.6)]),
+  ]);
+  assert.deepEqual(sources, [
+    { tytul: "Regulamin", tresc: "4. Termin można bezpłatnie przełożyć.", procent: 77 },
+    { tytul: "Cennik", tresc: "Cena: 150 zł.", procent: 60 },
+  ]);
+  assert.equal(similarityPercent(0.775), 78);
+});
+
+test("źródła: ten sam fragment z dwóch wyszukiwań raz (z lepszym wynikiem); niskie podobieństwo, inne narzędzia i niegotowe wyniki odpadają", () => {
+  const sources = collectKnowledgeSources([
+    toolPart([wynik("Cennik", "Cena: 150 zł.", 0.55), wynik("FAQ", "Języki", KNOWLEDGE_MIN_SIMILARITY - 0.01)]),
+    toolPart([wynik("Cennik", "Cena: 150 zł.", 0.62)]),
+    toolPart([wynik("Regulamin", "Punkt 1", 0.9)], "input-available"),
+    toolPart([wynik("Regulamin", "Punkt 2", 0.9)], "output-available", "tool-policzCene"),
+    toolPart("nie tablica"),
+    { type: "tool-searchKnowledge", state: "output-available", output: { blad: "Baza wiedzy nie odpowiada." } },
+  ]);
+  assert.deepEqual(sources, [{ tytul: "Cennik", tresc: "Cena: 150 zł.", procent: 62 }]);
+  assert.deepEqual(collectKnowledgeSources([]), []);
+});
+
+test("próg podobieństwa jest zdefiniowany w jednym miejscu (lib/knowledge-config.ts), a narzędzie i źródła z niego korzystają", async () => {
+  const definitions: string[] = [];
+  for (const file of ["lib/knowledge-config.ts", "lib/knowledge-tool.ts", "lib/knowledge-sources.ts", "lib/knowledge.ts", "app/chat.tsx", "app/knowledge-sources.tsx"]) {
+    if (/export const KNOWLEDGE_MIN_SIMILARITY\s*=/.test(await readFile(file, "utf8"))) definitions.push(file);
+  }
+  assert.deepEqual(definitions, ["lib/knowledge-config.ts"]);
+  assert.match(await readFile("lib/knowledge-sources.ts", "utf8"), /from "\.\/knowledge-config\.ts"/);
+  assert.match(await readFile("lib/knowledge-tool.ts", "utf8"), /from "\.\/knowledge-config\.ts"/);
+});
+
+test("czat: etykieta „📚 baza wiedzy” w krokach i lista źródeł z „Pokaż fragment” pod odpowiedzią", async () => {
+  const chat = await readFile("app/chat.tsx", "utf8");
+  assert.match(chat, /searchKnowledge: "baza wiedzy"/);
+  assert.match(chat, /searchKnowledge: "📚"/);
+  assert.match(chat, /collectKnowledgeSources\(message\.parts\)/);
+  assert.match(chat, /<KnowledgeSources sources=\{knowledgeSources\} \/>/);
+  const component = await readFile("app/knowledge-sources.tsx", "utf8");
+  assert.match(component, /Pokaż fragment/);
+  assert.match(component, /Ukryj fragment/);
+  assert.match(component, /podobieństwo \{source\.procent\}%/);
+  assert.match(component, /\{source\.tresc\}/);
+});
+
+test("instrukcja: odpowiedź częściowa — co wiadomo ze źródła, czego brakuje, bez dopowiadania", () => {
+  assert.match(
+    STUDIO_NOVA_INSTRUCTIONS,
+    /Gdy odpowiedź jest w dokumentach tylko częściowo, napisz, co wiesz ze źródła, a czego w bazie brakuje[\s\S]*brakującego nie dopowiadaj/,
+  );
 });
 
 // ---------- searchKnowledge według specyfikacji ----------

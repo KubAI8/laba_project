@@ -11,6 +11,8 @@ import NewConversationButton from "./new-conversation-button";
 import SiteNav from "./site-nav";
 import { greetingText } from "../lib/greeting";
 import { toolSteps } from "../lib/tool-labels";
+import { collectKnowledgeSources } from "../lib/knowledge-sources";
+import KnowledgeSources from "./knowledge-sources";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
 import { formatCost, formatTokens, type Cost } from "../lib/cost-format";
@@ -132,7 +134,8 @@ const thumbButton = { padding: 0, border: "none", background: "none", cursor: "z
 
 // Emoji narzędzi na liście kroków; obok emoji pokazujemy nazwę (toolDisplayName).
 // Nazwa narzędzia na liście kroków — wyszukiwanie po polsku, reszta tak jak w agencie.
-const toolDisplayName = (name: string) => (name === "web_search" ? "wyszukiwanie" : name);
+const TOOL_DISPLAY_NAMES: Record<string, string> = { web_search: "wyszukiwanie", searchKnowledge: "baza wiedzy" };
+const toolDisplayName = (name: string) => TOOL_DISPLAY_NAMES[name] ?? name;
 
 const TOOL_LABELS: Record<string, string> = {
   web_search: "🔎",
@@ -460,6 +463,7 @@ export default function Chat({
             const hasText = message.parts.some((part) => part.type === "text" && part.text.trim() !== "");
             const isLast = index === messages.length - 1;
             const sources = message.parts.filter((part) => part.type === "source-url");
+            const knowledgeSources = message.role === "assistant" ? collectKnowledgeSources(message.parts) : [];
             const fetchedAt = message.metadata?.fetchedAt;
             const files = message.parts.filter((part) => part.type === "file");
             // ID modelu pokazujemy przy obrazach i przy odpowiedziach na wiadomość ze zdjęciem.
@@ -642,6 +646,7 @@ export default function Chat({
                 {message.role === "assistant" && message.metadata?.cost && message.metadata.cost.tokens > 0 && (
                   <CostLine cost={message.metadata.cost} />
                 )}
+                <KnowledgeSources sources={knowledgeSources} />
                 {sources.length > 0 && (
                   <div style={{ marginTop: 6, fontSize: 13, whiteSpace: "normal" }}>
                     <strong>Źródła</strong>
