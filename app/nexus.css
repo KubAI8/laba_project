@@ -586,6 +586,26 @@ html[data-phase="done"] .composer::before {
   }
 }
 
+/* Koszt dnia jako wskaźnik energii (obok licznika w nagłówku): cienki pasek „rdzenia”, wypełniony gradientem jon → plazma → słońce.
+   Gradient ma stałą szerokość toru (56 px), więc kolor zależy od poziomu, a nie od długości wypełnienia. Tylko wizualizacja, bez limitu. */
+.energy {
+  display: inline-block;
+  width: 56px;
+  height: 4px;
+  margin-left: 10px;
+  vertical-align: middle;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ion) 18%, transparent);
+}
+.energy i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--ion), var(--plasma), var(--solar)) left / 56px 100% no-repeat;
+  box-shadow: 0 0 8px var(--ion);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -687,6 +707,9 @@ html[data-phase="done"] .composer::before {
   }
   .header {
     transition: border-color 0.6s ease, box-shadow 0.6s ease;
+  }
+  .energy i {
+    transition: width 0.8s ease;
   }
   /* Linie konstelacji „rysują się” od środka do dokumentów (pathLength=1 w znaczniku; bez ruchu linie są od razu pełne). */
   .kb-link {

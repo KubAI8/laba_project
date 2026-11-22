@@ -13,3 +13,13 @@ export function formatCost(costUsd: number): string {
 export function formatTokens(tokens: number): string {
   return `⬡ ${tokens.toLocaleString("pl-PL")}`;
 }
+
+// Wskaźnik energii (NEXUS 2100): dzisiejszy koszt jako pasek „rdzenia” obok licznika w nagłówku. To wyłącznie wizualizacja —
+// punkt odniesienia dla pełnego paska, a NIE limit: nic się nie blokuje, a po przekroczeniu pasek zostaje pełny.
+export const ENERGY_REFERENCE_USD = 5;
+
+// Wypełnienie paska w pełnych procentach (0–100).
+export function energyPercent(costUsd: number, referenceUsd: number = ENERGY_REFERENCE_USD): number {
+  if (!Number.isFinite(costUsd) || costUsd <= 0 || referenceUsd <= 0) return 0;
+  return Math.min(100, Math.round((costUsd / referenceUsd) * 100));
+}

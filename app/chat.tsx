@@ -21,7 +21,7 @@ import AnswerText from "./answer-text";
 import RowMenu from "./row-menu";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
-import { formatCost, formatTokens, type Cost } from "../lib/cost-format";
+import { ENERGY_REFERENCE_USD, energyPercent, formatCost, formatTokens, type Cost } from "../lib/cost-format";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_PROMPT_LENGTH } from "../lib/images";
 
 type ChatMetadata = {
@@ -484,6 +484,14 @@ export default function Chat({
             title={`Suma kosztów OpenRouter z tej przeglądarki za ${dailyCost.date}: $${dailyCost.costUsd.toFixed(6)}`}
           >
             Koszt dziś: ≈ {formatCost(dailyCost.costUsd)}
+            {/* Wskaźnik energii: wizualizacja kosztu dnia względem ${ENERGY_REFERENCE_USD}, bez żadnego limitu. */}
+            <span
+              className="energy"
+              role="img"
+              aria-label={`Wskaźnik energii: ${energyPercent(dailyCost.costUsd)}% skali ${ENERGY_REFERENCE_USD} dolarów dziennie`}
+            >
+              <i style={{ width: `${energyPercent(dailyCost.costUsd)}%` }} />
+            </span>
           </div>
         </div>
         <SiteNav current="chat" />
