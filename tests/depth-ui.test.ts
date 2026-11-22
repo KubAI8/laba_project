@@ -35,6 +35,30 @@ test("głębia: animacja pojawiania się dymków działa tylko bez prefers-reduc
   assert.equal(animated, 1, "animacja `rise` użyta tylko w bloku z zabezpieczeniem");
 });
 
+const stage = css.slice(css.indexOf("/* ---------- scena z pływającym dokiem ----------"));
+
+test("scena: dok (nagłówek) jest przypięty, szklany i najwyżej w skali cieni, wspólny dla wszystkich stron", () => {
+  assert.match(stage, /\.header \{[^}]*position: sticky;[^}]*top: 14px;[^}]*z-index: 30;/);
+  assert.match(stage, /\.header \{[^}]*backdrop-filter: blur\(18px\)[^}]*box-shadow: var\(--bevel\), var\(--elev-3\)/);
+  // Każda strona z nagłówkiem używa tego samego bloku `.header` z SiteNav, więc dok wygląda tak samo wszędzie.
+  for (const file of ["app/chat.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx", "app/dashboard/page.tsx"]) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.match(source, /className="header"/, `${file} używa wspólnego nagłówka`);
+  }
+});
+
+test("scena: szersza kolumna, pasek pisania pływa przy dolnej krawędzi, zakładki to wklęsły tor", () => {
+  assert.match(stage, /\.app \{\s*max-width: 920px;/);
+  assert.match(stage, /\.composer \{[^}]*position: sticky;[^}]*bottom: 14px;[^}]*z-index: 25;/);
+  assert.match(stage, /\.composer \{[^}]*backdrop-filter: blur\(18px\)[^}]*var\(--elev-3\)/);
+  assert.match(stage, /\.tabs \{[^}]*box-shadow: var\(--sink\)/);
+  assert.match(stage, /\.chat-box \{\s*height: clamp\(/);
+});
+
+test("scena: na wąskim ekranie dok i pasek są ciaśniejsze, a zakładki zajmują całą szerokość", () => {
+  assert.match(stage, /@media \(max-width: 560px\) \{[\s\S]*\.header \{[^}]*top: 8px;[\s\S]*\.composer \{[^}]*bottom: 8px;[\s\S]*\.tabs \{\s*display: flex;/);
+});
+
 test("głębia: sekcja nie zmienia kolorów motywu (tylko cienie), więc kontrast zostaje jak był", () => {
   const colorTokens = ["--bg:", "--surface:", "--text:", "--muted:", "--border:", "--link:", "--msg-ai-bg:", "--user-1:", "--btn-1:"];
   for (const token of colorTokens) assert.ok(!section.includes(token), `sekcja głębi nie powinna ustawiać ${token}`);
