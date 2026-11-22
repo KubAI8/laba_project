@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MockLanguageModelV4 } from "ai/test";
 import { readFile } from "node:fs/promises";
-import { collectKnowledgeSources, similarityPercent } from "../lib/knowledge-sources.ts";
+import { citedTitles, collectKnowledgeSources, filterCitedSources, similarityPercent } from "../lib/knowledge-sources.ts";
 import {
   KNOWLEDGE_EMPTY_NOTE,
   KNOWLEDGE_MAX_SEARCHES,
@@ -265,6 +265,22 @@ test("próg podobieństwa jest zdefiniowany w jednym miejscu (lib/knowledge-conf
   assert.match(await readFile("lib/knowledge-tool.ts", "utf8"), /from "\.\/knowledge-config\.ts"/);
 });
 
+test("źródła pod odpowiedzią: tylko cytowane w linii „📎 Źródło”; odmowa bez linii źródła nie ma listy", () => {
+  const sources = [
+    { tytul: "Regulamin Studio Nova", tresc: "4. Termin…", procent: 72 },
+    { tytul: "FAQ Studio Nova", tresc: "Czy możemy spotkać się stacjonarnie?…", procent: 51 },
+    { tytul: "Cennik Studio Nova", tresc: "Cena", procent: 60 },
+  ];
+  const titles = (answer: string) => filterCitedSources(sources, answer).map((source) => source.tytul);
+
+  assert.deepEqual(citedTitles("Szkic.\n📎 Źródło: Regulamin Studio Nova"), ["regulamin studio nova"]);
+  assert.deepEqual(titles("Do sprawdzenia: brak.\n📎 Źródło: Regulamin Studio Nova"), ["Regulamin Studio Nova"]);
+  assert.deepEqual(titles("📎 Źródło: Cennik Studio Nova, FAQ Studio Nova"), ["FAQ Studio Nova", "Cennik Studio Nova"]);
+  assert.deepEqual(titles("📎 Źródło: **„Regulamin Studio Nova”**"), ["Regulamin Studio Nova"], "markdown i cudzysłowy nie przeszkadzają");
+  assert.deepEqual(titles("Nie mam tej informacji w bazie wiedzy. Przekażemy sprawę pracownikowi."), [], "odmowa nie pokazuje słabego fragmentu");
+  assert.deepEqual(titles("📎 Źródło: Dokument, którego nie było w wynikach"), [], "cytowany tytuł bez fragmentu z narzędzia nie wymyśla źródła");
+});
+
 test("próg podobieństwa leży między szumem spoza dziedziny (0,308) a najsłabszym trafnym fragmentem z prób (0,522)", () => {
   assert.ok(KNOWLEDGE_MIN_SIMILARITY > 0.308, "odcina pytania spoza dziedziny");
   assert.ok(KNOWLEDGE_MIN_SIMILARITY < 0.522, "nie gubi żadnego trafnego fragmentu z prób");
@@ -275,7 +291,7 @@ test("czat: etykieta „📚 baza wiedzy” w krokach i lista źródeł z „Pok
   const chat = await readFile("app/chat.tsx", "utf8");
   assert.match(chat, /searchKnowledge: "baza wiedzy"/);
   assert.match(chat, /searchKnowledge: "📚"/);
-  assert.match(chat, /collectKnowledgeSources\(message\.parts\)/);
+  assert.match(chat, /filterCitedSources\(collectKnowledgeSources\(message\.parts\), answerText\)/);
   assert.match(chat, /<KnowledgeSources sources=\{knowledgeSources\} \/>/);
   const component = await readFile("app/knowledge-sources.tsx", "utf8");
   assert.match(component, /Pokaż fragment/);

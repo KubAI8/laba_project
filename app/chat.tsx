@@ -11,7 +11,7 @@ import NewConversationButton from "./new-conversation-button";
 import SiteNav from "./site-nav";
 import { greetingText } from "../lib/greeting";
 import { toolSteps } from "../lib/tool-labels";
-import { collectKnowledgeSources } from "../lib/knowledge-sources";
+import { collectKnowledgeSources, filterCitedSources } from "../lib/knowledge-sources";
 import KnowledgeSources from "./knowledge-sources";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
@@ -463,7 +463,9 @@ export default function Chat({
             const hasText = message.parts.some((part) => part.type === "text" && part.text.trim() !== "");
             const isLast = index === messages.length - 1;
             const sources = message.parts.filter((part) => part.type === "source-url");
-            const knowledgeSources = message.role === "assistant" ? collectKnowledgeSources(message.parts) : [];
+            const answerText = message.parts.map((part) => (part.type === "text" ? part.text : "")).join("\n");
+            const knowledgeSources =
+              message.role === "assistant" ? filterCitedSources(collectKnowledgeSources(message.parts), answerText) : [];
             const fetchedAt = message.metadata?.fetchedAt;
             const files = message.parts.filter((part) => part.type === "file");
             // ID modelu pokazujemy przy obrazach i przy odpowiedziach na wiadomość ze zdjęciem.

@@ -7,6 +7,20 @@ type MessagePart = { type: string; state?: string; output?: unknown };
 
 export const similarityPercent = (similarity: number) => Math.round(similarity * 100);
 
+// Tytuły z linii „📎 Źródło: Cennik Studio Nova, Promocje i zachęty” na końcu odpowiedzi (małe litery, bez ozdobników markdown i cudzysłowów).
+const normalize = (text: string) => text.replace(/[*_„”"«»]/g, "").trim().toLowerCase();
+export function citedTitles(answer: string): string[] {
+  return [...answer.matchAll(/Źródł[oa]:\s*(.+)/gi)].flatMap((line) => line[1].split(",").map(normalize)).filter(Boolean);
+}
+
+// Pod odpowiedzią pokazujemy tylko źródła, które agent zacytował. Odmowa („Nie mam tej informacji…”) nie ma linii źródła,
+// więc nie ma też listy — słabo pasujący fragment znaleziony przy okazji nie udaje źródła odpowiedzi.
+export function filterCitedSources(sources: KnowledgeSource[], answer: string): KnowledgeSource[] {
+  const cited = citedTitles(answer);
+  if (cited.length === 0) return [];
+  return sources.filter((source) => cited.some((title) => title === normalize(source.tytul) || title.includes(normalize(source.tytul))));
+}
+
 // Z części wiadomości (wyniki narzędzia) → źródła posortowane od najlepiej pasującego. Ten sam fragment z dwóch wyszukiwań liczymy raz.
 // Fragmenty poniżej progu nie liczą się jako źródło (narzędzie ich i tak nie zwraca — tu to samo na wypadek starszych wyników).
 export function collectKnowledgeSources(parts: readonly MessagePart[]): KnowledgeSource[] {
