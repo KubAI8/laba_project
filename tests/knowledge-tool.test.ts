@@ -281,6 +281,16 @@ test("źródła pod odpowiedzią: tylko cytowane w linii „📎 Źródło”; o
   assert.deepEqual(titles("📎 Źródło: Dokument, którego nie było w wynikach"), [], "cytowany tytuł bez fragmentu z narzędzia nie wymyśla źródła");
 });
 
+test("głos: szkic dla klienta w imieniu firmy („my”), a od siebie (uwagi dla pracownika, odmowa z bazy) w 1. osobie liczby pojedynczej", () => {
+  assert.match(STUDIO_NOVA_RULES, /Szkic odpowiedzi dla klienta piszesz w imieniu firmy, w 1\. osobie liczby mnogiej \(„my”\), nigdy „ja”/);
+  assert.match(STUDIO_NOVA_RULES, /Gdy nie mówisz w imieniu firmy, tylko od siebie[\s\S]*„Nie mam tej informacji w bazie wiedzy”\),\s+używaj 1\. osoby liczby pojedynczej: „nie mam”, „sprawdziłem”/);
+  assert.doesNotMatch(STUDIO_NOVA_RULES, /Piszesz zawsze w imieniu firmy/, "dawna zasada „zawsze my” nie obowiązuje");
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Zdanie „Nie mam tej informacji w bazie wiedzy” to Twój własny głos \(1\. osoba liczby pojedynczej\), więc umieść je w „Do sprawdzenia”/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /szkic dla klienta, pisany w imieniu firmy \(„my”\), mówi wtedy tylko, że sprawę sprawdzi pracownik, i nie wspomina o bazie wiedzy/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /a brak opisz w „Do sprawdzenia”: „Nie mam tej informacji w bazie wiedzy o …”/);
+  assert.match(KNOWLEDGE_EMPTY_NOTE, /w „Do sprawdzenia” napisz od siebie „Nie mam tej informacji w bazie wiedzy”/);
+});
+
 test("próg podobieństwa leży między szumem spoza dziedziny (0,308) a najsłabszym trafnym fragmentem z prób (0,522)", () => {
   assert.ok(KNOWLEDGE_MIN_SIMILARITY > 0.308, "odcina pytania spoza dziedziny");
   assert.ok(KNOWLEDGE_MIN_SIMILARITY < 0.522, "nie gubi żadnego trafnego fragmentu z prób");
