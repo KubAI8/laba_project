@@ -1,6 +1,6 @@
 "use client";
 
-import type { KnowledgeSource } from "../lib/knowledge-sources";
+import type { KnowledgeQuery, KnowledgeSource } from "../lib/knowledge-sources";
 import KnowledgeSources from "./knowledge-sources";
 
 export type WebSource = { id: string; url: string; title?: string };
@@ -9,16 +9,18 @@ export type WebSource = { id: string; url: string; title?: string };
 // Starsze odpowiedzi zachowują własne kroki i źródła pod sobą — chowa się tylko kopia przy odpowiedzi pokazanej tutaj.
 export default function AnswerPanel({
   steps,
+  queries,
   knowledgeSources,
   webSources,
   fetchedAt,
 }: {
   steps: string[][];
+  queries: KnowledgeQuery[];
   knowledgeSources: KnowledgeSource[];
   webSources: WebSource[];
   fetchedAt?: string | number;
 }) {
-  const empty = steps.length === 0 && knowledgeSources.length === 0 && webSources.length === 0;
+  const empty = steps.length === 0 && queries.length === 0 && knowledgeSources.length === 0 && webSources.length === 0;
   return (
     <aside className="panel side side-right" aria-label="Kroki i źródła ostatniej odpowiedzi">
       <h2 className="side-title">Kroki i źródła</h2>
@@ -36,6 +38,19 @@ export default function AnswerPanel({
                 </li>
               ))}
             </ol>
+          )}
+          {queries.length > 0 && (
+            <div className="panel-queries">
+              <strong>Zapytania do bazy</strong>
+              <ul>
+                {queries.map((query, index) => (
+                  <li key={index}>
+                    „{query.pytanie}”
+                    {query.ile ? <span className="msg-meta"> · ile: {query.ile}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <KnowledgeSources sources={knowledgeSources} />
           {webSources.length > 0 && (

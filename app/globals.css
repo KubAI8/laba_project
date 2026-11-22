@@ -1412,6 +1412,14 @@ html::after {
   box-shadow: var(--sink);
   transform: translateY(1px);
 }
+.panel-queries {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.panel-queries ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
 .panel-steps {
   list-style: none;
   margin: 0 0 12px;

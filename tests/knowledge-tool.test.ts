@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MockLanguageModelV4 } from "ai/test";
 import { readFile } from "node:fs/promises";
-import { citedTitles, collectKnowledgeSources, filterCitedSources, similarityPercent } from "../lib/knowledge-sources.ts";
+import { citedTitles, collectKnowledgeQueries, collectKnowledgeSources, filterCitedSources, similarityPercent } from "../lib/knowledge-sources.ts";
 import {
   KNOWLEDGE_EMPTY_NOTE,
+  KNOWLEDGE_MAX_RESULTS,
   KNOWLEDGE_MAX_SEARCHES,
   KNOWLEDGE_MIN_SIMILARITY,
   KNOWLEDGE_RESULT_COUNT,
@@ -315,6 +316,46 @@ test("instrukcja: odpowiedź częściowa — co wiadomo ze źródła, czego brak
     STUDIO_NOVA_INSTRUCTIONS,
     /Gdy odpowiedź jest w dokumentach tylko częściowo, napisz, co wiesz ze źródła, a czego w bazie brakuje[\s\S]*brakującego nie dopowiadaj/,
   );
+});
+
+// ---------- parametr `ile` (jedno wyszukiwanie zamiast dwóch po 3 przy pytaniu o całą listę) ----------
+
+test("`ile`: domyślnie 3 fragmenty (jak w specyfikacji), przy prośbie o całą listę do 8 jednym wyszukiwaniem", async () => {
+  assert.equal(KNOWLEDGE_MAX_RESULTS, 8);
+  const { db, calls } = fakeDb([match(1, "Cennik", "Cena: 150 zł.", 0.7)]);
+  const tool = createKnowledgeTool(db, async (text) => [text.length]);
+  const execute = tool.execute as (input: unknown, options: unknown) => Promise<any>;
+
+  await execute({ pytanie: "Ile kosztuje konsultacja?" }, { toolCallId: "t", messages: [] });
+  await execute({ pytanie: "Przedstaw mi wasz cennik", ile: 8 }, { toolCallId: "t", messages: [] });
+  assert.deepEqual(calls.map((call) => call.args.match_count), [3, 8]);
+});
+
+test("`ile`: opcjonalne, całkowite, od 1 do 8 — poza zakresem schemat odrzuca", () => {
+  const schema = createKnowledgeTool(null, null).inputSchema as unknown as { safeParse: (value: unknown) => { success: boolean } };
+  const ok = (extra: object) => schema.safeParse({ pytanie: "Przedstaw cennik", ...extra }).success;
+  assert.equal(ok({}), true, "bez `ile` — można");
+  assert.equal(ok({ ile: 8 }), true);
+  assert.equal(ok({ ile: 1 }), true);
+  assert.equal(ok({ ile: 0 }), false);
+  assert.equal(ok({ ile: 9 }), false);
+  assert.equal(ok({ ile: 2.5 }), false);
+  assert.match(String(createKnowledgeTool(null, null).description ?? ""), /3 najlepiej pasujące fragmenty/, "domyślne 3 zostaje w opisie");
+});
+
+test("instrukcja: prośba o całą listę lub dokument to jedno wyszukiwanie z ile = 8, nie dwa po 3", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Prośba o całą listę lub dokument \(„przedstaw cennik”, „pokaż regulamin”\) to jeden temat: zrób jedno wyszukiwanie z ile = 8, a nie dwa po 3/);
+});
+
+test("podgląd zapytań: z wejścia narzędzia searchKnowledge (treść i `ile`), bez innych narzędzi i pustych zapytań", () => {
+  const queries = collectKnowledgeQueries([
+    { type: "tool-searchKnowledge", state: "output-available", input: { pytanie: "  Przedstaw cennik ", ile: 8 } },
+    { type: "tool-searchKnowledge", state: "input-streaming", input: { pytanie: "Stawka VAT" } },
+    { type: "tool-searchKnowledge", input: { pytanie: "   " } },
+    { type: "tool-searchKnowledge", input: undefined },
+    { type: "tool-policzCene", input: { pytanie: "nie to narzędzie" } },
+  ]);
+  assert.deepEqual(queries, [{ pytanie: "Przedstaw cennik", ile: 8 }, { pytanie: "Stawka VAT" }]);
 });
 
 // ---------- searchKnowledge według specyfikacji ----------

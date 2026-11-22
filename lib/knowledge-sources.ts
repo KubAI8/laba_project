@@ -3,7 +3,7 @@ import { KNOWLEDGE_MIN_SIMILARITY } from "./knowledge-config.ts";
 // Lista źródeł pod odpowiedzią: fragmenty bazy wiedzy, które narzędzie searchKnowledge zwróciło w tej odpowiedzi.
 export type KnowledgeSource = { tytul: string; tresc: string; procent: number };
 
-type MessagePart = { type: string; state?: string; output?: unknown };
+type MessagePart = { type: string; state?: string; input?: unknown; output?: unknown };
 
 export const similarityPercent = (similarity: number) => Math.round(similarity * 100);
 
@@ -39,4 +39,17 @@ export function collectKnowledgeSources(parts: readonly MessagePart[]): Knowledg
     }
   }
   return [...found.values()].sort((a, b) => b.procent - a.procent);
+}
+
+// Zapytania, które agent wysłał do bazy w tej odpowiedzi (z wejścia narzędzia) — panel po prawej je pokazuje, żeby było widać,
+// o co agent naprawdę pytał i ile razy (np. „×2” to dwa różne zapytania, a nie to samo dwa razy).
+export type KnowledgeQuery = { pytanie: string; ile?: number };
+
+export function collectKnowledgeQueries(parts: readonly MessagePart[]): KnowledgeQuery[] {
+  return parts.flatMap((part) => {
+    if (part.type !== "tool-searchKnowledge") return [];
+    const input = part.input as { pytanie?: unknown; ile?: unknown } | null | undefined;
+    if (typeof input?.pytanie !== "string" || !input.pytanie.trim()) return [];
+    return [{ pytanie: input.pytanie.trim(), ...(typeof input.ile === "number" ? { ile: input.ile } : {}) }];
+  });
 }

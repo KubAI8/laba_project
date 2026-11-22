@@ -104,6 +104,7 @@ Pozostałe narzędzia:
   szkic dla klienta, pisany w imieniu firmy („my”), mówi wtedy tylko, że sprawę sprawdzi pracownik, i nie wspomina o bazie wiedzy.
   Na końcu odpowiedzi opartej na bazie (po „Do sprawdzenia”) dodaj osobną linię „📎 Źródło: [tytuł dokumentu]” z polem tytul
   z wyniku; przy kilku dokumentach wymień ich tytuły po przecinku. Gdy w bazie brak odpowiedzi, linii źródła nie dodajesz.
+  Prośba o całą listę lub dokument („przedstaw cennik”, „pokaż regulamin”) to jeden temat: zrób jedno wyszukiwanie z ile = 8, a nie dwa po 3.
   Domyślnie jedno wyszukiwanie na odpowiedź. Drugie wołaj tylko wtedy, gdy pytanie dotyczy dwóch RÓŻNYCH tematów (np. wycena potrzebuje
   ceny i stawki VAT) — wtedy oba naraz, w jednym kroku. Nie szukaj dwa razy o ten sam temat ani „na zapas”. Nie ponawiaj wyszukiwania, gdy
   wyniki nie zawierają odpowiedzi — ta sama baza nie da nic nowego. Limit 2 na odpowiedź to sufit, a nie cel; po limicie odpowiedz na

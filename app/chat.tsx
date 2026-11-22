@@ -11,7 +11,7 @@ import NewConversationButton from "./new-conversation-button";
 import SiteNav from "./site-nav";
 import { greetingText } from "../lib/greeting";
 import { toolSteps } from "../lib/tool-labels";
-import { collectKnowledgeSources, filterCitedSources } from "../lib/knowledge-sources";
+import { collectKnowledgeQueries, collectKnowledgeSources, filterCitedSources } from "../lib/knowledge-sources";
 import KnowledgeSources from "./knowledge-sources";
 import ChatSidebar from "./chat-sidebar";
 import AnswerPanel from "./answer-panel";
@@ -291,6 +291,7 @@ export default function Chat({
         tools.map(({ name, count }) => `${TOOL_LABELS[name] ?? ""} ${toolDisplayName(name)}${count > 1 ? ` ×${count}` : ""}`),
       )
     : [];
+  const panelQueries = lastAssistant ? collectKnowledgeQueries(lastAssistant.parts) : [];
   const panelKnowledge = lastAssistant ? filterCitedSources(collectKnowledgeSources(lastAssistant.parts), answerTextOf(lastAssistant)) : [];
   const panelWeb = lastAssistant
     ? lastAssistant.parts.flatMap((part) => (part.type === "source-url" ? [{ id: part.sourceId, url: part.url, title: part.title }] : []))
@@ -821,6 +822,7 @@ export default function Chat({
         {mode === "chat" && (
           <AnswerPanel
             steps={panelSteps}
+            queries={panelQueries}
             knowledgeSources={panelKnowledge}
             webSources={panelWeb}
             fetchedAt={lastAssistant?.metadata?.fetchedAt}

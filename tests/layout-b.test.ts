@@ -30,6 +30,14 @@ test("panel odpowiedzi używa tego samego filtra „zacytowane” co kopia pod o
   assert.match(read("app/answer-panel.tsx"), /<KnowledgeSources sources=\{knowledgeSources\} \/>/);
 });
 
+test("panel odpowiedzi pokazuje zapytania do bazy (treść i `ile`), żeby było widać, o co agent pytał", () => {
+  const panel = read("app/answer-panel.tsx");
+  assert.match(panel, /<strong>Zapytania do bazy<\/strong>/);
+  assert.match(panel, /query\.ile \? <span className="msg-meta"> · ile: \{query\.ile\}<\/span> : null/);
+  assert.match(chat, /collectKnowledgeQueries\(lastAssistant\.parts\)/);
+  assert.match(chat, /queries=\{panelQueries\}/);
+});
+
 test("pasek boczny: lista z /api/conversations tylko na szerokim ekranie, bieżąca rozmowa podświetlona, link do /history, drugi odczyt po tytule od modelu", () => {
   const sidebar = read("app/chat-sidebar.tsx");
   assert.match(sidebar, /fetch\("\/api\/conversations", \{ cache: "no-store" \}\)/);

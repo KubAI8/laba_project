@@ -4,6 +4,10 @@
 // Ile najlepszych fragmentów zwraca wyszukiwanie.
 export const KNOWLEDGE_RESULT_COUNT = 3;
 
+// Górna granica parametru `ile`: pytanie o całą listę lub dokument („przedstaw cennik”) agent załatwia jednym wyszukiwaniem
+// z większą liczbą fragmentów, zamiast kilku wyszukiwań po 3.
+export const KNOWLEDGE_MAX_RESULTS = 8;
+
 // Najwyżej tyle wyszukiwań w jednej odpowiedzi agenta (np. cena i stawka VAT). Limit to sufit, nie cel.
 export const KNOWLEDGE_MAX_SEARCHES = 2;
 
