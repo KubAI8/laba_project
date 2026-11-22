@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
-import { DONE_GLOW_MS, hasRunningTool, phaseFor } from "../lib/agent-phase.ts";
+import { DONE_GLOW_MS, PHASE_LABELS, hasRunningTool, phaseFor } from "../lib/agent-phase.ts";
 
 const part = (value: object) => value as never;
 
@@ -38,8 +38,11 @@ test("czat: faza ustawiana na <html>, błysk „done” po końcu pracy ze sprz�
   const chat = read("app/chat.tsx");
   assert.match(chat, /const toolRunning = working && lastAssistant \? hasRunningTool\(lastAssistant\.parts\) : false;/);
   assert.match(chat, /root\.dataset\.phase = phase;/);
-  assert.match(chat, /root\.dataset\.phase = "done";\s*const timer = setTimeout\(\(\) => delete root\.dataset\.phase, DONE_GLOW_MS\);\s*return \(\) => clearTimeout\(timer\);/);
-  assert.match(chat, /useEffect\(\(\) => \(\) => void delete document\.documentElement\.dataset\.phase, \[\]\);/);
+  assert.match(chat, /setPhase\("done"\);\s*const timer = setTimeout\(\(\) => setPhase\(undefined\), DONE_GLOW_MS\);\s*return \(\) => clearTimeout\(timer\);/);
+  // Atrybut na <html> to odbicie stanu Reacta i znika przy każdej zmianie fazy oraz przy odmontowaniu czatu.
+  assert.match(chat, /if \(phase\) root\.dataset\.phase = phase;\s*return \(\) => \{\s*delete root\.dataset\.phase;\s*\};\s*\}, \[phase\]\);/);
+  // Pigułka w nagłówku to prawdziwy element z role="status" (czytnik ekranu ogłasza zmianę), a nie treść doklejona w CSS.
+  assert.match(chat, /\{phase && \(\s*<span className="phase-pill" role="status">\s*\{PHASE_LABELS\[phase\]\}\s*<\/span>\s*\)\}/);
   // Stary atrybut data-agent (sieć w tle, pierścień) działa dalej niezależnie od fazy.
   assert.match(chat, /root\.dataset\.agent = working \? "working" : "idle";/);
 });
@@ -54,10 +57,9 @@ test("CSS: poświata fazy to zarejestrowany kolor (płynne przenikanie), warstwa
   assert.match(css, /html\[data-phase="thinking"\] \.composer::before \{\s*background: color-mix\(in srgb, var\(--plasma\) 55%, transparent\);/);
   assert.match(css, /html\[data-phase="tool"\] \.composer::before \{\s*background: color-mix\(in srgb, var\(--solar\) 60%, transparent\);/);
   // Widoczny wskaźnik: pigułka ze stanem w nagłówku (po jednej treści na fazę) i obwiednia nagłówka w barwie fazy.
-  assert.match(css, /html\[data-phase\] \.header > div:first-child::after \{[^}]*border: 1px solid var\(--phase-color\);[^}]*color: var\(--text\);/);
-  for (const [phase, text] of [["thinking", "Agent myśli"], ["tool", "Używa narzędzia"], ["done", "Gotowe"]]) {
-    assert.match(css, new RegExp(`html\\[data-phase="${phase}"\\] \\.header > div:first-child::after \\{\\s*content: "${text}";`));
-  }
+  assert.match(css, /\.phase-pill \{[^}]*border: 1px solid var\(--phase-color, var\(--ion\)\);[^}]*color: var\(--text\);/);
+  assert.doesNotMatch(css, /::after \{\s*content: "(Agent myśli|Używa narzędzia|Gotowe)"/, "napisy w elemencie, nie w CSS");
+  assert.deepEqual(PHASE_LABELS, { thinking: "Agent myśli", tool: "Używa narzędzia", done: "Gotowe" });
   assert.match(css, /html\[data-phase="tool"\] \{\s*--phase-color: var\(--solar\);/);
   assert.match(css, /html\[data-phase\] \.header \{\s*border-color: color-mix\(in srgb, var\(--phase-color\) 75%, transparent\);/);
   const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));

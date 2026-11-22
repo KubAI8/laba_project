@@ -7,6 +7,13 @@ import { isToolUIPart, type UIMessage } from "ai";
 
 export type AgentPhase = "thinking" | "tool" | "done";
 
+// Napisy pigułki stanu w nagłówku (zwykły element z role="status", więc czytnik ekranu ogłasza zmianę fazy).
+export const PHASE_LABELS: Record<AgentPhase, string> = {
+  thinking: "Agent myśli",
+  tool: "Używa narzędzia",
+  done: "Gotowe",
+};
+
 // Jak długo po zakończeniu pracy trwa błysk „done”.
 export const DONE_GLOW_MS = 2500;
 

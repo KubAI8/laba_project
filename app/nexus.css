@@ -419,10 +419,10 @@ html[data-phase] .header {
   border-color: color-mix(in srgb, var(--phase-color) 75%, transparent);
   box-shadow: var(--bevel), var(--elev-3), 0 0 30px color-mix(in srgb, var(--phase-color) 40%, transparent);
 }
-html[data-phase] .header > div:first-child::after {
+.phase-pill {
   align-self: center;
   padding: 1px 10px;
-  border: 1px solid var(--phase-color);
+  border: 1px solid var(--phase-color, var(--ion));
   border-radius: 999px;
   font-family: var(--mono);
   font-size: 10px;
@@ -430,16 +430,7 @@ html[data-phase] .header > div:first-child::after {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--phase-color) 60%, transparent);
-}
-html[data-phase="thinking"] .header > div:first-child::after {
-  content: "Agent myśli";
-}
-html[data-phase="tool"] .header > div:first-child::after {
-  content: "Używa narzędzia";
-}
-html[data-phase="done"] .header > div:first-child::after {
-  content: "Gotowe";
+  box-shadow: 0 0 14px color-mix(in srgb, var(--phase-color, var(--ion)) 60%, transparent);
 }
 html[data-phase="thinking"] .composer::before {
   background: color-mix(in srgb, var(--plasma) 55%, transparent);

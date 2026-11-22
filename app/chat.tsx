@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
 import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
-import { DONE_GLOW_MS, hasRunningTool, phaseFor } from "../lib/agent-phase";
+import { DONE_GLOW_MS, PHASE_LABELS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
@@ -338,22 +338,29 @@ export default function Chat({
   // Barwa całego interfejsu zależy od tego, co robi agent (data-phase na <html>): myśli = plazma, narzędzie w toku = słońce,
   // chwilę po zakończeniu = jon (błysk „done”). Poza pracą i błyskiem atrybutu nie ma, więc interfejs ma swoją spokojną barwę.
   const toolRunning = working && lastAssistant ? hasRunningTool(lastAssistant.parts) : false;
+  // Faza jest stanem Reacta (z niej bierze się pigułka w nagłówku), a atrybut na <html> to tylko jej odbicie dla CSS.
+  const [phase, setPhase] = useState<AgentPhase | undefined>(undefined);
   const phaseWorkingRef = useRef(false);
   useEffect(() => {
-    const root = document.documentElement;
-    const phase = phaseFor(working, toolRunning);
-    if (phase) {
+    const running = phaseFor(working, toolRunning);
+    if (running) {
       phaseWorkingRef.current = true;
-      root.dataset.phase = phase;
+      setPhase(running);
       return;
     }
     if (!phaseWorkingRef.current) return;
     phaseWorkingRef.current = false;
-    root.dataset.phase = "done";
-    const timer = setTimeout(() => delete root.dataset.phase, DONE_GLOW_MS);
+    setPhase("done");
+    const timer = setTimeout(() => setPhase(undefined), DONE_GLOW_MS);
     return () => clearTimeout(timer);
   }, [working, toolRunning]);
-  useEffect(() => () => void delete document.documentElement.dataset.phase, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (phase) root.dataset.phase = phase;
+    return () => {
+      delete root.dataset.phase;
+    };
+  }, [phase]);
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -508,6 +515,11 @@ export default function Chat({
               <i style={{ width: `${energyPercent(dailyCost.costUsd)}%` }} />
             </span>
           </div>
+          {phase && (
+            <span className="phase-pill" role="status">
+              {PHASE_LABELS[phase]}
+            </span>
+          )}
         </div>
         <SiteNav current="chat" />
       </div>
