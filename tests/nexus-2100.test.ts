@@ -1,0 +1,130 @@
+// Wizja „NEXUS 2100” (app/nexus.css): warstwa nad wersją B, z animacjami tylko dla osób bez prefers-reduced-motion i z poprawnym kontrastem.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const base = read("app/globals.css");
+const nexus = read("app/nexus.css");
+const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+const nexusCode = stripComments(nexus);
+
+test("nexus.css jest importowany PO globals.css (jest warstwą nad wersją B, a usunięcie importu przywraca B)", () => {
+  const layout = read("app/layout.tsx");
+  const globals = layout.indexOf('import "./globals.css";');
+  const nexusImport = layout.indexOf('import "./nexus.css";');
+  assert.ok(globals >= 0 && nexusImport > globals);
+  assert.match(layout, /Usunięcie tego importu przywraca wersję B/);
+});
+
+test("animacje tylko w bloku prefers-reduced-motion: no-preference, a bez ruchu zostają statyczne wersje (pierścień, węzły, kursor)", () => {
+  const withoutMotionBlock = nexusCode.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*\n\}\n?$/, "");
+  assert.ok(!/animation\s*:/.test(withoutMotionBlock), "poza blokiem ruchu nie ma żadnej animacji");
+  const motion = nexusCode.slice(nexusCode.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  assert.equal([...motion.matchAll(/animation:/g)].length, 4, "pierścień, węzeł odpowiedzi, kursor, węzeł śladu");
+  // Statyczne odpowiedniki są poza blokiem: jasny pierścień przy pracy agenta, węzeł i kursor odpowiedzi.
+  assert.match(withoutMotionBlock, /html\[data-agent="working"\] \.composer::before \{\s*opacity: 1;/);
+  assert.match(withoutMotionBlock, /\.msg-ai\[data-live="true"\]::after \{\s*content: "▍";/);
+  assert.match(nexusCode, /@property --angle \{\s*syntax: "<angle>";\s*inherits: false;\s*initial-value: 0deg;/);
+});
+
+test("nowe warstwy nie psują układu: żadnych transform/filter/perspective na kontenerach, żadnych pseudoelementów na przewijanych panelach", () => {
+  for (const selector of [".app", ".app-b", ".workspace", ".stage", ".side"]) {
+    const rules = [...nexusCode.matchAll(new RegExp(`(?:^|\\n)${selector.replace(".", "\\.")} \\{([^}]*)\\}`, "g"))].map((match) => match[1]);
+    for (const body of rules) assert.ok(!/perspective|transform|filter|will-change|contain:/.test(body), `${selector}: ${body.trim()}`);
+  }
+  // Pseudoelement wewnątrz przewijanego kontenera przewijałby się z treścią (lekcja z wersji B) — .composer nie przewija się, więc może.
+  assert.ok(!/\.chat-box::(before|after)\b/.test(nexusCode), ".chat-box bez ::before/::after");
+  assert.ok(!/\.side(?:-left|-right)?::(before|after)\b/.test(nexusCode), ".side bez ::before/::after");
+  assert.match(base, /\.composer \{[^}]*position: sticky;/, ".composer jest pozycjonowany, więc może mieć pseudoelement absolutny");
+});
+
+test("strumień myśli: odpowiedź agenta bez dymka, z gradientową nitką, węzłem i podpisem; kursor i pulsowanie tylko przy odpowiedzi „na żywo”", () => {
+  assert.match(nexusCode, /\.msg-ai \{[^}]*background: transparent;[^}]*border-left: 2px solid transparent;[^}]*border-image: linear-gradient\(180deg, var\(--ion\), var\(--plasma\) 60%, transparent\) 1;/);
+  assert.match(nexusCode, /\.msg-ai::before \{[^}]*border-radius: 50%;[^}]*box-shadow: 0 0 12px var\(--ion\)/);
+  assert.match(nexusCode, /\.msg-ai > strong \{[^}]*font-family: var\(--mono\);[^}]*text-transform: uppercase;/);
+  assert.match(nexusCode, /\.msg-ai\[data-live="true"\]::before \{\s*animation: node-pulse/);
+});
+
+test("pole wpisywania: pierścień plazmy z maską, nieinteraktywny, jasny przy pracy agenta", () => {
+  assert.match(nexusCode, /\.composer::before \{[^}]*conic-gradient\(from var\(--angle\)[^}]*mask-composite: xor;[^}]*mask: linear-gradient\(#000 0 0\) content-box exclude[^}]*pointer-events: none;/);
+  assert.match(nexusCode, /\.composer::before \{[^}]*opacity: 0\.28;/, "spokojnie przygaszony");
+});
+
+test("ślad rozumowania i panele HUD: węzły na przerywanej linii, narożniki w tle (nie przewijają się), ostatni krok pracuje w kolorze słońca", () => {
+  assert.match(nexusCode, /\.panel-steps \{[^}]*border-left: 1px dashed rgba\(94, 242, 255, 0\.45\)/);
+  assert.match(nexusCode, /html\[data-agent="working"\] \.panel-steps li:last-child::before \{\s*background: var\(--solar\)/);
+  const panel = nexusCode.slice(nexusCode.indexOf("\n.panel {"), nexusCode.indexOf("/* Przyciski:"));
+  assert.equal([...panel.matchAll(/linear-gradient\(var\(--ion\), var\(--ion\)\)/g)].length, 8, "osiem linii narożników");
+  assert.match(panel, /background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 100% 100%;/);
+  assert.doesNotMatch(panel, /background-attachment: local/, "narożniki nie jadą z przewijaną treścią");
+});
+
+// ---- kontrast WCAG dla nowej palety (istniejący test sprawdza tylko pierwszy blok :root) ----
+const vars = (body: string) => Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+const block = (css: string, selector: string, from = 0) => {
+  const start = css.indexOf(`${selector} {`, from);
+  assert.ok(start >= 0, `brak bloku ${selector}`);
+  return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+};
+const baseDark = vars(block(base, ":root"));
+const baseLight = { ...baseDark, ...vars(block(base, ':root[data-theme="light"]')) };
+const nexusDark = { ...baseDark, ...vars(block(nexusCode, ":root")) };
+// W jasnym motywie wygrywa blok bazowy jasny (wyższa specyficzność) dla wspólnych zmiennych; nexus dokłada tylko --ion/--plasma/--solar i tła pomocnicze.
+const nexusLight = { ...nexusDark, ...baseLight, ...vars(block(nexusCode, ':root[data-theme="light"]')) };
+
+type Rgba = [number, number, number, number];
+const parse = (value: string): Rgba => {
+  const hex = value.match(/^#([0-9a-f]{6})$/i);
+  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1) as Rgba;
+  const rgba = value.match(/^rgba?\(([^)]+)\)$/);
+  assert.ok(rgba, `nieobsługiwany kolor: ${value}`);
+  const [r, g, b, a = 1] = rgba[1].split(",").map(Number);
+  return [r, g, b, a];
+};
+const flatten = (theme: Record<string, string>, layers: string[]): Rgba =>
+  layers.map((name) => parse(theme[name])).reduce((under, [r, g, b, a]) => [r * a + under[0] * (1 - a), g * a + under[1] * (1 - a), b * a + under[2] * (1 - a), 1]);
+const luminance = ([r, g, b]: Rgba) => {
+  const [R, G, B] = [r, g, b].map((c) => ((c / 255) <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+};
+const contrast = (theme: Record<string, string>, fg: string, layers: string[]) => {
+  const [hi, lo] = [luminance(flatten(theme, [...layers, fg])), luminance(flatten(theme, layers))].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+const PAIRS: [string, string, string[], number][] = [
+  ["tekst na stronie", "--text", ["--bg"], 4.5],
+  ["szary tekst na stronie", "--muted", ["--bg"], 4.5],
+  ["tekst w panelu", "--text", ["--bg", "--surface"], 4.5],
+  ["szary tekst w panelu", "--muted", ["--bg", "--surface"], 4.5],
+  ["odpowiedź agenta (strumień myśli)", "--text", ["--bg", "--surface", "--msg-ai-bg"], 4.5],
+  ["koszt i meta w mono", "--muted", ["--bg", "--surface", "--msg-ai-bg"], 4.5],
+  ["tekst w polu", "--text", ["--bg", "--surface", "--surface-strong"], 4.5],
+  ["podpis AGENT i tytuły kolumn (jon)", "--ion", ["--bg", "--surface"], 4.5],
+  ["link", "--link", ["--bg", "--surface", "--msg-ai-bg"], 4.5],
+  ["etykieta narzędzia", "--text", ["--bg", "--surface", "--msg-ai-bg", "--tool-chip-bg"], 4.5],
+  ["tytuł: jon", "--title-1", ["--bg"], 3],
+  ["tytuł: plazma", "--title-2", ["--bg"], 3],
+  ["tytuł: słońce", "--title-3", ["--bg"], 3],
+  ["obrys fokusu", "--focus", ["--bg"], 3],
+  ["wiadomość użytkownika 1 (bez zmian)", "--on-accent", ["--bg", "--user-1"], 4.5],
+  ["wiadomość użytkownika 2 (bez zmian)", "--on-accent", ["--bg", "--user-2"], 4.5],
+];
+
+for (const [name, theme] of [["ciemny", nexusDark], ["jasny", nexusLight]] as const) {
+  test(`kontrast WCAG AA nowej palety — motyw ${name}`, () => {
+    const failures = PAIRS.map(([label, fg, layers, min]) => ({ label, min, ratio: contrast(theme, fg, layers) }))
+      // W jasnym motywie --title-* i --link pochodzą z bloku bazowego jasnego (wyższa specyficzność), co jest już sprawdzone, ale liczymy je tu tak samo.
+      .filter(({ ratio, min }) => ratio < min)
+      .map(({ label, ratio, min }) => `${label}: ${ratio.toFixed(2)} < ${min}`);
+    assert.deepEqual(failures, []);
+  });
+}
+
+test("jasny motyw nexus: kolory jon/plazma/słońce w bloku data-theme=light i jego lustrze dla „Auto” są identyczne", () => {
+  const light = vars(block(nexusCode, ':root[data-theme="light"]'));
+  const mediaStart = nexusCode.indexOf("@media (prefers-color-scheme: light)");
+  const auto = vars(block(nexusCode, ':root:not([data-theme="dark"])', mediaStart));
+  assert.deepEqual(auto, light);
+});

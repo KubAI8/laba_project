@@ -1,0 +1,311 @@
+/* ---------- NEXUS 2100 ----------
+   Wizja: interfejs nie jako okno z dymkami, tylko żywe pole świadomości. Pod wszystkim działa sieć neuronowa (app/neural-field.tsx),
+   która dryfuje, gdy agent czeka, i rozpędza się oraz rozświetla, gdy pracuje (data-agent na <html>). Odpowiedzi agenta to „strumienie myśli”
+   (nitka z węzłem zamiast dymka), kroki narzędzi układają się na pionowym śladzie, panele mają narożniki HUD, a pole wpisywania obwodzi
+   obracający się pierścień plazmy, dopóki agent myśli. Kolory: jon (cyjan), plazma (fiolet), słońce (bursztyn) na chłodnej czerni.
+   To warstwa NAD wersją B (app/globals.css), importowana po nim w layout.tsx: nic z B nie jest edytowane, a wyłączenie tego pliku
+   przywraca B. Wszystkie animacje są w ostatnim bloku, tylko dla `prefers-reduced-motion: no-preference`. */
+@property --angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --ion: #5ef2ff;
+  --plasma: #b86bff;
+  --solar: #ffd36b;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --grid-line: rgba(94, 242, 255, 0.05);
+  --aura-a: rgba(94, 242, 255, 0.1);
+  --aura-b: rgba(184, 107, 255, 0.12);
+  --bg: #04050c;
+  --surface: rgba(9, 14, 32, 0.6);
+  --surface-strong: rgba(12, 18, 40, 0.94);
+  --border: rgba(110, 200, 255, 0.2);
+  --muted: #93a8cc;
+  --msg-ai-bg: rgba(255, 255, 255, 0.03);
+  --tool-chip-bg: rgba(94, 242, 255, 0.08);
+  --tool-chip-border: rgba(94, 242, 255, 0.4);
+  --title-1: #5ef2ff;
+  --title-2: #b86bff;
+  --title-3: #ffd36b;
+  --link: #5ef2ff;
+  --focus: #5ef2ff;
+}
+/* Jasny motyw („kryształ”): te same role kolorów, ale ciemniejsze, żeby czytało się na jasnym tle. */
+:root[data-theme="light"] {
+  --ion: #5a3df0;
+  --plasma: #b5179e;
+  --solar: #a15c00;
+  --grid-line: rgba(90, 61, 240, 0.07);
+  --aura-a: rgba(90, 61, 240, 0.12);
+  --aura-b: rgba(181, 23, 158, 0.1);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --ion: #5a3df0;
+    --plasma: #b5179e;
+    --solar: #a15c00;
+    --grid-line: rgba(90, 61, 240, 0.07);
+    --aura-a: rgba(90, 61, 240, 0.12);
+    --aura-b: rgba(181, 23, 158, 0.1);
+  }
+}
+
+/* Tło: poświaty w rogach, siatka rozpływająca się ku dołowi i żywa sieć (canvas) nad nimi. */
+body {
+  background:
+    radial-gradient(1200px 700px at 12% -10%, var(--aura-a), transparent 60%),
+    radial-gradient(900px 600px at 100% 110%, var(--aura-b), transparent 60%), var(--bg);
+  background-attachment: fixed;
+}
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 25%, #000 0, transparent 72%);
+  mask-image: radial-gradient(ellipse at 50% 25%, #000 0, transparent 72%);
+}
+.neural-field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Tytuł jako znak firmowy: szeroki, wersalikowy, z „źrenicą”. */
+.title {
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  background-image: linear-gradient(90deg, var(--ion), var(--plasma), var(--solar), var(--ion));
+}
+.header .title::before {
+  content: "◉";
+  margin-right: 0.45em;
+  font-size: 0.8em;
+  letter-spacing: 0;
+}
+
+/* Panele: szklane, z narożnikami HUD (8 cienkich linii w tle, które nie przewijają się z treścią) i chłodną poświatą. */
+.panel {
+  background-image:
+    linear-gradient(var(--ion), var(--ion)), linear-gradient(var(--ion), var(--ion)), linear-gradient(var(--ion), var(--ion)),
+    linear-gradient(var(--ion), var(--ion)), linear-gradient(var(--ion), var(--ion)), linear-gradient(var(--ion), var(--ion)),
+    linear-gradient(var(--ion), var(--ion)), linear-gradient(var(--ion), var(--ion)),
+    linear-gradient(180deg, rgba(255, 255, 255, var(--hi-soft)), transparent 45%);
+  background-repeat: no-repeat;
+  background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 100% 100%;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0;
+  border-color: rgba(94, 242, 255, 0.16);
+  box-shadow: var(--bevel), var(--elev-3), 0 0 0 1px rgba(94, 242, 255, 0.05), 0 0 46px rgba(94, 242, 255, 0.07);
+}
+
+/* Przyciski: świetliste, bez „klawiszowej” grubości. */
+.btn {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 28px rgba(91, 61, 245, 0.35);
+  transform: none;
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: inset 0 0 0 1px rgba(94, 242, 255, 0.55), 0 10px 36px rgba(184, 107, 255, 0.5), 0 0 26px rgba(94, 242, 255, 0.35);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: inset 0 0 0 1px rgba(94, 242, 255, 0.4), 0 2px 10px rgba(184, 107, 255, 0.4);
+}
+.btn-ghost,
+.tabs .btn:not(:disabled),
+.btn-stop {
+  background-color: rgba(94, 242, 255, 0.05);
+  border: 1px solid rgba(94, 242, 255, 0.28);
+  box-shadow: none;
+}
+.btn-ghost:hover:not(:disabled),
+.tabs .btn:not(:disabled):hover,
+.btn-stop:hover:not(:disabled) {
+  border-color: var(--ion);
+  box-shadow: 0 0 22px rgba(94, 242, 255, 0.28);
+}
+.tabs .btn:disabled,
+.nav-current {
+  background-color: rgba(94, 242, 255, 0.13);
+  border-color: var(--ion);
+  box-shadow: 0 0 24px rgba(94, 242, 255, 0.35), inset 0 0 14px rgba(94, 242, 255, 0.15);
+}
+
+/* Pola: wklęsłe okienka z chłodną poświatą przy fokusie. */
+.input {
+  border-color: rgba(94, 242, 255, 0.2);
+  box-shadow: var(--sink);
+}
+.input:focus {
+  border-color: var(--ion);
+  box-shadow: var(--sink), 0 0 0 3px rgba(94, 242, 255, 0.16), 0 0 26px rgba(94, 242, 255, 0.22);
+}
+
+/* Odpowiedź agenta = strumień myśli: pionowa nitka z węzłem, bez dymka; podpis „AGENT” jak znacznik systemu. */
+.msg-ai {
+  position: relative;
+  max-width: 92%;
+  padding: 4px 14px 6px 20px;
+  line-height: 1.6;
+  background: transparent;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-image: linear-gradient(180deg, var(--ion), var(--plasma) 60%, transparent) 1;
+  border-radius: 0;
+  box-shadow: none;
+}
+.msg-ai::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ion);
+  box-shadow: 0 0 12px var(--ion), 0 0 2px #fff;
+}
+.msg-ai > strong {
+  margin-right: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ion);
+}
+.msg-ai[data-live="true"]::after {
+  content: "▍";
+  margin-left: 2px;
+  color: var(--ion);
+}
+.msg-user {
+  border-radius: 18px 18px 4px 18px;
+  box-shadow: 0 0 0 1px rgba(184, 107, 255, 0.5), 0 10px 40px rgba(184, 107, 255, 0.3);
+}
+.msg-meta {
+  font-family: var(--mono);
+}
+
+/* Ślad rozumowania (prawa kolumna): kroki narzędzi jako węzły na pionowej, przerywanej linii. */
+.side-title {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ion);
+}
+.panel-steps {
+  position: relative;
+  gap: 12px;
+  margin-left: 4px;
+  padding-left: 18px;
+  border-left: 1px dashed rgba(94, 242, 255, 0.45);
+}
+.panel-steps li {
+  position: relative;
+}
+.panel-steps li::before {
+  content: "";
+  position: absolute;
+  left: -23px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--ion);
+  box-shadow: 0 0 10px var(--ion);
+}
+.panel-steps .tool-chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: transparent;
+}
+html[data-agent="working"] .panel-steps li:last-child::before {
+  background: var(--solar);
+  box-shadow: 0 0 14px var(--solar);
+}
+.history-meta,
+.side-head .subtle {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+.side-item-current {
+  box-shadow: 0 0 0 1px var(--ion), 0 0 24px rgba(94, 242, 255, 0.25);
+}
+.chat-box::-webkit-scrollbar-thumb {
+  background-image: linear-gradient(180deg, var(--ion), var(--plasma));
+}
+
+/* Pole wpisywania: cienki pierścień plazmy wokół paska (jasny, gdy agent myśli) — maska wycina środek, więc widać tylko obrys. */
+.composer::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--angle), transparent 0 50%, var(--ion), var(--plasma), var(--solar), transparent 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.28;
+  pointer-events: none;
+}
+html[data-agent="working"] .composer::before {
+  opacity: 1;
+}
+
+/* Logowanie: poświata w kolorach jon–plazma–słońce. */
+.login::before {
+  background: linear-gradient(135deg, var(--ion), var(--plasma), var(--solar));
+  opacity: 0.3;
+}
+
+@keyframes spin-angle {
+  to {
+    --angle: 360deg;
+  }
+}
+@keyframes node-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.7);
+    opacity: 0.6;
+  }
+}
+@keyframes caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-agent="working"] .composer::before {
+    animation: spin-angle 2.4s linear infinite;
+  }
+  .msg-ai[data-live="true"]::before {
+    animation: node-pulse 1.1s ease-in-out infinite;
+  }
+  .msg-ai[data-live="true"]::after {
+    animation: caret 1s steps(1) infinite;
+  }
+  html[data-agent="working"] .panel-steps li:last-child::before {
+    animation: node-pulse 1s ease-in-out infinite;
+  }
+}

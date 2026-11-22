@@ -283,6 +283,15 @@ export default function Chat({
     }
   }, [working]);
 
+  // Żywe tło (NeuralField) i poświata pola wpisywania reagują na pracę agenta przez atrybut na <html>.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.agent = working ? "working" : "idle";
+    return () => {
+      delete root.dataset.agent;
+    };
+  }, [working]);
+
   // Kolumna po prawej pokazuje kroki i źródła OSTATNIEJ odpowiedzi agenta (na żywo). Jej kopie pod odpowiedzią chowa CSS
   // na szerokim ekranie; starsze odpowiedzi zachowują własne kroki i źródła, więc nic nie staje się nieosiągalne.
   const lastAssistant = [...messages].reverse().find((message) => message.role === "assistant");
@@ -521,6 +530,7 @@ export default function Chat({
               <div
                 key={message.id}
                 className={`msg ${message.role === "user" ? "msg-user" : "msg-ai"}${message.id === lastAssistant?.id ? " msg-panelled" : ""}`}
+                data-live={message.id === lastAssistant?.id && isAgentWorking ? "true" : undefined}
               >
                 {steps.length > 0 && (
                   <div className="msg-steps" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginBottom: 4 }}>
