@@ -1051,7 +1051,7 @@ html::after {
    Dok jest wspólny dla wszystkich stron, bo każda używa tego samego `.header` z SiteNav. */
 .app {
   max-width: 920px;
-  padding-bottom: 80px;
+  padding-bottom: 24px;
 }
 
 .header {
@@ -1080,9 +1080,10 @@ html::after {
   box-shadow: var(--sink);
 }
 
-/* Scena: panel z rozmową sięga niemal do dołu okna, żeby treść miała miejsce, a pasek pisania „pływa” nad jej dolną krawędzią. */
+/* Scena: panel z rozmową zajmuje to, co zostaje w oknie po doku, zakładkach, pasku pisania i podpowiedziach (ok. 430 px),
+   więc przy pustej rozmowie strona się nie przewija i dok nie zjeżdża na zakładki. Pasek pisania „pływa” nad dolną krawędzią. */
 .chat-box {
-  height: clamp(320px, calc(100vh - 400px), 780px);
+  height: clamp(280px, calc(100vh - 430px), 780px);
 }
 
 .composer {
