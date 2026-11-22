@@ -331,11 +331,41 @@ html[data-agent="working"] .composer::after {
 /* Typografia HUD: dok, zakładki trybów i licznik kosztu jako znaczniki systemu (mono, wersaliki, rozstrzelenie). */
 .header-actions a.btn,
 .tabs .btn,
+.tabs-bar > .btn,
+.page-actions > .btn,
 .header .subtle {
   font-family: var(--mono);
   font-size: 11px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+/* Dok: jeden wiersz, bez podkreśleń linków, linki i ⚙ tej samej wysokości. Szerszy krój mono nie mieści pełnych etykiet na średnich
+   ekranach, więc tam (jak na telefonie w wersji B) zostają ikony, a etykieta tylko przy bieżącej stronie. */
+.header-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.header-actions a.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+@media (max-width: 900px) {
+  .header-actions .nav-label {
+    display: none;
+  }
+  .header-actions .nav-current .nav-label {
+    display: inline;
+  }
+  .header-actions .nav-icon {
+    margin-right: 0;
+  }
+  .header-actions .nav-current .nav-icon {
+    margin-right: 6px;
+  }
 }
 
 /* Logowanie: poświata w kolorach jon–plazma–słońce. */

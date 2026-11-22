@@ -147,6 +147,14 @@ const PAIRS: [string, string, string[], number][] = [
   ["przycisk: głębia", "--on-accent", ["--bg", "--btn-3"], 4.5],
 ];
 
+test("dok: jeden wiersz, linki bez podkreślenia i tej samej wysokości co ⚙, na średnich ekranach same ikony", () => {
+  assert.match(nexusCode, /\n\.header-actions \{\s*flex-wrap: nowrap;/);
+  assert.match(nexusCode, /\.header-actions a\.btn \{[^}]*min-height: 30px;[^}]*white-space: nowrap;[^}]*text-decoration: none;/);
+  assert.match(base, /\.account-menu \.row-menu-button \{[^}]*min-height: 30px;/, "⚙ ma tę samą wysokość");
+  assert.match(nexusCode, /@media \(max-width: 900px\) \{\s*\.header-actions \.nav-label \{\s*display: none;\s*\}\s*\.header-actions \.nav-current \.nav-label \{\s*display: inline;/);
+  assert.match(nexusCode, /\.tabs-bar > \.btn,\s*\.page-actions > \.btn,/, "„Nowa rozmowa” w tym samym kroju co zakładki");
+});
+
 test("krój pisma w całej aplikacji: Space Grotesk na body, JetBrains Mono jako --mono, oba przez next/font z polskimi znakami", () => {
   const layout = read("app/layout.tsx");
   assert.match(layout, /Space_Grotesk\(\{ subsets: \["latin", "latin-ext"\], variable: "--font-nexus"/);
