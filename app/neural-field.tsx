@@ -5,16 +5,36 @@ import {
   IDLE_SPEED,
   LINK_DISTANCE,
   POINTER_DISTANCE,
+  SYNAPSE_EVENT,
+  SYNAPSE_MS,
   agentState,
   createNodes,
   easeEnergy,
   linkAlpha,
   links,
   nodeCount,
+  pointAlong,
   speedFor,
   stepNodes,
+  synapsePath,
   type Node,
+  type Point,
+  type SynapseTone,
 } from "../lib/neural-field";
+
+type Pulse = { from: Point; to: Point; path: number[]; tone: SynapseTone; start: number };
+
+// Kolory impulsów (RGB) — te same co jon / plazma / słońce w nexus.css.
+const TONES: Record<"dark" | "light", Record<SynapseTone, string>> = {
+  dark: { ion: "94, 242, 255", plasma: "184, 107, 255", solar: "255, 211, 107" },
+  light: { ion: "47, 75, 255", plasma: "212, 0, 155", solar: "255, 122, 0" },
+};
+
+// Środek elementu na ekranie albo zapasowy punkt, gdy go nie ma (np. wąski ekran bez prawej kolumny).
+function anchor(selector: string, fallback: Point): Point {
+  const rect = document.querySelector(selector)?.getBoundingClientRect();
+  return rect && rect.width > 0 ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : fallback;
+}
 
 // Żywe tło „NEXUS 2100”: sieć neuronowa pod całą aplikacją. Spokojnie dryfuje, a gdy agent pracuje (czat ustawia
 // data-agent="working" na <html>), rozpędza się i rozświetla. Kursor „łączy się” z najbliższymi węzłami.
@@ -37,12 +57,55 @@ export default function NeuralField() {
     let energy = IDLE_SPEED;
     let last = performance.now();
     let frame = 0;
+    let pulses: Pulse[] = [];
 
     function palette() {
       const theme = root.dataset.theme;
       const light = theme === "light" || (theme !== "dark" && prefersLight.matches);
       // [kolor linii, kolor węzłów, siła] — jasny motyw dostaje elektryczny błękit i magentę (te same co jon i plazma w nexus.css).
-      return light ? { line: "47, 75, 255", node: "212, 0, 155", gain: 0.85 } : { line: "94, 242, 255", node: "184, 107, 255", gain: 1 };
+      return light
+        ? { line: "47, 75, 255", node: "212, 0, 155", gain: 0.85, tones: TONES.light }
+        : { line: "94, 242, 255", node: "184, 107, 255", gain: 1, tones: TONES.dark };
+    }
+
+    // Impuls narzędzia: od pola wpisywania, przez najbliższe węzły, do kolumny kroków (albo prawej krawędzi ekranu).
+    function fire(event: Event) {
+      if (reduceMotion.matches || document.hidden || nodes.length === 0) return;
+      const tone = (event as CustomEvent<{ tone?: SynapseTone }>).detail?.tone ?? "ion";
+      const from = anchor(".composer", { x: width / 2, y: height - 60 });
+      const to = anchor(".side-right", { x: width - 40, y: height * 0.35 });
+      pulses = [...pulses.slice(-5), { from, to, path: synapsePath(nodes, from, to), tone, start: performance.now() }];
+    }
+
+    // Świetlny ślad do miejsca, gdzie jest głowa impulsu, i jasna głowa; po dotarciu ślad gaśnie przez 40% czasu przelotu.
+    function drawPulses(now: number, tones: Record<SynapseTone, string>) {
+      pulses = pulses.filter((pulse) => now - pulse.start < SYNAPSE_MS * 1.4);
+      for (const pulse of pulses) {
+        const t = (now - pulse.start) / SYNAPSE_MS;
+        const fade = t <= 1 ? 1 : 1 - (t - 1) / 0.4;
+        const points = [pulse.from, ...pulse.path.map((i) => nodes[i]).filter(Boolean), pulse.to];
+        const color = tones[pulse.tone];
+        const steps = 24;
+        ctx!.lineWidth = 2;
+        ctx!.strokeStyle = `rgba(${color}, ${0.75 * fade})`;
+        ctx!.shadowColor = `rgba(${color}, ${fade})`;
+        ctx!.shadowBlur = 12;
+        ctx!.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const p = pointAlong(points, (Math.min(t, 1) * s) / steps);
+          if (s === 0) ctx!.moveTo(p.x, p.y);
+          else ctx!.lineTo(p.x, p.y);
+        }
+        ctx!.stroke();
+        if (t <= 1) {
+          const head = pointAlong(points, t);
+          ctx!.fillStyle = `rgba(${color}, 1)`;
+          ctx!.beginPath();
+          ctx!.arc(head.x, head.y, 4, 0, Math.PI * 2);
+          ctx!.fill();
+        }
+        ctx!.shadowBlur = 0;
+      }
     }
 
     function resize() {
@@ -59,7 +122,7 @@ export default function NeuralField() {
     }
 
     function draw() {
-      const { line, node, gain } = palette();
+      const { line, node, gain, tones } = palette();
       // 0 przy spokoju, 1 przy pełnej pracy agenta — steruje jasnością i „oddechem” sieci.
       const heat = Math.min(1, Math.max(0, (energy - IDLE_SPEED) / 2.6));
       ctx!.clearRect(0, 0, width, height);
@@ -95,6 +158,7 @@ export default function NeuralField() {
           ctx!.fill();
         }
       }
+      if (pulses.length > 0) drawPulses(performance.now(), tones);
     }
 
     function tick(now: number) {
@@ -128,8 +192,10 @@ export default function NeuralField() {
     document.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", start);
     reduceMotion.addEventListener("change", start);
+    window.addEventListener(SYNAPSE_EVENT, fire);
 
     return () => {
+      window.removeEventListener(SYNAPSE_EVENT, fire);
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);

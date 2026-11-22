@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type FileUIPart, type UIMessage } from "ai";
+import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
+import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
@@ -292,6 +293,23 @@ export default function Chat({
       delete root.dataset.agent;
     };
   }, [working]);
+
+  // Synapsy: każde NOWE wywołanie narzędzia w trakcie pracy agenta wysyła impuls przez sieć w tle (NeuralField).
+  // Wywołania już widoczne przy wczytaniu rozmowy oznaczamy jako widziane, więc stara historia nie „strzela”.
+  const seenToolCallsRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const firstRun = seenToolCallsRef.current === null;
+    const seen = (seenToolCallsRef.current ??= new Set());
+    for (const message of messages) {
+      for (const part of message.parts) {
+        if (!isToolUIPart(part) || seen.has(part.toolCallId)) continue;
+        seen.add(part.toolCallId);
+        if (working && !firstRun) {
+          window.dispatchEvent(new CustomEvent(SYNAPSE_EVENT, { detail: { tone: toolTone(getToolName(part)) } }));
+        }
+      }
+    }
+  }, [messages, working]);
 
   // Kolumna po prawej pokazuje kroki i źródła OSTATNIEJ odpowiedzi agenta (na żywo). Jej kopie pod odpowiedzią chowa CSS
   // na szerokim ekranie; starsze odpowiedzi zachowują własne kroki i źródła, więc nic nie staje się nieosiągalne.

@@ -83,3 +83,53 @@ export function links(nodes: Node[], maxDistance: number = LINK_DISTANCE): { a: 
 export function easeEnergy(current: number, target: number, dtSeconds: number): number {
   return current + (target - current) * Math.min(1, Math.max(dtSeconds, 0) * 3);
 }
+
+// ---- Synapsy narzędzi: impuls biegnie przez sieć od pola wpisywania do kolumny kroków, w kolorze narzędzia ----
+export type Point = { x: number; y: number };
+export type SynapseTone = "ion" | "plasma" | "solar";
+export const SYNAPSE_EVENT = "nexus:synapse";
+export const SYNAPSE_MS = 1100;
+const MAX_HOPS = 40;
+
+// Kolor impulsu według rodzaju narzędzia: pieniądze i nagrody = słońce, twórcze i „mistyczne” = plazma, wiedza i dane = jon.
+const SOLAR_TOOLS = new Set(["policzCene", "zacheta", "waluty", "kalkulator"]);
+const PLASMA_TOOLS = new Set(["generujObraz", "kartaDnia", "pogodaKosmiczna", "radaNaDzis", "roastMe", "zapiszProfil"]);
+export function toolTone(name: string): SynapseTone {
+  return SOLAR_TOOLS.has(name) ? "solar" : PLASMA_TOOLS.has(name) ? "plasma" : "ion";
+}
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Ścieżka po węzłach: start w węźle najbliżej `from`, potem zawsze skok do sąsiada (w zasięgu połączenia), który jest
+// najbliżej celu — tylko jeśli faktycznie przybliża. Zwraca indeksy węzłów (impuls śledzi je, choć węzły dryfują).
+export function synapsePath(nodes: Point[], from: Point, to: Point, maxLink: number = LINK_DISTANCE): number[] {
+  if (nodes.length === 0) return [];
+  let current = nodes.reduce((best, node, i) => (distance(node, from) < distance(nodes[best], from) ? i : best), 0);
+  const path = [current];
+  for (let hop = 0; hop < MAX_HOPS && distance(nodes[current], to) > maxLink; hop++) {
+    let next = -1;
+    for (let i = 0; i < nodes.length; i++) {
+      if (path.includes(i) || distance(nodes[current], nodes[i]) > maxLink) continue;
+      if (distance(nodes[i], to) < distance(nodes[next === -1 ? current : next], to)) next = i;
+    }
+    if (next === -1) break;
+    path.push(next);
+    current = next;
+  }
+  return path;
+}
+
+// Punkt na łamanej w ułamku t (0–1) jej długości.
+export function pointAlong(points: Point[], t: number): Point {
+  if (points.length === 1) return points[0];
+  const lengths = points.slice(1).map((point, i) => distance(points[i], point));
+  let left = Math.min(1, Math.max(0, t)) * lengths.reduce((sum, length) => sum + length, 0);
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i] || i === lengths.length - 1) {
+      const k = lengths[i] === 0 ? 0 : Math.min(1, left / lengths[i]);
+      return { x: points[i].x + (points[i + 1].x - points[i].x) * k, y: points[i].y + (points[i + 1].y - points[i].y) * k };
+    }
+    left -= lengths[i];
+  }
+  return points.at(-1)!;
+}
