@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { THEME_SCRIPT, nextTheme, parseTheme } from "../lib/theme.ts";
+import { DEFAULT_THEME, THEME_SCRIPT, nextTheme, parseTheme } from "../lib/theme.ts";
 
 // Kontrast wg WCAG 2.1 liczony z prawdziwych wartości w app/globals.css — zmiana koloru, która
 // psuje czytelność w którymkolwiek motywie, wywali ten test.
@@ -102,16 +102,48 @@ test("„Auto” przy jasnym systemie używa tych samych kolorów co wybrany „
   assert.deepEqual(vars(block(':root:not([data-theme="dark"])')), lightOnly);
 });
 
-test("przełącznik: Auto → Jasny → Ciemny → Auto; śmieci w localStorage = Auto", () => {
+test("przełącznik: Auto → Jasny → Ciemny → Auto; brak wyboru i śmieci w localStorage = Ciemny (domyślny)", () => {
   assert.equal(nextTheme("system"), "light");
   assert.equal(nextTheme("light"), "dark");
   assert.equal(nextTheme("dark"), "system");
   assert.equal(parseTheme("dark"), "dark");
-  assert.equal(parseTheme("<script>"), "system");
-  assert.equal(parseTheme(null), "system");
+  assert.equal(parseTheme("light"), "light");
+  assert.equal(parseTheme("system"), "system", "Auto zapisuje się jawnie");
+  assert.equal(parseTheme("<script>"), "dark");
+  assert.equal(parseTheme(null), "dark");
+  assert.equal(DEFAULT_THEME, "dark");
 });
 
-test("skrypt w <head> ustawia tylko light/dark i nie wywala się bez localStorage", () => {
+// Uruchamiamy prawdziwy skrypt z <head> na atrapie dokumentu i localStorage.
+function runThemeScript(storage: { getItem: (key: string) => string | null }) {
+  const attributes: Record<string, string> = {};
+  const document = { documentElement: { setAttribute: (name: string, value: string) => (attributes[name] = value) } };
+  new Function("document", "localStorage", THEME_SCRIPT)(document, storage);
+  return attributes["data-theme"];
+}
+
+test("skrypt w <head>: brak wyboru = ciemny, jasny i ciemny z wyboru, „system” zostawia atrybut pusty (Auto), zablokowany localStorage = ciemny", () => {
+  const stored = (value: string | null) => ({ getItem: () => value });
+  assert.equal(runThemeScript(stored(null)), "dark", "nikt nie wybrał → ciemny");
+  assert.equal(runThemeScript(stored("<script>")), "dark", "śmieci → ciemny");
+  assert.equal(runThemeScript(stored("light")), "light");
+  assert.equal(runThemeScript(stored("dark")), "dark");
+  assert.equal(runThemeScript(stored("system")), undefined, "Auto: bez atrybutu, działa preferencja systemu");
+  assert.equal(
+    runThemeScript({
+      getItem: () => {
+        throw new Error("zablokowane");
+      },
+    }),
+    "dark",
+    "localStorage rzuca wyjątek → ciemny, bez wywrotki",
+  );
   assert.match(THEME_SCRIPT, /try\{/);
-  assert.match(THEME_SCRIPT, /t==="light"\|\|t==="dark"/);
+});
+
+test("przełącznik zapisuje „Auto” jawnie (nie usuwa wpisu), żeby odróżnić je od braku wyboru", () => {
+  const toggle = readFileSync(new URL("../app/theme-toggle.tsx", import.meta.url), "utf8");
+  assert.ok(!toggle.includes("removeItem"), "brak removeItem — Auto to wpis „system”");
+  assert.match(toggle, /localStorage\.setItem\(THEME_KEY, next\)/);
+  assert.match(toggle, /useState<ThemeChoice>\(DEFAULT_THEME\)/);
 });
