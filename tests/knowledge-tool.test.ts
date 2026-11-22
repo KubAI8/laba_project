@@ -83,6 +83,11 @@ test("instrukcja agenta: tylko to, o co pytano; brak w bazie to nie zaprzeczenie
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Brak wzmianki w bazie to nie zaprzeczenie[\s\S]*needs_review = true/);
 });
 
+test("instrukcja agenta: bez niezamówionych ofert (rabaty, promocje) i bez kroków procesu spoza bazy (proforma)", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /ani niezamówionych ofert \(rabaty, promocje, inne pakiety\)/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie dopisuj też kroków procesu, których nie ma w bazie[\s\S]*proforma/);
+});
+
 test("instrukcja agenta: przy braku w bazie bez kontaktu i godzin „przy okazji” — sprawę przejmuje pracownik", () => {
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /bez adresu e-mail,\s+godzin ani innych danych „przy okazji”: sprawa i tak idzie do pracownika/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Informację pokrewną podaj wyłącznie wtedy, gdy bezpośrednio\s+pomaga w odpowiedzi/);
