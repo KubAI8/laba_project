@@ -521,7 +521,7 @@ html[data-phase="done"] .composer::before {
 /* Źródła jako konstelacja (app/constellation.tsx): odpowiedź w środku (słońce), dokumenty wokół (plazma), linie w kolorze jonu,
    a grubość linii i kreski „siły sygnału” przy każdym źródle odpowiadają podobieństwu. Numery węzłów = numery na liście. */
 .kb-constellation {
-  display: block;
+  display: none;
   width: 100%;
   max-width: 320px;
   height: auto;
@@ -578,11 +578,11 @@ html[data-phase="done"] .composer::before {
   background: var(--ion);
   box-shadow: 0 0 6px var(--ion);
 }
-/* Na szerokim ekranie konstelacja żyje w prawej kolumnie (ostatnia odpowiedź), a pod starszymi odpowiedziami zostaje sama lista —
-   wykres zabierałby wysokość oknu rozmowy. Na wąskim ekranie, gdzie kolumny nie ma, jest pod odpowiedzią. */
+/* Konstelacja tylko na dużym ekranie i tylko w prawej kolumnie (ostatnia odpowiedź). Pod odpowiedziami w czacie i na małym ekranie
+   zostaje sama lista z numerami i paskami siły sygnału — wykres byłby tam za mały, żeby coś było widać, i zabierałby wysokość. */
 @media (min-width: 1180px) {
-  .msg .kb-constellation {
-    display: none;
+  .side .kb-constellation {
+    display: block;
   }
 }
 

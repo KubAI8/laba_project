@@ -62,7 +62,9 @@ test("style: linie rysują się tylko bez prefers-reduced-motion, a bez ruchu s�
   assert.match(css, /\.kb-node circle \{\s*fill: var\(--surface-strong\);\s*stroke: var\(--plasma\);/);
   assert.match(css, /\.kb-node text \{[^}]*fill: var\(--text\);/, "numer w węźle w kolorze tekstu (kontrast)");
   assert.match(css, /\.kb-signal i\.on \{\s*background: var\(--ion\);/);
-  // Szeroki ekran: wykres tylko w prawej kolumnie (poza .msg), pod starszymi odpowiedziami sama lista; wąski: pod odpowiedzią.
-  assert.match(css, /@media \(min-width: 1180px\) \{\s*\.msg \.kb-constellation \{\s*display: none;/);
+  // Wykres tylko na dużym ekranie i tylko w prawej kolumnie; wszędzie indziej (czat, mały ekran) sama lista z paskami.
+  assert.match(css, /\.kb-constellation \{\s*display: none;/, "domyślnie ukryty");
+  assert.match(css, /@media \(min-width: 1180px\) \{\s*\.side \.kb-constellation \{\s*display: block;/);
+  assert.ok(!/\.msg \.kb-constellation/.test(css), "żadnych wyjątków dla czatu — domyślnie ukryty");
   assert.match(read("app/answer-panel.tsx"), /<KnowledgeSources sources=\{knowledgeSources\} \/>/, "kolumna po prawej renderuje źródła razem z konstelacją");
 });
