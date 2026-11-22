@@ -228,6 +228,23 @@ html::before {
   vertical-align: 2px;
   color: var(--ion);
 }
+/* Czoło dekodowanego tekstu: glify w kolorze jonu (tylko dla oka; czytnik ekranu dostaje prawdziwy tekst z .sr-only). */
+.answer-decode {
+  font-family: var(--mono);
+  color: var(--ion);
+  text-shadow: 0 0 8px var(--ion);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .answer-aside {
   font-style: italic;
   color: var(--muted);

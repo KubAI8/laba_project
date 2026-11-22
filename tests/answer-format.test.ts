@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseAnswer, parseReview, splitInline } from "../lib/answer-format.ts";
+import { DECODE_GLYPHS, DECODE_LENGTH, scramble, splitDecodeTail } from "../lib/decode.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -61,10 +62,29 @@ test("didaskalia i pogrubienie: *x* → kursywa na boku, **x** → pogrubienie, 
 
 test("czat: odpowiedzi agenta idą przez AnswerText, wiadomości użytkownika zostają zwykłym tekstem", () => {
   const chat = read("app/chat.tsx");
-  assert.match(chat, /message\.role === "assistant" \? \(\s*<AnswerText key=\{i\} text=\{part\.text\} \/>/);
+  assert.match(chat, /message\.role === "assistant" \? \([\s\S]{0,140}<AnswerText\s+key=\{i\}\s+text=\{part\.text\}/);
   const component = read("app/answer-text.tsx");
   assert.match(component, /review\.needsReview \? "Do weryfikacji" : "Bez weryfikacji"/);
   assert.match(component, /className="answer-aside"/);
   const css = read("app/nexus.css");
   assert.match(css, /\.answer-flag \{[^}]*color: var\(--text\);/, "tekst sygnału w kolorze tekstu (kontrast), kolor tylko na obrysie");
+});
+
+// ---- 2. tekst „dekodowany” ----
+test("dekodowanie: czoło to ostatnie znaki, glify zastępują litery, odstępy zostają (układ nie skacze)", () => {
+  assert.deepEqual(splitDecodeTail("abcdef", 4), { stable: "ab", tail: "cdef" });
+  assert.deepEqual(splitDecodeTail("abc", 4), { stable: "", tail: "abc" }, "krótszy tekst w całości dekodowany");
+  assert.equal(splitDecodeTail("x".repeat(40)).tail.length, DECODE_LENGTH);
+  const out = scramble("ab c\nd", () => 0);
+  assert.equal(out, `${DECODE_GLYPHS[0]}${DECODE_GLYPHS[0]} ${DECODE_GLYPHS[0]}\n${DECODE_GLYPHS[0]}`);
+  assert.equal([...scramble("Zażółć", () => 0.999)].length, 6, "polskie znaki: jeden glif na znak");
+});
+
+test("dekodowanie: tylko odpowiedź, która właśnie się pisze, bez ruchu przy reduced motion, prawdziwy tekst dla czytników", () => {
+  const component = read("app/answer-text.tsx");
+  assert.match(component, /if \(!live \|\| window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
+  assert.match(component, /clearInterval\(timer\)/);
+  assert.match(component, /<span className="answer-decode" aria-hidden="true">\s*\{scramble\(tail\)\}\s*<\/span>\s*<span className="sr-only">\{tail\}<\/span>/);
+  assert.match(component, /decoding && review === null \? lines\.length - 1 : -1/, "status w trakcie pisania = treść gotowa");
+  assert.match(read("app/chat.tsx"), /live=\{status === "streaming" && message\.id === lastAssistant\?\.id && i === message\.parts\.findLastIndex/);
 });

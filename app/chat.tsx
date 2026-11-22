@@ -552,7 +552,12 @@ export default function Chat({
                 <strong className="speaker">{message.role === "user" ? "User" : "Agent"}</strong>{" "}
                 {message.parts.map((part, i) =>
                   part.type !== "text" ? null : message.role === "assistant" ? (
-                    <AnswerText key={i} text={part.text} />
+                    // Dekodowanie tylko na czole ostatniego fragmentu tekstu odpowiedzi, która właśnie się pisze.
+                    <AnswerText
+                      key={i}
+                      text={part.text}
+                      live={status === "streaming" && message.id === lastAssistant?.id && i === message.parts.findLastIndex((p) => p.type === "text")}
+                    />
                   ) : (
                     <span key={i}>{part.text}</span>
                   ),
