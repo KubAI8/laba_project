@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
 import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
+import { DONE_GLOW_MS, hasRunningTool, phaseFor } from "../lib/agent-phase";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
@@ -325,6 +326,26 @@ export default function Chat({
   const panelWeb = lastAssistant
     ? lastAssistant.parts.flatMap((part) => (part.type === "source-url" ? [{ id: part.sourceId, url: part.url, title: part.title }] : []))
     : [];
+
+  // Barwa całego interfejsu zależy od tego, co robi agent (data-phase na <html>): myśli = plazma, narzędzie w toku = słońce,
+  // chwilę po zakończeniu = jon (błysk „done”). Poza pracą i błyskiem atrybutu nie ma, więc interfejs ma swoją spokojną barwę.
+  const toolRunning = working && lastAssistant ? hasRunningTool(lastAssistant.parts) : false;
+  const phaseWorkingRef = useRef(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const phase = phaseFor(working, toolRunning);
+    if (phase) {
+      phaseWorkingRef.current = true;
+      root.dataset.phase = phase;
+      return;
+    }
+    if (!phaseWorkingRef.current) return;
+    phaseWorkingRef.current = false;
+    root.dataset.phase = "done";
+    const timer = setTimeout(() => delete root.dataset.phase, DONE_GLOW_MS);
+    return () => clearTimeout(timer);
+  }, [working, toolRunning]);
+  useEffect(() => () => void delete document.documentElement.dataset.phase, []);
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

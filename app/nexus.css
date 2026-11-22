@@ -10,6 +10,12 @@
   inherits: false;
   initial-value: 0deg;
 }
+/* Poświata fazy pracy agenta: zarejestrowany kolor, żeby dało się go płynnie przenikać (zwykłe zmienne CSS przeskakują). */
+@property --phase-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
 
 :root {
   --ion: #5ef2ff;
@@ -40,10 +46,17 @@
   --title-3: #ffd36b;
   --link: #5ef2ff;
   --focus: #5ef2ff;
+  /* Barwa fazy pracy agenta (data-phase na <html>): myśli = plazma, narzędzie w toku = słońce, skończył = jon. */
+  --glow-thinking: rgba(184, 107, 255, 0.22);
+  --glow-tool: rgba(255, 211, 107, 0.18);
+  --glow-done: rgba(94, 242, 255, 0.2);
 }
 /* Jasny motyw („kryształ”): te same role kolorów w jaskrawych odcieniach, które wciąż mają kontrast ≥ 4,5 na jasnym szkle
    (jon i plazma bywają kolorem tekstu); słońce służy tylko do świateł, nie do tekstu. */
 :root[data-theme="light"] {
+  --glow-thinking: rgba(122, 31, 224, 0.2);
+  --glow-tool: rgba(255, 122, 0, 0.18);
+  --glow-done: rgba(0, 170, 255, 0.22);
   --ion: #2f4bff;
   --plasma: #d4009b;
   --solar: #ff7a00;
@@ -53,6 +66,9 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
+    --glow-thinking: rgba(122, 31, 224, 0.2);
+    --glow-tool: rgba(255, 122, 0, 0.18);
+    --glow-done: rgba(0, 170, 255, 0.22);
     --ion: #2f4bff;
     --plasma: #d4009b;
     --solar: #ff7a00;
@@ -66,6 +82,7 @@
 body {
   font-family: var(--sans);
   background:
+    radial-gradient(1000px 520px at 50% -12%, var(--phase-glow), transparent 65%),
     radial-gradient(1200px 700px at 12% -10%, var(--aura-a), transparent 60%),
     radial-gradient(900px 600px at 100% 110%, var(--aura-b), transparent 60%), var(--bg);
   background-attachment: fixed;
@@ -376,6 +393,27 @@ html[data-agent="working"] .composer::after {
   opacity: 1;
 }
 
+/* Barwa interfejsu zależna od fazy pracy agenta (data-phase na <html>, ustawia ją czat): delikatna poświata nad sceną
+   (--phase-glow, warstwa tła body) i odcień stałego obrysu pola wpisywania. Bez fazy interfejs ma swoją spokojną barwę. */
+html[data-phase="thinking"] {
+  --phase-glow: var(--glow-thinking);
+}
+html[data-phase="tool"] {
+  --phase-glow: var(--glow-tool);
+}
+html[data-phase="done"] {
+  --phase-glow: var(--glow-done);
+}
+html[data-phase="thinking"] .composer::before {
+  background: color-mix(in srgb, var(--plasma) 55%, transparent);
+}
+html[data-phase="tool"] .composer::before {
+  background: color-mix(in srgb, var(--solar) 60%, transparent);
+}
+html[data-phase="done"] .composer::before {
+  background: color-mix(in srgb, var(--ion) 70%, transparent);
+}
+
 
 /* Kompaktowy dok: węższy pasek u góry = większe okno rozmowy. Tytuł i licznik kosztu w jednym wierszu, mniejsze odstępy, a okno czatu
    dostaje całą wysokość, która zostaje po doku, zakładkach i pasku pisania (wersja B odejmowała 430 px, tu 280 px). Pole wpisywania
@@ -527,6 +565,13 @@ html[data-agent="working"] .composer::after {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Przejścia barw fazy pracy: poświata nad sceną i obrys pola przenikają się, zamiast przeskakiwać. */
+  html {
+    transition: --phase-glow 1.2s ease;
+  }
+  .composer::before {
+    transition: background-color 1s ease;
+  }
   /* Obrót zawsze „w toku”, tylko wstrzymany w spoczynku: po zakończeniu pracy łuki nie wracają skokiem do zera, a wygaszają się
      w miejscu (opacity 0,5 s), przy kolejnej pracy ruszają od tego samego kąta. Wstrzymana animacja nie kosztuje klatek. */
   .composer::after {

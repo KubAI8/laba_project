@@ -162,6 +162,13 @@ const PAIRS: [string, string, string[], number][] = [
   ["przycisk: błękit", "--on-accent", ["--bg", "--btn-1"], 4.5],
   ["przycisk: plazma", "--on-accent", ["--bg", "--btn-2"], 4.5],
   ["przycisk: głębia", "--on-accent", ["--bg", "--btn-3"], 4.5],
+  // Poświata fazy pracy agenta leży pod całą sceną — tekst i szary tekst muszą zostać czytelne na każdej z trzech barw.
+  ["tekst na poświacie: myśli", "--text", ["--bg", "--glow-thinking"], 4.5],
+  ["tekst na poświacie: narzędzie", "--text", ["--bg", "--glow-tool"], 4.5],
+  ["tekst na poświacie: skończył", "--text", ["--bg", "--glow-done"], 4.5],
+  ["szary tekst na poświacie: myśli", "--muted", ["--bg", "--glow-thinking"], 4.5],
+  ["szary tekst na poświacie: narzędzie", "--muted", ["--bg", "--glow-tool"], 4.5],
+  ["szary tekst na poświacie: skończył", "--muted", ["--bg", "--glow-done"], 4.5],
 ];
 
 test("dok: jeden wiersz z etykietami (pod tytułem, gdy brak miejsca), linki bez podkreślenia i tej samej wysokości co ⚙", () => {
