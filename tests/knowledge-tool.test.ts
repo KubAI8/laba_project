@@ -215,12 +215,13 @@ test("powtórka nie dotyczy pustych wyników ani wywołania bez licznika (analiz
   for (let i = 0; i < 2; i++) assert.equal(((await lookupKnowledge(db2, embedder, "cena")) as any).wyniki.length, 1, "bez `seen` zawsze pełny wynik");
 });
 
-test("instrukcja i opis narzędzia: jedno wyszukiwanie na temat, bez ponawiania, limit 2 na odpowiedź", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Jedno wyszukiwanie na temat: kilka tematów \(np\. cena i stawka VAT\) wołaj naraz, w jednym kroku/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie ponawiaj wyszukiwania, gdy wyniki\s+nie zawierają odpowiedzi — ta sama baza nie da nic nowego/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Limit: 2 wyszukiwania na odpowiedź/);
+test("instrukcja i opis narzędzia: domyślnie jedno wyszukiwanie, drugie tylko dla innego tematu, limit 2 to sufit, bez ponawiania", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Domyślnie jedno wyszukiwanie na odpowiedź\. Drugie wołaj tylko wtedy, gdy pytanie dotyczy dwóch RÓŻNYCH tematów/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /wtedy oba naraz, w jednym kroku\. Nie szukaj dwa razy o ten sam temat ani „na zapas”/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie ponawiaj wyszukiwania, gdy\s+wyniki nie zawierają odpowiedzi — ta sama baza nie da nic nowego/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Limit 2 na odpowiedź to sufit, a nie cel/);
   const description = String(createKnowledgeTool(null, null).description ?? "");
-  assert.match(description, /Najwyżej 2 wyszukiwania na odpowiedź[\s\S]*nie ponawiaj wyszukiwania/);
+  assert.match(description, /Domyślnie jedno wyszukiwanie na odpowiedź; drugie tylko dla innego tematu[\s\S]*Limit 2 to sufit, nie cel[\s\S]*Nie ponawiaj wyszukiwania/);
 });
 
 // ---------- searchKnowledge według specyfikacji ----------
