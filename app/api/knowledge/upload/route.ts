@@ -52,7 +52,7 @@ export async function POST(req: Request) {
           input.title,
           input.content,
           async (values) => (await embedMany({ model: embedding.model, values })).embeddings,
-          { replaceIds: existing.ids, onStage: (stage) => send({ type: "stage", stage }) },
+          { replaceIds: existing.ids, chunking: input.chunking, onStage: (stage) => send({ type: "stage", stage }) },
         );
         send(saved.ok === true ? { type: "done", ok: true, title: input.title, ...saved } : { type: "done", ok: false, ...saved });
       } catch (error) {

@@ -832,6 +832,19 @@ html::after {
   color: var(--accent, var(--text));
   font-weight: 600;
 }
+.upload-chunking {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.upload-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .upload-progress {
   color: var(--muted);
   font-weight: 600;

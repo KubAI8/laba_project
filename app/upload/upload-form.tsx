@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
+  DEFAULT_CHUNK_MODE,
+  FIXED_CHUNK_OVERLAP,
+  FIXED_CHUNK_SIZE,
   MAX_CONTENT_LENGTH,
   MAX_TITLE_LENGTH,
   STAGE_HINTS,
@@ -11,6 +14,7 @@ import {
   chunksLabel,
   sameTitle,
   validateUpload,
+  type ChunkMode,
   type ImportStage,
 } from "../../lib/knowledge";
 
@@ -28,6 +32,7 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [chunking, setChunking] = useState<ChunkMode>(DEFAULT_CHUNK_MODE);
   const [stage, setStage] = useState<ImportStage | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -35,7 +40,7 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
   // Import, a także usuwanie, blokują przyciski — dokument nie poleci do bazy dwa razy.
   const busy = stage !== null || deletingId !== null;
 
-  async function runImport(input: { title: string; content: string }, replace: boolean) {
+  async function runImport(input: { title: string; content: string; chunking: ChunkMode }, replace: boolean) {
     setStage("split");
     let lastStage: ImportStage = "split";
     try {
@@ -113,7 +118,7 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
     if (busy) return;
     setSaved(null);
     // Te same reguły co na serwerze — pusty tytuł lub treść dostają komunikat od razu, bez zapytania.
-    const input = validateUpload({ title, content });
+    const input = validateUpload({ title, content, chunking });
     if (input.ok === false) {
       setProblem({ message: input.message });
       return;
@@ -121,7 +126,7 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
     setProblem(null);
     const exists = documents.some((doc) => sameTitle(doc.title, input.title));
     if (exists && !window.confirm(replaceQuestion(input.title, documents))) return;
-    await runImport({ title: input.title, content: input.content }, exists);
+    await runImport({ title: input.title, content: input.content, chunking: input.chunking }, exists);
   }
 
   async function remove(doc: ListedDocument) {
@@ -178,6 +183,23 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
               {content.length.toLocaleString("pl-PL")} / {MAX_CONTENT_LENGTH.toLocaleString("pl-PL")} znaków
             </span>
           </label>
+
+          <fieldset className="upload-chunking" disabled={busy}>
+            <legend className="profile-label">Sposób dzielenia tekstu</legend>
+            <label className="upload-radio">
+              <input type="radio" name="chunking" checked={chunking === "paragraphs"} onChange={() => setChunking("paragraphs")} />
+              Akapity
+            </label>
+            <label className="upload-radio">
+              <input type="radio" name="chunking" checked={chunking === "fixed"} onChange={() => setChunking("fixed")} />
+              Stałe kawałki
+            </label>
+            <span className="profile-hint">
+              {chunking === "paragraphs"
+                ? "Każdy akapit (tekst oddzielony pustą linią) to osobny fragment; akapit dłuższy niż 800 znaków jest dzielony na granicy zdania."
+                : `Tekst jest cięty co ${FIXED_CHUNK_SIZE} znaków, a kolejne kawałki nachodzą na siebie o ${FIXED_CHUNK_OVERLAP} znaków.`}
+            </span>
+          </fieldset>
 
           {stage && (
             <p className="upload-progress" role="status">

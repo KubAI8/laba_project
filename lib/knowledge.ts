@@ -11,6 +11,13 @@ export const MAX_MATCH_COUNT = 10;
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_CONTENT_LENGTH = 20000;
 export const MAX_PARAGRAPH_LENGTH = 800;
+// Drugi sposób dzielenia: stałe kawałki (długość i zakładka w znakach).
+export const FIXED_CHUNK_SIZE = 300;
+export const FIXED_CHUNK_OVERLAP = 50;
+
+// „akapity” (jak dotąd) albo „stałe kawałki” — wybiera się na stronie /upload, domyślnie akapity.
+export type ChunkMode = "paragraphs" | "fixed";
+export const DEFAULT_CHUNK_MODE: ChunkMode = "paragraphs";
 
 export type KnowledgeChunk ={ index: number; content: string };
 export type ParsedDocument = { title: string; chunks: KnowledgeChunk[] };
@@ -86,8 +93,10 @@ export async function searchKnowledge(
 
 // ---------- wklejanie dokumentów (strona /upload), na razie bez embeddingów ----------
 
-export function validateUpload(input: unknown): { ok: true; title: string; content: string } | { ok: false; message: string } {
-  const raw = input && typeof input === "object" ? (input as { title?: unknown; content?: unknown }) : {};
+export function validateUpload(
+  input: unknown,
+): { ok: true; title: string; content: string; chunking: ChunkMode } | { ok: false; message: string } {
+  const raw = input && typeof input === "object" ? (input as { title?: unknown; content?: unknown; chunking?: unknown }) : {};
   const title = typeof raw.title === "string" ? raw.title.trim() : "";
   const content = typeof raw.content === "string" ? raw.content.trim() : "";
   if (!title) return { ok: false, message: "Podaj tytuł dokumentu." };
@@ -96,7 +105,28 @@ export function validateUpload(input: unknown): { ok: true; title: string; conte
   if (content.length > MAX_CONTENT_LENGTH) {
     return { ok: false, message: `Treść jest za długa: najwyżej ${MAX_CONTENT_LENGTH.toLocaleString("pl-PL")} znaków.` };
   }
-  return { ok: true, title, content };
+  if (raw.chunking !== undefined && raw.chunking !== "paragraphs" && raw.chunking !== "fixed") {
+    return { ok: false, message: "Nieznany sposób dzielenia tekstu. Wybierz „akapity” albo „stałe kawałki”." };
+  }
+  return { ok: true, title, content, chunking: (raw.chunking as ChunkMode | undefined) ?? DEFAULT_CHUNK_MODE };
+}
+
+// Stałe kawałki: okno FIXED_CHUNK_SIZE znaków przesuwane co (rozmiar − zakładka), więc kolejne kawałki nachodzą na siebie o
+// FIXED_CHUNK_OVERLAP znaków. Tniemy po znakach, bez szukania granicy zdania — o to właśnie chodzi w tym trybie.
+export function splitFixed(text: string): string[] {
+  const clean = text.replace(/\r\n?/g, "\n").trim();
+  const step = FIXED_CHUNK_SIZE - FIXED_CHUNK_OVERLAP;
+  const pieces: string[] = [];
+  for (let start = 0; start < clean.length; start += step) {
+    const piece = clean.slice(start, start + FIXED_CHUNK_SIZE).trim();
+    if (piece) pieces.push(piece);
+    if (start + FIXED_CHUNK_SIZE >= clean.length) break; // reszta tekstu już weszła do tego kawałka
+  }
+  return pieces;
+}
+
+export function splitDocument(text: string, mode: ChunkMode = DEFAULT_CHUNK_MODE): string[] {
+  return mode === "fixed" ? splitFixed(text) : splitIntoChunks(text);
 }
 
 // Jeden akapit (tekst oddzielony pustą linią) = jeden fragment; krótkich akapitów nie łączymy.
@@ -183,6 +213,7 @@ export type SaveOptions = {
   // Dokumenty o tym samym tytule, które nowa wersja zastępuje (zniknąć mają dopiero po udanym zapisie nowej).
   replaceIds?: number[];
   onStage?: (stage: ImportStage) => void;
+  chunking?: ChunkMode;
 };
 
 const normalizeTitle = (title: string) => title.trim().toLowerCase();
@@ -251,13 +282,13 @@ export async function saveDocumentText(
   title: string,
   content: string,
   embed: Embedder,
-  { replaceIds = [], onStage }: SaveOptions = {},
+  { replaceIds = [], onStage, chunking = DEFAULT_CHUNK_MODE }: SaveOptions = {},
 ): Promise<
   | { ok: true; documentId: number; chunks: number; backfilled: number; replaced: number }
   | { ok: false; message: string; stage: ImportStage }
 > {
   onStage?.("split");
-  const pieces = splitIntoChunks(content);
+  const pieces = splitDocument(content, chunking);
   if (!pieces.length) return { ok: false, message: "Wklej treść dokumentu.", stage: "split" };
 
   onStage?.("embed");

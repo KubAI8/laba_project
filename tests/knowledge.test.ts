@@ -17,6 +17,10 @@ import {
   parseDocument,
   sameTitle,
   saveDocumentText,
+  FIXED_CHUNK_OVERLAP,
+  FIXED_CHUNK_SIZE,
+  splitDocument,
+  splitFixed,
   splitIntoChunks,
   validateUpload,
 } from "../lib/knowledge.ts";
@@ -94,7 +98,54 @@ test("validateUpload: pusty tytuł, pusta treść i za długa treść dostają k
   assert.deepEqual(validateUpload({ title: "T", content: " \n " }), { ok: false, message: "Wklej treść dokumentu." });
   assert.deepEqual(validateUpload(null), { ok: false, message: "Podaj tytuł dokumentu." });
   assert.equal(validateUpload({ title: "T", content: "a".repeat(MAX_CONTENT_LENGTH + 1) }).ok, false);
-  assert.deepEqual(validateUpload({ title: " T ", content: " tekst " }), { ok: true, title: "T", content: "tekst" });
+  assert.deepEqual(validateUpload({ title: " T ", content: " tekst " }), { ok: true, title: "T", content: "tekst", chunking: "paragraphs" });
+});
+
+test("sposób dzielenia: domyślnie akapity, można wybrać stałe kawałki, nieznana wartość to komunikat", () => {
+  assert.equal(validateUpload({ title: "T", content: "x" }).ok && (validateUpload({ title: "T", content: "x" }) as any).chunking, "paragraphs");
+  assert.equal((validateUpload({ title: "T", content: "x", chunking: "fixed" }) as any).chunking, "fixed");
+  assert.equal((validateUpload({ title: "T", content: "x", chunking: "paragraphs" }) as any).chunking, "paragraphs");
+  assert.deepEqual(validateUpload({ title: "T", content: "x", chunking: "zdania" }), {
+    ok: false,
+    message: "Nieznany sposób dzielenia tekstu. Wybierz „akapity” albo „stałe kawałki”.",
+  });
+});
+
+// Tekst z unikalnymi znakami na każdej pozycji (bez spacji), żeby było widać dokładnie, co trafiło do którego kawałka.
+const sequence = (length: number) => Array.from({ length }, (_, i) => String.fromCharCode(0x4e00 + i)).join("");
+
+test("stałe kawałki: 300 znaków z zakładką 50 — kolejne okna co 250 znaków", () => {
+  assert.equal(FIXED_CHUNK_SIZE, 300);
+  assert.equal(FIXED_CHUNK_OVERLAP, 50);
+  const text = sequence(700);
+  const chunks = splitFixed(text);
+  assert.deepEqual(chunks.map((chunk) => chunk.length), [300, 300, 200]);
+  assert.equal(chunks[0], text.slice(0, 300));
+  assert.equal(chunks[1], text.slice(250, 550));
+  assert.equal(chunks[2], text.slice(500, 700));
+  for (let i = 0; i + 1 < chunks.length; i++) {
+    assert.equal(chunks[i].slice(-50), chunks[i + 1].slice(0, 50), `zakładka 50 znaków między kawałkiem ${i} a ${i + 1}`);
+  }
+});
+
+test("stałe kawałki: nic nie ginie i nie powstaje kawałek będący w całości zakładką", () => {
+  for (const length of [1, 50, 299, 300, 301, 549, 550, 551, 1000]) {
+    const text = sequence(length);
+    const chunks = splitFixed(text);
+    const rebuilt = chunks.map((chunk, i) => (i === 0 ? chunk : chunk.slice(FIXED_CHUNK_OVERLAP))).join("");
+    assert.equal(rebuilt, text, `długość ${length}: złożone z powrotem kawałki dają cały tekst`);
+    if (chunks.length > 1) assert.ok(chunks.at(-1)!.length > FIXED_CHUNK_OVERLAP, `długość ${length}: ostatni kawałek niesie nowy tekst`);
+  }
+  assert.deepEqual(splitFixed(sequence(300)), [sequence(300)], "równo 300 znaków to jeden kawałek");
+  assert.deepEqual(splitFixed("  \n\n "), []);
+  assert.deepEqual(splitFixed(""), []);
+});
+
+test("splitDocument: akapity są domyślne i dają to samo co dotąd, stałe kawałki ignorują puste linie", () => {
+  const text = "Pierwszy akapit.\n\nDrugi akapit.";
+  assert.deepEqual(splitDocument(text), ["Pierwszy akapit.", "Drugi akapit."]);
+  assert.deepEqual(splitDocument(text, "paragraphs"), splitIntoChunks(text));
+  assert.deepEqual(splitDocument(text, "fixed"), [text], "krótki tekst to jeden kawałek, razem z pustą linią w środku");
 });
 
 test("chunksLabel: polska odmiana", () => {
@@ -235,6 +286,18 @@ test("etapy importu: teksty postępu są takie, jak w formularzu, a każdy etap 
     assert.ok(STAGE_NAMES[stage]);
     assert.match(STAGE_HINTS[stage], /^Co zrobić:/);
   }
+});
+
+test("saveDocumentText: tryb „stałe kawałki” dzieli po 300 znaków z zakładką, domyślnie zostają akapity", async () => {
+  const text = sequence(700);
+  const fixed = fakeEmbedder();
+  const saved = await saveDocumentText(stubDb().db, "Długi", text, fixed.embed, { chunking: "fixed" });
+  assert.deepEqual(saved.ok && saved.chunks, 3);
+  assert.deepEqual(fixed.batches[0].map((piece) => piece.length), [300, 300, 200]);
+
+  const byDefault = fakeEmbedder();
+  await saveDocumentText(stubDb().db, "Długi", `${sequence(100)}\n\n${sequence(100)}`, byDefault.embed);
+  assert.equal(byDefault.batches[0].length, 2, "bez wyboru — po akapitach, jak dotąd");
 });
 
 test("saveDocumentText: zgłasza etapy po kolei — dzielenie, embeddingi, zapis", async () => {
