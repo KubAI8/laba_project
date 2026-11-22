@@ -60,7 +60,7 @@ test("ptaszek z historii: tylko wcześniejszy wynik z uzyta: true liczy się jak
   const bare = { role: "tool", content: [{ type: "tool-result", toolCallId: "c", toolName: "zacheta", output: { uzyta: true } }] } as unknown as ModelMessage;
   assert.equal(wasEncouragementShown([bare]), true, "goły obiekt zamiast { type, value }");
   assert.equal(wasEncouragementShown([user("a"), call("zacheta"), result("zacheta", { uzyta: false, zachety: [] })]), false, "wcześniejsze „brak” nie blokuje");
-  assert.equal(wasEncouragementShown([user("a"), call("bazaWiedzy"), result("bazaWiedzy", { uzyta: true })]), false, "inne narzędzie");
+  assert.equal(wasEncouragementShown([user("a"), call("searchKnowledge"), result("searchKnowledge", { uzyta: true })]), false, "inne narzędzie");
   assert.equal(wasEncouragementShown([]), false);
 });
 
@@ -129,8 +129,8 @@ test("ptaszek przeżywa prawdziwą konwersję historii czatu (UIMessage → wiad
   assert.match(out.powod, /w tej rozmowie zachęta już była/i);
 });
 
-test("instrukcja: zacheta wołana równolegle z bazaWiedzy, jedno zdanie, to jedyny wyjątek od „tylko to, o co pytano”", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Zachęta \(narzędzie zacheta\):[\s\S]*RÓWNOLEGLE z bazaWiedzy, w tym samym kroku/);
+test("instrukcja: zacheta wołana równolegle z searchKnowledge, jedno zdanie, to jedyny wyjątek od „tylko to, o co pytano”", () => {
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Zachęta \(narzędzie zacheta\):[\s\S]*RÓWNOLEGLE z searchKnowledge, w tym samym kroku/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /ani w trybie roast/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /najwyżej jedną zachętę[\s\S]*jedno zdanie[\s\S]*bez nacisku i obietnic/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Tylko ten jeden wyjątek wolno\s+od zasady „odpowiadaj tylko na to, o co pytano”/);

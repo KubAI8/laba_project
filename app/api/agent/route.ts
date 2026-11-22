@@ -190,7 +190,7 @@ async function streamChat({
     czas,
     notatki,
     zapiszProfil: createProfileTool(db),
-    bazaWiedzy: createKnowledgeTool(db, getQueryEmbedder()),
+    searchKnowledge: createKnowledgeTool(db, getQueryEmbedder()),
     zacheta: createZachetaTool(db),
     diagnostyka: createDiagnosticsTool({ modelId: model, maxSteps: MAX_STEPS, toolNames: () => Object.keys(tools) }),
     dataZaDni,

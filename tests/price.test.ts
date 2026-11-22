@@ -57,6 +57,6 @@ test("policzCene: cena jednostkowa i jej rodzaj są wymagane — kalkulator nicz
 });
 
 test("instrukcja: wycena — najpierw cena z bazy wiedzy, potem policzCene; brak ceny = bez wymyślania", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /więcej niż jedną sztukę[^]*bazaWiedzy[^]*policzCene/);
+  assert.match(STUDIO_NOVA_INSTRUCTIONS, /więcej niż jedną sztukę[^]*searchKnowledge[^]*policzCene/);
   assert.match(STUDIO_NOVA_INSTRUCTIONS, /Gdy bazy nie ma ceny[^]*nie wymyślaj jej i nie licz/);
 });

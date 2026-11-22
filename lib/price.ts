@@ -47,7 +47,7 @@ export function calculatePrice(ilosc: number, cenaJednostkowaPLN: number, rodzaj
 export const policzCene = tool({
   description:
     "Wycena z cennika firmy: dla podanej ilości i ceny jednostkowej zwraca sumę netto, VAT 23% i brutto oraz rozbicie dla jednej sztuki, " +
-    "z zaokrągleniem jak na fakturze. Cenę jednostkową i to, czy jest netto, czy brutto, najpierw ustal w bazie wiedzy (bazaWiedzy) — " +
+    "z zaokrągleniem jak na fakturze. Cenę jednostkową i to, czy jest netto, czy brutto, najpierw ustal w bazie wiedzy (searchKnowledge) — " +
     "nie zgaduj ich. Użyj zawsze, gdy podajesz kwotę za więcej niż jedną sztukę, kwotę netto lub VAT albo przygotowujesz ofertę — " +
     "nie licz tego samodzielnie, nawet jeśli mnożenie wydaje się proste. Do przeliczenia na inną walutę użyj potem narzędzia waluty.",
   inputSchema: z.object({
