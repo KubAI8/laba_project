@@ -77,7 +77,7 @@ test("scenariusz: roast → cena → karta → rada; każdy krok korzysta z wyni
   ]);
   const model = agent((seen, step) => {
     if (step === 0) return { tool: "roastMe", input: { poziom: 2, powod: "sam poprosił o roast za odkładanie wyceny" } };
-    if (step === 1) return { tool: "policzCene", input: { liczbaKonsultacji: 6 } };
+    if (step === 1) return { tool: "policzCene", input: { ilosc: 6, cenaJednostkowaPLN: 150, rodzajCeny: "brutto" } };
     if (step === 2) return { tool: "kartaDnia", input: { liczbaKart: 1 } };
     // Temat rady wynika z karty z poprzedniego kroku — tego nie da się zrobić równolegle.
     if (step === 3) return { tool: "radaNaDzis", input: { temat: topicFor(seen) } };

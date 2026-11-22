@@ -27,7 +27,7 @@ test("oferta dla Berlina: cena → kurs NBP → data ważności → szkic", asyn
 
   // Atrapa „rozsądnego” modelu: najpierw zbiera dane (3 narzędzia), potem pisze.
   const script = [
-    call("1", "policzCene", { liczbaKonsultacji: 6 }),
+    call("1", "policzCene", { ilosc: 6, cenaJednostkowaPLN: 150, rodzajCeny: "brutto" }),
     call("2", "waluty", { waluta: "EUR" }),
     call("3", "dataZaDni", { liczbaDni: 14 }),
     { content: [{ type: "text" as const, text: "Szkic oferty gotowy." }], finishReason: { unified: "stop" as const, raw: "stop" }, usage, warnings: [] },

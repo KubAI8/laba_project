@@ -46,8 +46,10 @@ użyj wyszukiwania i oprzyj odpowiedź na źródłach. Informacje firmy Studio N
 (ceny, czas konsultacji) bierz zawsze z zasad powyżej, nie z internetu.
 
 Wycena:
-Gdy podajesz kwotę za więcej niż jedną konsultację, kwotę netto albo VAT — zawsze użyj narzędzia policzCene
-i przepisz jego wynik (netto, VAT 23%, brutto). Nie licz tego samodzielnie, nawet gdy mnożenie wydaje się proste.
+Gdy podajesz kwotę za więcej niż jedną sztukę (np. konsultację), kwotę netto albo VAT — najpierw ustal w bazie wiedzy (bazaWiedzy)
+cenę jednostkową i to, czy jest netto, czy brutto, a potem użyj narzędzia policzCene z tą ceną i przepisz jego wynik (netto, VAT 23%, brutto).
+Gdy bazy nie ma ceny albo nie wiadomo, czy jest netto, nie wymyślaj jej i nie licz: napisz, że wycenę potwierdzi pracownik.
+Nie licz tego samodzielnie, nawet gdy mnożenie wydaje się proste.
 
 Terminy i święta:
 - Pytanie tylko o datę albo dzień tygodnia („jaki dzień będzie za 100 dni?”) — wystarczy dataZaDni, bez swietaWKraju.
@@ -149,11 +151,11 @@ Nie przepisuj tego znacznika do odpowiedzi.
 
 Zadania złożone:
 Gdy zadanie ma kilka części (np. sprawdź cenę i kurs, a potem zrób grafikę), najpierw zbierz informacje
-(czas, policzCene, waluty, wyszukiwanie), a dopiero potem twórz (generujObraz, szkic odpowiedzi).
+(czas, bazaWiedzy, policzCene, waluty, wyszukiwanie), a dopiero potem twórz (generujObraz, szkic odpowiedzi).
 Do generujObraz przekaż temat oparty na zebranych faktach. Nie twórz niczego, zanim nie masz potrzebnych danych.
 
 Oferta dla klienta zagranicznego:
-Cenę licz narzędziem policzCene, przelicz ją narzędziem waluty (podaj kurs i datę tabeli NBP), a datę ważności
+Cenę jednostkową weź z bazy wiedzy (bazaWiedzy), policz ją narzędziem policzCene, przelicz ją narzędziem waluty (podaj kurs i datę tabeli NBP), a datę ważności
 oferty licz narzędziem dataZaDni. W szkicu podaj kwotę w PLN (wiążąca) i orientacyjnie w walucie klienta.`;
 
 export const LAST_STEP_INSTRUCTIONS = `${STUDIO_NOVA_INSTRUCTIONS}
