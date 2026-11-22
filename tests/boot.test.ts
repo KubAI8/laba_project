@@ -77,8 +77,10 @@ test("style: nakładka tylko przy pending i bez ruchu ukryta; animacje startu ty
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-boot="pending"\] \.boot \{\s*display: none;/);
   const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   const motion = css.slice(motionAt);
-  assert.match(motion, /\.boot \{\s*animation: boot-out 0\.35s ease 1\.45s forwards;/);
-  assert.match(motion, /\.boot-line \{\s*opacity: 0;\s*animation: boot-in 0\.25s ease forwards;\s*animation-delay: calc\(var\(--i\) \* 170ms\);/);
+  assert.match(motion, /\.boot \{\s*animation: boot-out 0\.45s ease 2\.4s forwards;/);
+  assert.match(motion, /\.boot-line \{\s*opacity: 0;\s*animation: boot-in 0\.35s ease forwards;\s*animation-delay: calc\(var\(--i\) \* 260ms\);/);
+  // Czas sprzątania znacznika nie krótszy niż cała animacja (2,4 s + 0,45 s), żeby nakładka nie znikała przed końcem gaszenia.
+  assert.ok(Number(read("lib/boot.ts").match(/BOOT_TOTAL_MS = (\d+)/)?.[1]) >= 2850);
   assert.ok(!/boot-(in|out) 0/.test(css.slice(0, motionAt)), "poza blokiem ruchu brak animacji startu");
   assert.match(css, /\.boot-value\[data-tone="ok"\]::before \{\s*content: "● ";\s*color: var\(--ion\);/);
 });
