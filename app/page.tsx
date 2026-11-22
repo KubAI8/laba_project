@@ -6,7 +6,7 @@ import { tomorrowWarsaw } from "../lib/travel";
 import { isConversationId, loadConversationView, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
 import { loadProfile } from "../lib/profile";
-import { listDocuments } from "../lib/knowledge";
+import { countDocuments as countStoredDocuments } from "../lib/knowledge";
 import { bootLines, profileState } from "../lib/boot";
 import Chat from "./chat";
 import Login from "./login";
@@ -14,8 +14,8 @@ import Login from "./login";
 async function countDocuments(supabase: ReturnType<typeof getSupabase>): Promise<number | null> {
   if (!supabase) return null;
   try {
-    const result = await listDocuments(supabase);
-    return result.ok ? result.documents.length : null;
+    const result = await countStoredDocuments(supabase);
+    return result.ok ? result.count : null;
   } catch {
     return null;
   }

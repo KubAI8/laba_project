@@ -3,8 +3,8 @@
    która dryfuje, gdy agent czeka, i rozpędza się oraz rozświetla, gdy pracuje (data-agent na <html>). Odpowiedzi agenta to „strumienie myśli”
    (nitka z węzłem zamiast dymka), kroki narzędzi układają się na pionowym śladzie, panele mają narożniki HUD, a pole wpisywania obwodzi
    obracający się pierścień plazmy, dopóki agent myśli. Kolory: jon (cyjan), plazma (fiolet), słońce (bursztyn) na chłodnej czerni.
-   To warstwa NAD wersją B (app/globals.css), importowana po nim w layout.tsx: nic z B nie jest edytowane, a wyłączenie tego pliku
-   przywraca B. Wszystkie animacje są w ostatnim bloku, tylko dla `prefers-reduced-motion: no-preference`. */
+   To warstwa NAD wersją B (app/globals.css), importowana po nim w layout.tsx: nic z B nie jest edytowane, a czystą wersję B daje gałąź
+   ui-wersja-b (sam brak tego pliku zostawiłby znaczniki i zachowania wizji bez stylów). Wszystkie animacje są w ostatnim bloku, tylko dla `prefers-reduced-motion: no-preference`. */
 @property --angle {
   syntax: "<angle>";
   inherits: false;
@@ -521,7 +521,7 @@ html[data-phase="done"] .composer::before {
 /* Źródła jako konstelacja (app/constellation.tsx): odpowiedź w środku (słońce), dokumenty wokół (plazma), linie w kolorze jonu,
    a grubość linii i kreski „siły sygnału” przy każdym źródle odpowiadają podobieństwu. Numery węzłów = numery na liście. */
 .kb-constellation {
-  display: none;
+  display: block;
   width: 100%;
   max-width: 320px;
   height: auto;
@@ -578,13 +578,8 @@ html[data-phase="done"] .composer::before {
   background: var(--ion);
   box-shadow: 0 0 6px var(--ion);
 }
-/* Konstelacja tylko na dużym ekranie i tylko w prawej kolumnie (ostatnia odpowiedź). Pod odpowiedziami w czacie i na małym ekranie
-   zostaje sama lista z numerami i paskami siły sygnału — wykres byłby tam za mały, żeby coś było widać, i zabierałby wysokość. */
-@media (min-width: 1180px) {
-  .side .kb-constellation {
-    display: block;
-  }
-}
+/* Wykres rysuje tylko prawa kolumna (prop `constellation` w app/answer-panel.tsx), a ta jest widoczna od 1180 px. Pod odpowiedziami
+   w czacie i na małym ekranie zostaje sama lista z numerami i paskami siły sygnału — wykres byłby tam za mały i zabierałby wysokość. */
 
 /* Koszt dnia jako wskaźnik energii (obok licznika w nagłówku): cienki pasek „rdzenia”, wypełniony gradientem jon → plazma → słońce.
    Gradient ma stałą szerokość toru (56 px), więc kolor zależy od poziomu, a nie od długości wypełnienia. Tylko wizualizacja, bez limitu. */

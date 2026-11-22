@@ -5,7 +5,8 @@ import type { KnowledgeSource } from "../lib/knowledge-sources";
 import Constellation, { SignalBars } from "./constellation";
 
 // Źródła z bazy wiedzy pod odpowiedzią: tytuł dokumentu, podobieństwo w procentach i „Pokaż fragment” z dokładnym tekstem fragmentu.
-export default function KnowledgeSources({ sources }: { sources: KnowledgeSource[] }) {
+// constellation: rysuje wykres źródeł (tylko prawa kolumna — pod odpowiedziami w czacie zostaje sama lista).
+export default function KnowledgeSources({ sources, constellation = false }: { sources: KnowledgeSource[]; constellation?: boolean }) {
   const [open, setOpen] = useState<Set<number>>(new Set());
   if (sources.length === 0) return null;
 
@@ -19,7 +20,7 @@ export default function KnowledgeSources({ sources }: { sources: KnowledgeSource
   return (
     <div className="kb-sources">
       <strong>Źródła z bazy wiedzy</strong>
-      <Constellation sources={sources} />
+      {constellation && <Constellation sources={sources} />}
       <ul>
         {sources.map((source, index) => (
           <li key={`${source.tytul}-${index}`} className="kb-source">

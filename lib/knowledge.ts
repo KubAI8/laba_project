@@ -231,6 +231,13 @@ export async function findDocumentsByTitle(
   return { ok: true, ids: (data ?? []).filter((row) => sameTitle(row.title, title)).map((row) => row.id) };
 }
 
+// Sama liczba dokumentów (zapytanie `head` — baza nie odsyła wierszy ani nie liczy fragmentów), np. do sekwencji startu.
+export async function countDocuments(db: SupabaseClient): Promise<{ ok: true; count: number } | { ok: false; message: string }> {
+  const { count, error } = await db.from("documents").select("id", { count: "exact", head: true });
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, count: count ?? 0 };
+}
+
 // Lista do formularza: tytuł (nazwa źródła), data dodania (wersja) i liczba fragmentów. Najnowsze na górze.
 export async function listDocuments(
   db: SupabaseClient,

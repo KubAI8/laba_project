@@ -52,7 +52,7 @@ export default function AnswerPanel({
               </ul>
             </div>
           )}
-          <KnowledgeSources sources={knowledgeSources} />
+          <KnowledgeSources sources={knowledgeSources} constellation />
           {webSources.length > 0 && (
             <div className="kb-sources">
               <strong>Źródła z internetu</strong>

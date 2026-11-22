@@ -57,6 +57,7 @@ test("podpięcie: skrypt w head layoutu, dane z serwera w page, nakładka w czac
   assert.match(read("app/layout.tsx"), /<InlineScript html=\{THEME_SCRIPT\} \/>\s*<InlineScript html=\{BOOT_SCRIPT\} \/>/);
   const page = read("app/page.tsx");
   assert.match(page, /const documentsPromise = countDocuments\(supabase\);/);
+  assert.match(page, /const result = await countStoredDocuments\(supabase\);\s*return result\.ok \? result\.count : null;/, "sam licznik (head), bez pobierania listy");
   assert.match(page, /bootLines\(\{ documents: await documentsPromise, profile: profileState\(profile\), name: profileName \}\)/);
   assert.match(page, /bootLines=\{lines\}/);
   assert.match(page, /catch \{\s*return null;\s*\}/, "błąd bazy = null, nie wywrotka");

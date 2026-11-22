@@ -141,7 +141,7 @@ const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "
 // Miniatura jako przycisk: klik powiększa obraz w czacie zamiast otwierać nową kartę.
 const thumbButton = { padding: 0, border: "none", background: "none", cursor: "zoom-in", display: "block" } as const;
 
-// Sigile narzędzi (monochromatyczne znaki geometryczne zamiast emoji, spójne z NEXUS 2100) na liście kroków; obok emoji pokazujemy nazwę (toolDisplayName).
+// Sigile narzędzi (monochromatyczne znaki geometryczne zamiast emoji, spójne z NEXUS 2100) na liście kroków; obok sigila pokazujemy nazwę (toolDisplayName).
 // Nazwa narzędzia na liście kroków — wyszukiwanie po polsku, reszta tak jak w agencie.
 const TOOL_DISPLAY_NAMES: Record<string, string> = { web_search: "wyszukiwanie", searchKnowledge: "baza wiedzy" };
 const toolDisplayName = (name: string) => TOOL_DISPLAY_NAMES[name] ?? name;
@@ -309,7 +309,8 @@ export default function Chat({
   useEffect(() => {
     const firstRun = seenToolCallsRef.current === null;
     const seen = (seenToolCallsRef.current ??= new Set());
-    for (const message of messages) {
+    // Nowe wywołania pojawiają się tylko w ostatniej wiadomości; pełny przegląd (oznaczenie historii jako widzianej) tylko za pierwszym razem.
+    for (const message of firstRun ? messages : messages.slice(-1)) {
       for (const part of message.parts) {
         if (!isToolUIPart(part) || seen.has(part.toolCallId)) continue;
         seen.add(part.toolCallId);
@@ -893,23 +894,21 @@ export default function Chat({
           </button>
         </form>
 
-        {/* Etykieta i chipsy w jednym wierszu (display: contents na wewnętrznym kontenerze), żeby nie zabierać wysokości oknu rozmowy. */}
+        {/* Etykieta i chipsy w jednym wierszu, żeby nie zabierać wysokości oknu rozmowy. */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6, fontSize: 13 }}>
           <span className="subtle">Pomysły na obraz (kliknij, żeby wstawić opis):</span>
-          <div style={{ display: "contents" }}>
-            {IMAGE_PROMPT_SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => setInput(suggestion)}
-                disabled={isBusy}
-                title={suggestion}
-                className="chip"
-              >
-                {suggestion.split(":")[0]}
-              </button>
-            ))}
-          </div>
+          {IMAGE_PROMPT_SUGGESTIONS.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => setInput(suggestion)}
+              disabled={isBusy}
+              title={suggestion}
+              className="chip"
+            >
+              {suggestion.split(":")[0]}
+            </button>
+          ))}
         </div>
       </div>
         </div>

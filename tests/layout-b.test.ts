@@ -27,7 +27,7 @@ test("panel odpowiedzi używa tego samego filtra „zacytowane” co kopia pod o
   assert.match(chat, /message\.id === lastAssistant\?\.id \? " msg-panelled" : ""/, "inline chowa się tylko przy ostatniej odpowiedzi");
   assert.match(chat, /className="msg-steps"/);
   assert.match(chat, /className="msg-websources"/);
-  assert.match(read("app/answer-panel.tsx"), /<KnowledgeSources sources=\{knowledgeSources\} \/>/);
+  assert.match(read("app/answer-panel.tsx"), /<KnowledgeSources sources=\{knowledgeSources\}( constellation)? \/>/);
 });
 
 test("panel odpowiedzi pokazuje zapytania do bazy (treść i `ile`), żeby było widać, o co agent pytał", () => {

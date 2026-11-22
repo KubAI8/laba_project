@@ -14,7 +14,7 @@ test("nexus.css jest importowany PO globals.css (jest warstwą nad wersją B, a 
   const globals = layout.indexOf('import "./globals.css";');
   const nexusImport = layout.indexOf('import "./nexus.css";');
   assert.ok(globals >= 0 && nexusImport > globals);
-  assert.match(layout, /Usunięcie tego importu przywraca wersję B/);
+  assert.match(layout, /Czystą wersję B daje gałąź ui-wersja-b/, "uczciwy opis: sam import nie cofa zachowań wizji");
 });
 
 test("animacje tylko w bloku prefers-reduced-motion: no-preference, a bez ruchu zostają statyczne wersje (pierścień, węzły, kursor)", () => {

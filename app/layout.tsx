@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
-// Wizja „NEXUS 2100”: osobna warstwa NAD wersją B, ładowana po niej. Usunięcie tego importu przywraca wersję B.
+// Wizja „NEXUS 2100”: warstwa stylów NAD wersją B (globals.css), ładowana po niej. Czystą wersję B daje gałąź ui-wersja-b — sam brak
+// tego importu zostawiłby znaczniki i zachowania wizji (sigile, karty, sekwencja startu, styl obrazów, nowa rozmowa po logowaniu) bez stylów.
 import "./nexus.css";
 import { THEME_SCRIPT } from "../lib/theme";
 import { BOOT_SCRIPT } from "../lib/boot";

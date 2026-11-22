@@ -39,7 +39,7 @@ test("układ: węzły równo na elipsie, pierwszy u góry, przy dwóch po bokach
 
 test("lista źródeł: konstelacja nad listą, numer węzła = numer na liście, kreski siły sygnału, tekst „podobieństwo X%” i „Pokaż fragment” zostają", () => {
   const list = read("app/knowledge-sources.tsx");
-  assert.match(list, /<Constellation sources=\{sources\} \/>/);
+  assert.match(list, /\{constellation && <Constellation sources=\{sources\} \/>\}/);
   assert.match(list, /<span className="kb-index" aria-hidden="true">\{index \+ 1\}<\/span>/);
   assert.match(list, /<SignalBars procent=\{source\.procent\} \/>/);
   assert.match(list, /podobieństwo \{source\.procent\}%/);
@@ -61,9 +61,9 @@ test("style: linie rysują się tylko bez prefers-reduced-motion, a bez ruchu s�
   assert.match(css, /\.kb-node circle \{\s*fill: var\(--surface-strong\);\s*stroke: var\(--plasma\);/);
   assert.match(css, /\.kb-node text \{[^}]*fill: var\(--text\);/, "numer w węźle w kolorze tekstu (kontrast)");
   assert.match(css, /\.kb-signal i\.on \{\s*background: var\(--ion\);/);
-  // Wykres tylko na dużym ekranie i tylko w prawej kolumnie; wszędzie indziej (czat, mały ekran) sama lista z paskami.
-  assert.match(css, /\.kb-constellation \{\s*display: none;/, "domyślnie ukryty");
-  assert.match(css, /@media \(min-width: 1180px\) \{\s*\.side \.kb-constellation \{\s*display: block;/);
-  assert.ok(!/\.msg \.kb-constellation/.test(css), "żadnych wyjątków dla czatu — domyślnie ukryty");
-  assert.match(read("app/answer-panel.tsx"), /<KnowledgeSources sources=\{knowledgeSources\} \/>/, "kolumna po prawej renderuje źródła razem z konstelacją");
+  // Wykres rysuje tylko prawa kolumna (prop `constellation`), widoczna od 1180 px; pod odpowiedziami w czacie sama lista z paskami.
+  assert.match(css, /\.kb-constellation \{\s*display: block;/);
+  assert.ok(!/\.side \.kb-constellation|\.msg \.kb-constellation/.test(css), "bez wyjątków CSS: o obecności wykresu decyduje prop");
+  assert.match(read("app/answer-panel.tsx"), /<KnowledgeSources sources=\{knowledgeSources\} constellation \/>/, "kolumna po prawej renderuje wykres");
+  assert.match(read("app/chat.tsx"), /<KnowledgeSources sources=\{knowledgeSources\} \/>/, "czat bez wykresu");
 });

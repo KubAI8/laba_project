@@ -15,7 +15,8 @@ const label = (name: string) => new RegExp(`^\\s*\\**\\s*${name}\\s*\\**\\s*:\\s
 const CATEGORY = label("Kategoria");
 const DRAFT = label("Szkic");
 const REVIEW = label("Do sprawdzenia");
-const SOURCE = /^\s*◈\s*Źródło\s*:/i;
+// Linia źródła: „◈ Źródło:” (obecny zapis) albo „\u{1F4CE} Źródło:” (spinacz — z rozmów zapisanych przed zmianą sigili).
+const SOURCE = /^\s*(?:◈|\u{1F4CE})\s*Źródło\s*:/iu;
 const NEEDS_REVIEW = /[;,]?\s*needs_review\s*=\s*(true|false)\s*\.?/i;
 
 export function parseReview(raw: string): AnswerReview {
