@@ -1,3 +1,4 @@
+import { embed } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 // Model embeddingów bazy wiedzy (RAG). Ten sam model służy do zapisu dokumentów i do pytań —
@@ -8,4 +9,11 @@ export function getEmbeddingModel() {
   const modelId = process.env.OPENROUTER_EMBEDDING_MODEL;
   if (!apiKey || !modelId) return null;
   return { modelId, model: createOpenRouter({ apiKey }).textEmbeddingModel(modelId) };
+}
+
+// Embedding jednego pytania (tym samym modelem co dokumenty) albo null, gdy model nie jest skonfigurowany.
+export function getQueryEmbedder(): ((text: string) => Promise<number[]>) | null {
+  const embedding = getEmbeddingModel();
+  if (!embedding) return null;
+  return async (value) => (await embed({ model: embedding.model, value })).embedding;
 }

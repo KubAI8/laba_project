@@ -34,6 +34,8 @@ import { isConversationId, messageContent, saveExchange, titleFromText } from ".
 import { startRun, watchRun } from "../../../lib/conversation-runs";
 import { nameConversation } from "../../../lib/conversation-title";
 import { getSupabase } from "../../../lib/supabase";
+import { createKnowledgeTool } from "../../../lib/knowledge-tool";
+import { getQueryEmbedder } from "../../../lib/model";
 import { createChatMetadata } from "../../../lib/step-limit";
 import { getUsdPlnRate } from "../../../lib/cost";
 import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
@@ -181,6 +183,7 @@ async function streamChat({
     czas,
     notatki,
     zapiszProfil: createProfileTool(db),
+    bazaWiedzy: createKnowledgeTool(db, getQueryEmbedder()),
     diagnostyka: createDiagnosticsTool({ modelId: model, maxSteps: MAX_STEPS, toolNames: () => Object.keys(tools) }),
     dataZaDni,
     policzCene,

@@ -152,6 +152,7 @@ const TOOL_LABELS: Record<string, string> = {
   radaNaDzis: "🧘",
   roastMe: "🔥",
   zapiszProfil: "🧠",
+  bazaWiedzy: "📚",
   generujObraz: "🎨",
 };
 
