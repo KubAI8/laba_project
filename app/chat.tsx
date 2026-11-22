@@ -15,6 +15,7 @@ import { collectKnowledgeQueries, collectKnowledgeSources, filterCitedSources } 
 import KnowledgeSources from "./knowledge-sources";
 import ChatSidebar from "./chat-sidebar";
 import AnswerPanel from "./answer-panel";
+import AnswerText from "./answer-text";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
 import { formatCost, formatTokens, type Cost } from "../lib/cost-format";
@@ -550,7 +551,11 @@ export default function Chat({
                 {/* Znacznik mówcy w stylu systemu (USER / AGENT); spacja po nim dla czytników ekranu i kopiowania tekstu. */}
                 <strong className="speaker">{message.role === "user" ? "User" : "Agent"}</strong>{" "}
                 {message.parts.map((part, i) =>
-                  part.type === "text" ? <span key={i}>{part.text}</span> : null,
+                  part.type !== "text" ? null : message.role === "assistant" ? (
+                    <AnswerText key={i} text={part.text} />
+                  ) : (
+                    <span key={i}>{part.text}</span>
+                  ),
                 )}
                 {stopReason && hasText && (
                   <div className="warn" style={{ fontSize: 12, marginTop: 4 }}>

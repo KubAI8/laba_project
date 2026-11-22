@@ -211,6 +211,68 @@ html::before {
   margin-left: 2px;
   color: var(--ion);
 }
+/* Odpowiedź jako raport systemu (app/answer-text.tsx): kategoria jako znacznik obok AGENT, didaskalia przygaszoną kursywą,
+   linia źródła w mono, a „Do sprawdzenia” jako linia statusu z sygnałem needs_review (kolor tylko na obrysie i znaku,
+   tekst zawsze w kolorze tekstu, więc kontrast się nie zmienia). */
+.answer-category {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--ion);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  color: var(--ion);
+}
+.answer-aside {
+  font-style: italic;
+  color: var(--muted);
+}
+.answer-source {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.answer-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.answer-flag {
+  padding: 1px 8px;
+  border: 1px solid var(--ion);
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.answer-flag > span {
+  color: var(--ion);
+}
+.answer-review[data-review="true"] .answer-flag {
+  border-color: var(--solar);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--solar) 45%, transparent);
+}
+.answer-review[data-review="true"] .answer-flag > span {
+  color: var(--solar);
+}
+.answer-note {
+  color: var(--muted);
+}
+
 .msg-user {
   border-radius: 18px 18px 4px 18px;
   box-shadow: 0 0 0 1px rgba(194, 0, 143, 0.5), 0 10px 40px rgba(122, 31, 224, 0.35);
