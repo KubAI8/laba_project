@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import "./globals.css";
 import { THEME_SCRIPT } from "../lib/theme";
+import AuthWatcher from "./auth-watcher";
 import InlineScript from "./inline-script";
 
 export const metadata = {
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <InlineScript html={THEME_SCRIPT} />
       </head>
       <body>
+        <AuthWatcher />
         {children}
       </body>
     </html>

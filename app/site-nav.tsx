@@ -38,11 +38,12 @@ function AccountMenu() {
   }, [open]);
 
   async function handleLogout() {
-    // signOut kasuje sesję (ciasteczka) i unieważnia ją w Supabase. Twarde przejście na /login czyści też pamięć stron.
+    // signOut kasuje sesję (ciasteczka) i unieważnia ją w Supabase. Twarde przejście (nowy dokument, a nie nawigacja Next)
+    // wyrzuca z pamięci przeglądarki rozmowę, historię i profil, a replace usuwa chronioną stronę z listy „Wstecz”.
     try {
       await createClient().auth.signOut();
     } finally {
-      window.location.assign("/login");
+      window.location.replace("/login");
     }
   }
 

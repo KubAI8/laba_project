@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "../../lib/auth/client";
+import { DEFAULT_AFTER_LOGIN, safeNextPath } from "../../lib/auth/redirect";
 import { GENERIC_AUTH_ERROR, MIN_PASSWORD_LENGTH, MISSING_CONFIG_ERROR, authErrorMessage } from "../../lib/auth/errors";
 import ThemeToggle from "../theme-toggle";
 
 type Mode = "login" | "signup";
 
-export default function LoginForm() {
+export default function LoginForm({ next = DEFAULT_AFTER_LOGIN }: { next?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -18,14 +19,15 @@ export default function LoginForm() {
   const [isBusy, setIsBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  function switchMode(next: Mode) {
-    setMode(next);
+  function switchMode(target: Mode) {
+    setMode(target);
     setError("");
     setInfo("");
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (isBusy) return; // drugi Enter w trakcie logowania nie wysyła formularza ponownie
     setError("");
     setInfo("");
 
@@ -43,6 +45,8 @@ export default function LoginForm() {
     }
 
     setIsBusy(true);
+    // Po udanym wejściu przycisk zostaje zablokowany aż do zmiany strony (inaczej odblokowałby się tuż przed przejściem).
+    let leaving = false;
     try {
       const supabase = createClient();
       const credentials = { email: email.trim(), password };
@@ -78,13 +82,14 @@ export default function LoginForm() {
       }
 
       // Sesja jest już w ciasteczkach. refresh() każe serwerowi przeczytać je od nowa, zanim pokaże czat.
-      router.replace("/");
+      leaving = true;
+      router.replace(safeNextPath(next) ?? DEFAULT_AFTER_LOGIN);
       router.refresh();
     } catch (caught) {
       console.warn("Logowanie: nieoczekiwany błąd", caught); // widoczne w konsoli przeglądarki, do diagnozy
       setError(GENERIC_AUTH_ERROR);
     } finally {
-      setIsBusy(false);
+      if (!leaving) setIsBusy(false);
     }
   }
 
@@ -104,6 +109,7 @@ export default function LoginForm() {
           role="tab"
           aria-selected={!isSignup}
           className={`btn btn-ghost btn-small${!isSignup ? " nav-current" : ""}`}
+          disabled={isBusy}
           onClick={() => switchMode("login")}
         >
           Zaloguj się
@@ -113,6 +119,7 @@ export default function LoginForm() {
           role="tab"
           aria-selected={isSignup}
           className={`btn btn-ghost btn-small${isSignup ? " nav-current" : ""}`}
+          disabled={isBusy}
           onClick={() => switchMode("signup")}
         >
           Załóż konto

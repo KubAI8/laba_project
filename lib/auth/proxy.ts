@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthEnv } from "./config";
+import { safeNextPath } from "./redirect";
 
 // Odświeżanie sesji i przekierowanie niezalogowanych na /login. Wzorzec z oficjalnego przykładu Supabase
 // (lib/supabase/proxy.ts), z trzema zmianami dla tego projektu:
@@ -42,7 +43,11 @@ export async function updateSession(request: NextRequest) {
   const isLogin = path === "/login" || path.startsWith("/login/");
 
   if (!signedIn && !isApi && !isLogin) {
-    const redirect = NextResponse.redirect(new URL("/login", request.url));
+    // Zapamiętujemy, dokąd chciał wejść; po zalogowaniu strona /login odesła go tam (tylko ścieżki wewnątrz aplikacji).
+    const loginUrl = new URL("/login", request.url);
+    const next = safeNextPath(path + request.nextUrl.search);
+    if (next && next !== "/") loginUrl.searchParams.set("next", next);
+    const redirect = NextResponse.redirect(loginUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }

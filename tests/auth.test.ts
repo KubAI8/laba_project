@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { GENERIC_AUTH_ERROR, MIN_PASSWORD_LENGTH, authErrorMessage } from "../lib/auth/errors.ts";
+import { safeNextPath } from "../lib/auth/redirect.ts";
 
 async function listFiles(dir: string, match: RegExp): Promise<string[]> {
   const out: string[] = [];
@@ -86,7 +87,7 @@ test("strony: każda poza /login przekierowuje niezalogowanego, zanim przeczyta 
     }
   }
   const login = await readFile("app/login/page.tsx", "utf8");
-  assert.match(login, /if \(await getUser\(\)\) redirect\("\/"\)/, "zalogowany nie siedzi na /login");
+  assert.match(login, /if \(await getUser\(\)\) redirect\(next\)/, "zalogowany nie siedzi na /login");
 });
 
 test("proxy: odświeża sesję, nie przekierowuje /api ani /login, a brak konfiguracji to brak dostępu", async () => {
@@ -120,7 +121,7 @@ test("formularz: dwie zakładki, minimum 8 znaków i przejście do czatu po sukc
   assert.match(form, /Załóż konto/);
   assert.equal(MIN_PASSWORD_LENGTH, 8);
   assert.match(form, /password\.length < MIN_PASSWORD_LENGTH/);
-  assert.match(form, /router\.replace\("\/"\)/);
+  assert.match(form, /router\.replace\(safeNextPath\(next\) \?\? DEFAULT_AFTER_LOGIN\)/);
   assert.match(form, /Konto zostało założone\. Przechodzę do czatu/, "po udanej rejestracji użytkownik widzi potwierdzenie");
   assert.match(form, /identities\?\.length === 0/, "istniejące konto przy włączonym potwierdzaniu e-maili");
 });
