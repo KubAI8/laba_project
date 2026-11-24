@@ -121,5 +121,6 @@ test("formularz: dwie zakładki, minimum 8 znaków i przejście do czatu po sukc
   assert.equal(MIN_PASSWORD_LENGTH, 8);
   assert.match(form, /password\.length < MIN_PASSWORD_LENGTH/);
   assert.match(form, /router\.replace\("\/"\)/);
+  assert.match(form, /Konto zostało założone\. Przechodzę do czatu/, "po udanej rejestracji użytkownik widzi potwierdzenie");
   assert.match(form, /identities\?\.length === 0/, "istniejące konto przy włączonym potwierdzaniu e-maili");
 });

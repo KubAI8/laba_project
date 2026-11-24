@@ -72,6 +72,9 @@ export default function LoginForm() {
           setPassword("");
           return;
         }
+        // Konto powstało i od razu jest sesja: krótko to potwierdzamy, zanim przejdziemy do czatu.
+        setInfo("Konto zostało założone. Przechodzę do czatu…");
+        await new Promise((resolve) => setTimeout(resolve, 1500));
       }
 
       // Sesja jest już w ciasteczkach. refresh() każe serwerowi przeczytać je od nowa, zanim pokaże czat.
