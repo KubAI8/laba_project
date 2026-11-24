@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { requireSession } from "../../../../lib/session";
+import { requireSession } from "../../../../lib/auth/user";
 import { compareRequestSchema, compareTrips } from "../../../../lib/travel-compare";
 import { describeModelError } from "../../../../lib/images";
 

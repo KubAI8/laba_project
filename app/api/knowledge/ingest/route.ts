@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { embedMany } from "ai";
-import { requireSession } from "../../../../lib/session";
+import { requireSession } from "../../../../lib/auth/user";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
 import { KNOWLEDGE_DIR, parseDocument, replaceDocument } from "../../../../lib/knowledge";

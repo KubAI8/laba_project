@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createClient } from "../lib/auth/client";
 import ThemeToggle from "./theme-toggle";
 
 export type NavPage = "chat" | "history" | "profile" | "upload";
@@ -37,8 +38,12 @@ function AccountMenu() {
   }, [open]);
 
   async function handleLogout() {
-    await fetch("/api/logout", { method: "POST" });
-    window.location.reload();
+    // signOut kasuje sesję (ciasteczka) i unieważnia ją w Supabase. Twarde przejście na /login czyści też pamięć stron.
+    try {
+      await createClient().auth.signOut();
+    } finally {
+      window.location.assign("/login");
+    }
   }
 
   return (
@@ -69,9 +74,29 @@ function AccountMenu() {
   );
 }
 
+// E-mail zalogowanej osoby do nagłówka. To wyłącznie podpis w interfejsie — o dostępie decyduje serwer,
+// więc wystarczy lokalny odczyt sesji (getSession), bez zapytania do sieci. Przed odczytem pole jest puste.
+function useSignedInEmail() {
+  const [email, setEmail] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (!cancelled) setEmail(data.session?.user.email ?? "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return email;
+}
+
 // Jedna nawigacja dla wszystkich stron: te same przyciski w tej samej kolejności, a bieżąca strona jest podświetlona.
 // Strony bez własnej pozycji w menu (np. asystent podróży) nie podświetlają nic.
 export default function SiteNav({ current }: { current?: NavPage }) {
+  const email = useSignedInEmail();
   return (
     <nav className="header-actions" aria-label="Nawigacja">
       {LINKS.map((link) => (
@@ -89,6 +114,11 @@ export default function SiteNav({ current }: { current?: NavPage }) {
           <span className="nav-label">{link.label}</span>
         </Link>
       ))}
+      {email && (
+        <span className="nav-email" title={`Zalogowano jako ${email}`}>
+          {email}
+        </span>
+      )}
       <AccountMenu />
     </nav>
   );

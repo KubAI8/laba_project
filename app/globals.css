@@ -1458,3 +1458,31 @@ html::after {
     display: none;
   }
 }
+
+/* ---------- konta: zakładki na /login i e-mail w nagłówku ---------- */
+.login-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+.login .login-form {
+  flex-direction: column;
+  margin-top: 16px;
+}
+.login .subtle[role="status"] {
+  margin-top: 16px;
+}
+.nav-email {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+@media (max-width: 720px) {
+  .nav-email {
+    display: none;
+  }
+}

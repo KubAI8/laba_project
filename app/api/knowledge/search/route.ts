@@ -1,5 +1,5 @@
 import { embed } from "ai";
-import { requireSession } from "../../../../lib/session";
+import { requireSession } from "../../../../lib/auth/user";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
 import { MAX_QUERY_LENGTH, searchKnowledge } from "../../../../lib/knowledge";

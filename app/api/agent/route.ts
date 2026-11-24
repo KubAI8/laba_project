@@ -8,7 +8,7 @@ import {
   toUIMessageStream,
 } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { requireSession } from "../../../lib/session";
+import { requireSession } from "../../../lib/auth/user";
 import { MAX_MESSAGE_LENGTH, hasOnlyConversationRoles, readAnalyzeMessage } from "../../../lib/request-guards";
 import { describeModelError, findInvalidImagePart, IMAGE_MODEL_ID } from "../../../lib/images";
 import { LAST_STEP_INSTRUCTIONS, MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../../../lib/chat-instructions";

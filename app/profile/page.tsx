@@ -1,15 +1,13 @@
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, isValidSession } from "../../lib/session";
+import { redirect } from "next/navigation";
+import { getUser } from "../../lib/auth/user";
 import { profileRows, readProfile, type Profile } from "../../lib/profile";
 import { getSupabase } from "../../lib/supabase";
-import Login from "../login";
 import SiteNav from "../site-nav";
 import ProfileEditor from "./profile-editor";
 
 // Profil użytkownika, który agent zapamiętał — tylko po zalogowaniu. Dane czyta serwer, edycja idzie przez /api/profile.
 export default async function ProfilePage() {
-  const cookieStore = await cookies();
-  if (!isValidSession(cookieStore.get(SESSION_COOKIE)?.value)) return <Login />;
+  if (!(await getUser())) redirect("/login");
 
   let profile: Profile = { name: null, preferences: {} };
   let failed = false;

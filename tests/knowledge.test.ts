@@ -397,5 +397,5 @@ test("trasy bazy wiedzy: sesja jest sprawdzana przed bazą i modelem (bez sesji 
     }
   }
   const page = await readFile("app/upload/page.tsx", "utf8");
-  assert.ok(page.indexOf("isValidSession") < page.indexOf("listDocuments(db)"), "lista dokumentów czytana dopiero po sprawdzeniu sesji");
+  assert.ok(page.indexOf("await getUser()") > 0 && page.indexOf("await getUser()") < page.indexOf("listDocuments(db)"), "lista dokumentów czytana dopiero po sprawdzeniu sesji");
 });

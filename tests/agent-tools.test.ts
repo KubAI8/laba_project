@@ -114,8 +114,18 @@ test("notatki: zapis i odczyt; zapis bez treści odrzuca schemat", async () => {
 });
 
 test("diagnostyka: zmienne środowiskowe tylko jako tak/nie, bez wartości", () => {
-  const status = envStatus({ OPENROUTER_API_KEY: "sk-tajne", OPENROUTER_MODEL: "x/y", CHAT_PASSWORD: " ", SESSION_SECRET: undefined });
-  assert.deepEqual(status, { OPENROUTER_API_KEY: "tak", OPENROUTER_MODEL: "tak", CHAT_PASSWORD: "nie", SESSION_SECRET: "nie" });
+  const status = envStatus({
+    OPENROUTER_API_KEY: "sk-tajne",
+    OPENROUTER_MODEL: "x/y",
+    NEXT_PUBLIC_SUPABASE_URL: " ",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: undefined,
+  });
+  assert.deepEqual(status, {
+    OPENROUTER_API_KEY: "tak",
+    OPENROUTER_MODEL: "tak",
+    NEXT_PUBLIC_SUPABASE_URL: "nie",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "nie",
+  });
   assert.ok(!JSON.stringify(status).includes("sk-tajne"));
 });
 

@@ -1,20 +1,17 @@
 import { randomUUID } from "node:crypto";
 import type { UIMessage } from "ai";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, isValidSession } from "../lib/session";
+import { redirect } from "next/navigation";
+import { getUser } from "../lib/auth/user";
 import { tomorrowWarsaw } from "../lib/travel";
 import { isConversationId, loadConversationView, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
 import { loadProfile } from "../lib/profile";
 import Chat from "./chat";
-import Login from "./login";
 
-// Komponent serwerowy: decyzję „czat czy hasło” podejmuje serwer, nie przeglądarka.
+// Komponent serwerowy: decyzję „czat czy logowanie” podejmuje serwer, nie przeglądarka.
 // ?c=<id> otwiera wskazaną rozmowę (z /history); bez niego wraca ostatnia.
 export default async function Home({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
-  const cookieStore = await cookies();
-  const loggedIn = isValidSession(cookieStore.get(SESSION_COOKIE)?.value);
-  if (!loggedIn) return <Login />;
+  if (!(await getUser())) redirect("/login");
 
   const requested = (await searchParams).c;
   let conversationId: string | undefined;
