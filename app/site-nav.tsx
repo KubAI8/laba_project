@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "../lib/auth/client";
+import { createClient, goToLogin } from "../lib/auth/client";
 import ThemeToggle from "./theme-toggle";
 
 export type NavPage = "chat" | "history" | "profile" | "upload";
@@ -43,7 +43,7 @@ function AccountMenu() {
     try {
       await createClient().auth.signOut();
     } finally {
-      window.location.replace("/login");
+      goToLogin();
     }
   }
 

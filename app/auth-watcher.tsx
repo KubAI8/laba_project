@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { createClient } from "../lib/auth/client";
+import { createClient, goToLogin } from "../lib/auth/client";
 
 // Dwa zabezpieczenia przed „starymi danymi na ekranie po wylogowaniu”:
 // 1) Przycisk „Wstecz” w niektórych przeglądarkach (pamięć stron bfcache) przywraca stronę wprost z pamięci, bez pytania serwera.
@@ -18,7 +18,7 @@ export default function AuthWatcher() {
     if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
       const { data } = createClient().auth.onAuthStateChange((event) => {
         if (event === "SIGNED_OUT" && !window.location.pathname.startsWith("/login")) {
-          window.location.replace("/login");
+          goToLogin();
         }
       });
       unsubscribe = () => data.subscription.unsubscribe();

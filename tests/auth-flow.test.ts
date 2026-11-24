@@ -51,9 +51,14 @@ test("proxy zapamiętuje cel, strona logowania i formularz go używają, a przyc
 test("wylogowanie: twarde przejście na /login, a powrót z pamięci stron i wylogowanie w innej karcie odświeżają widok", async () => {
   const nav = await readFile("app/site-nav.tsx", "utf8");
   assert.match(nav, /auth\.signOut\(\)/);
-  assert.match(nav, /window\.location\.replace\("\/login"\)/);
+  assert.match(nav, /goToLogin\(\)/);
   const watcher = await readFile("app/auth-watcher.tsx", "utf8");
   assert.match(watcher, /event\.persisted/);
   assert.match(watcher, /SIGNED_OUT/);
+  assert.match(watcher, /goToLogin\(\)/);
+  const client = await readFile("lib/auth/client.ts", "utf8");
+  assert.match(client, /window\.location\.replace\("\/login"\)/, "twarde przejście, które usuwa chronioną stronę z historii");
+  assert.match(client, /if \(leavingToLogin\) return/, "tylko jedna nawigacja, nawet gdy wołają ją dwa miejsca naraz");
+  assert.equal((nav + watcher).includes("location.replace"), false, "nawigacja tylko przez goToLogin");
   assert.match(await readFile("app/layout.tsx", "utf8"), /<AuthWatcher \/>/);
 });
