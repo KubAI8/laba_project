@@ -2,9 +2,11 @@
 // Supabase zwraca stabilny kod (error.code); komunikat po angielsku (error.message) bywa zmieniany, więc nie na nim polegamy.
 export const MIN_PASSWORD_LENGTH = 8;
 
-export type AuthErrorLike = { code?: string; status?: number; message?: string } | null | undefined;
+export type AuthErrorLike = { code?: string; status?: number; message?: string; name?: string } | null | undefined;
 
 export const GENERIC_AUTH_ERROR = "Nie udało się. Spróbuj ponownie za chwilę.";
+export const MISSING_CONFIG_ERROR =
+  "Brak konfiguracji logowania: uzupełnij NEXT_PUBLIC_SUPABASE_URL i NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY w pliku .env.local i uruchom serwer od nowa.";
 
 export function authErrorMessage(error: AuthErrorLike): string {
   switch (error?.code) {
@@ -19,10 +21,8 @@ export function authErrorMessage(error: AuthErrorLike): string {
       return "Adres e-mail nie jest jeszcze potwierdzony. Kliknij link z wiadomości, którą wysłaliśmy.";
   }
 
-  // TODO(human): zdecyduj, co użytkownik zobaczy w pozostałych sytuacjach. Poniżej działa rozsądna wersja
-  // domyślna — popraw teksty albo dodaj kolejne kody (np. "signup_disabled", "email_address_invalid",
-  // "over_request_rate_limit", "over_email_send_rate_limit"). Pamiętaj: komunikat nie może zdradzać,
-  // czy dany e-mail ma konto, gdy chodzi o logowanie.
+  // Pozostałe sytuacje. Przy logowaniu nigdy nie zdradzamy, czy dany e-mail ma konto (stąd jeden ogólny
+  // komunikat dla złego loginu lub hasła powyżej); konkretniejsi jesteśmy tylko tam, gdzie nic nie ujawniamy.
   if (error?.code === "over_request_rate_limit" || error?.code === "over_email_send_rate_limit" || error?.status === 429) {
     return "Za dużo prób. Odczekaj chwilę i spróbuj ponownie.";
   }
@@ -31,6 +31,10 @@ export function authErrorMessage(error: AuthErrorLike): string {
   }
   if (error?.code === "signup_disabled") {
     return "Zakładanie nowych kont jest wyłączone.";
+  }
+  // Brak internetu albo niedostępny serwer logowania: biblioteka nie ma wtedy kodu, tylko nazwę błędu lub status 0.
+  if (error?.name === "AuthRetryableFetchError" || error?.status === 0) {
+    return "Brak połączenia z serwerem logowania. Sprawdź internet i spróbuj ponownie.";
   }
   return GENERIC_AUTH_ERROR;
 }

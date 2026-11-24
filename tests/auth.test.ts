@@ -106,6 +106,9 @@ test("błędy logowania i rejestracji są po polsku", () => {
   assert.match(authErrorMessage({ code: "email_exists" }), /już istnieje/);
   assert.match(authErrorMessage({ code: "weak_password" }), new RegExp(`co najmniej ${MIN_PASSWORD_LENGTH} znaków`));
   assert.match(authErrorMessage({ code: "over_request_rate_limit" }), /Za dużo prób/);
+  assert.match(authErrorMessage({ code: "email_address_invalid" }), /poprawny adres e-mail/);
+  assert.match(authErrorMessage({ code: "signup_disabled" }), /wyłączone/);
+  assert.match(authErrorMessage({ name: "AuthRetryableFetchError", status: 0 }), /Brak połączenia/);
   assert.equal(authErrorMessage({ code: "cos_nowego", message: "Some English text" }), GENERIC_AUTH_ERROR);
   assert.equal(authErrorMessage(null), GENERIC_AUTH_ERROR);
   assert.ok(!/[Ii]nvalid|[Uu]ser|[Pp]assword/.test(authErrorMessage({ code: "x", message: "Invalid login credentials" })), "angielski tekst Supabase nie trafia do użytkownika");

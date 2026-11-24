@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "../../lib/auth/client";
-import { GENERIC_AUTH_ERROR, MIN_PASSWORD_LENGTH, authErrorMessage } from "../../lib/auth/errors";
+import { GENERIC_AUTH_ERROR, MIN_PASSWORD_LENGTH, MISSING_CONFIG_ERROR, authErrorMessage } from "../../lib/auth/errors";
 import ThemeToggle from "../theme-toggle";
 
 type Mode = "login" | "signup";
@@ -32,6 +32,13 @@ export default function LoginForm() {
     // Sprawdzenie w przeglądarce to tylko wygoda. Prawdziwe minimum ustawia się w Supabase (Auth → hasła).
     if (mode === "signup" && password.length < MIN_PASSWORD_LENGTH) {
       setError(`Hasło jest za krótkie. Użyj co najmniej ${MIN_PASSWORD_LENGTH} znaków.`);
+      return;
+    }
+
+    // Bez adresu i klucza Supabase przeglądarka nie ma z kim rozmawiać. Mówimy to wprost, zamiast ogólnego „nie udało się”.
+    // Wartości NEXT_PUBLIC_* Next wkleja do kodu przy starcie serwera, więc po ich dodaniu serwer trzeba uruchomić od nowa.
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+      setError(MISSING_CONFIG_ERROR);
       return;
     }
 
@@ -70,7 +77,8 @@ export default function LoginForm() {
       // Sesja jest już w ciasteczkach. refresh() każe serwerowi przeczytać je od nowa, zanim pokaże czat.
       router.replace("/");
       router.refresh();
-    } catch {
+    } catch (caught) {
+      console.warn("Logowanie: nieoczekiwany błąd", caught); // widoczne w konsoli przeglądarki, do diagnozy
       setError(GENERIC_AUTH_ERROR);
     } finally {
       setIsBusy(false);
