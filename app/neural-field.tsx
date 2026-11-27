@@ -13,6 +13,7 @@ import {
   links,
   nodeCount,
   pointAlong,
+  seededRandom,
   speedFor,
   stepNodes,
   synapsePath,
@@ -32,6 +33,11 @@ const TONES: Record<"dark" | "light", Record<SynapseTone, string>> = {
 
 // W spokoju (bez pracy agenta i impulsów) węzły dryfują o ułamek piksela na klatkę, więc rysujemy co ok. 33 ms (30 klatek/s).
 const CALM_FRAME_S = 0.03;
+
+// Tło bez ruchu (przełącznik „Ruch” albo system): jeden zaprojektowany, powtarzalny układ sieci (stały seed), narysowany raz,
+// ze stałą, spokojną jasnością — a nie przypadkowa klatka zatrzymanej animacji.
+const STATIC_SEED = 2100;
+const STATIC_HEAT = 0.3;
 
 // Środek elementu na ekranie albo zapasowy punkt, gdy go nie ma (np. wąski ekran bez prawej kolumny).
 function anchor(selector: string, fallback: Point): Point {
@@ -58,6 +64,8 @@ export default function NeuralField() {
     const prefersLight = window.matchMedia("(prefers-color-scheme: light)");
     // Bez ruchu (system albo przełącznik „Ruch” w ustawieniach): jedna statyczna klatka, bez pętli i bez impulsów.
     const motionOff = () => reduceMotion.matches || root.dataset.motion === "off";
+    // Tryb, w którym układ węzłów został utworzony (statyczny jest powtarzalny, żywy losowy).
+    let staticMode = motionOff();
     const pointer = { x: -9999, y: -9999 };
     let width = 0;
     let height = 0;
@@ -124,14 +132,14 @@ export default function NeuralField() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      nodes = createNodes(nodeCount(width, height), width, height);
+      nodes = createNodes(nodeCount(width, height), width, height, staticMode ? seededRandom(STATIC_SEED) : undefined);
       draw();
     }
 
     function draw() {
       const { line, node, gain, tones } = palette();
       // 0 przy spokoju, 1 przy pełnej pracy agenta — steruje jasnością i „oddechem” sieci.
-      const heat = Math.min(1, Math.max(0, (energy - IDLE_SPEED) / 2.6));
+      const heat = staticMode ? STATIC_HEAT : Math.min(1, Math.max(0, (energy - IDLE_SPEED) / 2.6));
       g.clearRect(0, 0, width, height);
 
       g.lineWidth = 1;
@@ -196,11 +204,18 @@ export default function NeuralField() {
       pointer.x = pointer.y = -9999;
     };
 
-    // Przełączenie ruchu albo motywu w ustawieniach działa od razu: pętla rusza lub staje, a statyczna klatka dostaje nowe kolory.
-    const attributes = new MutationObserver(() => {
+    // Zmiana ruchu (ustawienia albo system) lub motywu działa od razu. Przy zmianie TRYBU układ węzłów powstaje od nowa (statyczny
+    // jest powtarzalny, żywy losowy); sama zmiana motywu tylko przemalowuje, więc żywa sieć nie „skacze”.
+    function applyMode() {
+      if (motionOff() !== staticMode) {
+        staticMode = motionOff();
+        pulses = [];
+        resize();
+      }
       start();
       draw();
-    });
+    }
+    const attributes = new MutationObserver(applyMode);
     attributes.observe(root, { attributes: true, attributeFilter: ["data-motion", "data-theme"] });
 
     resize();
@@ -209,7 +224,7 @@ export default function NeuralField() {
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", start);
-    reduceMotion.addEventListener("change", start);
+    reduceMotion.addEventListener("change", applyMode);
     window.addEventListener(SYNAPSE_EVENT, fire);
 
     return () => {
@@ -220,7 +235,7 @@ export default function NeuralField() {
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("visibilitychange", start);
-      reduceMotion.removeEventListener("change", start);
+      reduceMotion.removeEventListener("change", applyMode);
     };
   }, []);
 

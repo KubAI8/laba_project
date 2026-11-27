@@ -736,6 +736,10 @@ html[data-motion="off"] .boot-line,
 html[data-motion="off"] .starter-card {
   opacity: 1;
 }
+/* Bez ruchu stan „agent pracuje” to pełny, nieruchomy pierścień w barwie fazy zamiast zatrzymanych łuków (przypadkowo ułożonych). */
+html[data-motion="off"] .composer::after {
+  background: color-mix(in srgb, var(--phase-color, var(--ion)) 85%, transparent);
+}
 
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */

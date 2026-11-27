@@ -84,6 +84,19 @@ export function links(nodes: Node[], maxDistance: number = LINK_DISTANCE): { a: 
   return result;
 }
 
+// Powtarzalny generator liczb (mulberry32): ten sam seed daje zawsze ten sam ciąg z [0, 1). Dzięki niemu tło bez ruchu ma
+// zaprojektowany, identyczny przy każdym wejściu układ sieci, a nie przypadkową klatkę zatrzymanej animacji.
+export function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 // Energia wygładza przejście między stanami (sieć rozpędza się i hamuje płynnie, a nie skokowo).
 export function easeEnergy(current: number, target: number, dtSeconds: number): number {
   return current + (target - current) * Math.min(1, Math.max(dtSeconds, 0) * 3);

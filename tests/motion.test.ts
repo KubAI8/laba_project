@@ -54,7 +54,7 @@ test("sieć w tle: ruch wyłączony (system lub ustawienia) = jedna statyczna kl
   const field = read("app/neural-field.tsx");
   assert.match(field, /const motionOff = \(\) => reduceMotion\.matches \|\| root\.dataset\.motion === "off";/);
   assert.match(field, /if \(motionOff\(\) \|\| document\.hidden\) return;\s*last = performance\.now\(\);/);
-  assert.match(field, /new MutationObserver\(\(\) => \{\s*start\(\);\s*draw\(\);\s*\}\);\s*attributes\.observe\(root, \{ attributes: true, attributeFilter: \["data-motion", "data-theme"\] \}\);/);
+  assert.match(field, /const attributes = new MutationObserver\(applyMode\);\s*attributes\.observe\(root, \{ attributes: true, attributeFilter: \["data-motion", "data-theme"\] \}\);/);
   assert.match(field, /attributes\.disconnect\(\);/, "sprzątanie obserwatora");
 });
 

@@ -1,5 +1,6 @@
-// Ruch strony (NEXUS 2100): „on” (domyślnie) albo „off”. Wyłączony ruch zatrzymuje animacje CSS, sieć w tle (zostaje jedna statyczna
-// klatka), dekodowanie tekstu, impulsy narzędzi i sekwencję startu — strona nie obciąża wtedy karty graficznej ani baterii.
+// Ruch strony (NEXUS 2100): „on” (domyślnie) albo „off”. Wyłączony ruch to zaprojektowany tryb statyczny, a nie zatrzymana animacja:
+// jedno powtarzalne tło (ta sama sieć przy każdym wejściu, rysowana raz), pełny pierścień zamiast krążących łuków, bez dekodowania
+// tekstu, impulsów i sekwencji startu — strona nie obciąża wtedy karty graficznej ani baterii.
 // Wybór trafia do atrybutu data-motion="off" na <html> (brak atrybutu = ruch włączony). Niezależnie od niego system może wymusić brak
 // ruchu przez prefers-reduced-motion — wtedy ruchu nie ma bez względu na ten wybór.
 export type MotionChoice = "on" | "off";
