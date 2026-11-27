@@ -38,5 +38,5 @@ test("podpięcie: czat wysyła zdarzenie tylko dla nowych wywołań w trakcie pr
   const field = read("app/neural-field.tsx");
   assert.match(field, /window\.addEventListener\(SYNAPSE_EVENT, fire\);/);
   assert.match(field, /window\.removeEventListener\(SYNAPSE_EVENT, fire\);/);
-  assert.match(field, /if \(reduceMotion\.matches \|\| document\.hidden \|\| nodes\.length === 0\) return;/, "bez ruchu przy reduced motion");
+  assert.match(field, /if \(motionOff\(\) \|\| document\.hidden \|\| nodes\.length === 0\) return;/, "bez ruchu (system albo ustawienia) brak impulsów");
 });

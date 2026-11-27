@@ -8,8 +8,9 @@ export const BOOT_KEY = "nexus-boot";
 export const BOOT_TOTAL_MS = 3000;
 
 // Skrypt w <head> (wykonuje się przed pierwszym malowaniem, więc nakładka jest widoczna od razu, bez mignięcia czatu):
-// oznacza <html> jako „pending”, gdy ta karta jeszcze nie widziała startu i osoba nie wyłączyła ruchu w systemie.
-export const BOOT_SCRIPT = `(function(){try{if(matchMedia("(prefers-reduced-motion: reduce)").matches||sessionStorage.getItem(${JSON.stringify(BOOT_KEY)}))return;document.documentElement.setAttribute("data-boot","pending")}catch(e){}})()`;
+// oznacza <html> jako „pending”, gdy ta karta jeszcze nie widziała startu i ruch nie jest wyłączony (w systemie ani w ustawieniach
+// strony: data-motion="off" ustawia wcześniejszy skrypt w <head>, MOTION_SCRIPT).
+export const BOOT_SCRIPT = `(function(){try{var r=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||r.getAttribute("data-motion")==="off"||sessionStorage.getItem(${JSON.stringify(BOOT_KEY)}))return;r.setAttribute("data-boot","pending")}catch(e){}})()`;
 
 export type BootLine = { label: string; value: string; tone: "ok" | "warn" };
 export type ProfileState = "loaded" | "empty" | "unavailable";

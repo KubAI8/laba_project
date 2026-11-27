@@ -720,6 +720,23 @@ html[data-boot="pending"] .boot {
   color: var(--muted);
 }
 
+/* Ruch wyłączony w ustawieniach (data-motion="off" na <html>, przełącznik „Ruch” w menu ⚙): zatrzymuje WSZYSTKIE animacje i przejścia
+   strony, także z warstwy B. !important jest tu celowe — to wyłącznik, który ma wygrać z każdym selektorem niezależnie od jego siły.
+   Elementy, które animacja dopiero odsłania (opacity: 0 w bloku ruchu), dostają stan końcowy, a nakładka startu jest ukryta. */
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-name: none !important;
+  transition-property: none !important;
+}
+html[data-motion="off"] .boot {
+  display: none;
+}
+html[data-motion="off"] .boot-line,
+html[data-motion="off"] .starter-card {
+  opacity: 1;
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,

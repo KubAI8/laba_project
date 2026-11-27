@@ -39,22 +39,28 @@ test("skrypt w <head>: pomija start przy reduced motion i gdy karta już go widz
   assert.match(BOOT_SCRIPT, /setAttribute\("data-boot","pending"\)/);
   assert.match(BOOT_SCRIPT, /catch\(e\)\{\}/, "zablokowany sessionStorage nie wywraca strony");
   // Zachowanie: uruchamiamy skrypt na atrapach przeglądarki.
-  const run = (reduced: boolean, seen: boolean) => {
+  const run = (reduced: boolean, seen: boolean, motionOff = false) => {
     const attrs: Record<string, string> = {};
     new Function("matchMedia", "sessionStorage", "document", BOOT_SCRIPT)(
       () => ({ matches: reduced }),
       { getItem: () => (seen ? "1" : null) },
-      { documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) } },
+      {
+        documentElement: {
+          setAttribute: (k: string, v: string) => (attrs[k] = v),
+          getAttribute: (k: string) => (k === "data-motion" && motionOff ? "off" : null),
+        },
+      },
     );
     return attrs["data-boot"];
   };
   assert.equal(run(false, false), "pending");
   assert.equal(run(true, false), undefined);
   assert.equal(run(false, true), undefined);
+  assert.equal(run(false, false, true), undefined, "ruch wyłączony w ustawieniach strony = bez startu");
 });
 
 test("podpięcie: skrypt w head layoutu, dane z serwera w page, nakładka w czacie, czyszczenie znacznika na ekranie logowania", () => {
-  assert.match(read("app/layout.tsx"), /<InlineScript html=\{THEME_SCRIPT\} \/>\s*<InlineScript html=\{BOOT_SCRIPT\} \/>/);
+  assert.match(read("app/layout.tsx"), /<InlineScript html=\{THEME_SCRIPT\} \/>\s*<InlineScript html=\{MOTION_SCRIPT\} \/>\s*<InlineScript html=\{BOOT_SCRIPT\} \/>/, "skrypt ruchu przed skryptem startu, który go czyta");
   const page = read("app/page.tsx");
   assert.match(page, /const documentsPromise = countDocuments\(supabase\);/);
   assert.match(page, /const result = await countStoredDocuments\(supabase\);\s*return result\.ok \? result\.count : null;/, "sam licznik (head), bez pobierania listy");

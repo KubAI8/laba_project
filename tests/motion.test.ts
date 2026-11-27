@@ -1,0 +1,75 @@
+// Przełącznik „Ruch” w ustawieniach: wybór, skrypt w <head>, podpięcie w menu, sieć w tle, dekodowanie i wyłącznik w CSS.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { read } from "./helpers.ts";
+import { DEFAULT_MOTION, MOTION_KEY, MOTION_SCRIPT, nextMotion, parseMotion } from "../lib/motion.ts";
+
+test("wybór ruchu: domyślnie włączony, tylko „off” wyłącza, przełącznik zmienia na przeciwny", () => {
+  assert.equal(DEFAULT_MOTION, "on");
+  assert.equal(MOTION_KEY, "nexus-motion");
+  assert.deepEqual([parseMotion("off"), parseMotion("on"), parseMotion(null), parseMotion("śmieci"), parseMotion(undefined)], ["off", "on", "on", "on", "on"]);
+  assert.deepEqual([nextMotion("on"), nextMotion("off")], ["off", "on"]);
+});
+
+test("skrypt w <head>: ustawia data-motion=\"off\" tylko przy zapisanym „off”, a zablokowany localStorage nie wywraca strony", () => {
+  const run = (stored: string | null, blocked = false) => {
+    const attrs: Record<string, string> = {};
+    new Function("localStorage", "document", MOTION_SCRIPT)(
+      {
+        getItem: (key: string) => {
+          if (blocked) throw new Error("zablokowany");
+          assert.equal(key, "nexus-motion");
+          return stored;
+        },
+      },
+      { documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) } },
+    );
+    return attrs["data-motion"];
+  };
+  assert.equal(run("off"), "off");
+  assert.equal(run("on"), undefined);
+  assert.equal(run(null), undefined);
+  assert.equal(run("śmieci"), undefined);
+  assert.equal(run(null, true), undefined, "tryb prywatny: ruch włączony, bez błędu");
+});
+
+test("menu ustawień: wiersz „Ruch” z przełącznikiem zaraz po motywie, przed wylogowaniem", () => {
+  const nav = read("app/site-nav.tsx");
+  const account = nav.slice(nav.indexOf("function AccountMenu()"), nav.indexOf("export default function SiteNav"));
+  const order = ["<ThemeToggle />", '<span className="profile-hint">Ruch</span>', "<MotionToggle />", "Wyloguj"].map((text) => account.indexOf(text));
+  assert.ok(order.every((index) => index >= 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "kolejność: motyw, ruch, wylogowanie");
+});
+
+test("przełącznik: zapisuje wybór w localStorage, ustawia i zdejmuje atrybut od razu, przy wymuszeniu przez system jest wyłączony", () => {
+  const toggle = read("app/motion-toggle.tsx");
+  assert.match(toggle, /localStorage\.setItem\(MOTION_KEY, next\)/);
+  assert.match(toggle, /if \(next === "off"\) document\.documentElement\.setAttribute\("data-motion", "off"\);\s*else document\.documentElement\.removeAttribute\("data-motion"\);/);
+  assert.match(toggle, /if \(systemReduced\) \{\s*return \(\s*<button type="button" disabled/);
+  assert.match(toggle, /Wyłączony \(system\)/);
+  assert.match(toggle, /catch \{\s*\/\/ brak dostępu do localStorage/, "zablokowany localStorage nie wywraca przełącznika");
+});
+
+test("sieć w tle: ruch wyłączony (system lub ustawienia) = jedna statyczna klatka, a zmiana atrybutu działa od razu", () => {
+  const field = read("app/neural-field.tsx");
+  assert.match(field, /const motionOff = \(\) => reduceMotion\.matches \|\| root\.dataset\.motion === "off";/);
+  assert.match(field, /if \(motionOff\(\) \|\| document\.hidden\) return;\s*last = performance\.now\(\);/);
+  assert.match(field, /new MutationObserver\(\(\) => \{\s*start\(\);\s*draw\(\);\s*\}\);\s*attributes\.observe\(root, \{ attributes: true, attributeFilter: \["data-motion", "data-theme"\] \}\);/);
+  assert.match(field, /attributes\.disconnect\(\);/, "sprzątanie obserwatora");
+});
+
+test("CSS: wyłącznik zatrzymuje animacje i przejścia wszystkiego (także ::before/::after), odsłania elementy ukryte do animacji i chowa nakładkę startu", () => {
+  const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(
+    css,
+    /html\[data-motion="off"\] \*,\s*html\[data-motion="off"\] \*::before,\s*html\[data-motion="off"\] \*::after \{\s*animation-name: none !important;\s*transition-property: none !important;/,
+  );
+  assert.match(css, /html\[data-motion="off"\] \.boot \{\s*display: none;/);
+  assert.match(css, /html\[data-motion="off"\] \.boot-line,\s*html\[data-motion="off"\] \.starter-card \{\s*opacity: 1;/);
+  // Wyłącznik leży PRZED blokiem ruchu, a ten jest ostatni w pliku (test animacji poza blokiem nadal go odcina).
+  assert.ok(css.indexOf('html[data-motion="off"] *,') < css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  // Każdy element ukryty w bloku ruchu (opacity: 0 + animacja) ma w wyłączniku stan końcowy.
+  const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  const hiddenUntilAnimated = [...motion.matchAll(/(\.[\w-]+) \{\s*opacity: 0;\s*animation:/g)].map((match) => match[1]).sort();
+  assert.deepEqual(hiddenUntilAnimated, [".boot-line", ".starter-card"]);
+});

@@ -11,7 +11,7 @@ function DecodeTail({ tail }: { tail: string }) {
   const [animated, setAnimated] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off") return;
     setAnimated(true);
     const timer = setInterval(() => setTick((tick) => tick + 1), DECODE_INTERVAL_MS);
     return () => clearInterval(timer);

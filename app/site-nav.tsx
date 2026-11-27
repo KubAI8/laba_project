@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "./theme-toggle";
+import MotionToggle from "./motion-toggle";
 
 export type NavPage = "chat" | "history" | "profile" | "upload";
 
@@ -59,6 +60,10 @@ function AccountMenu() {
           <div className="account-menu-row" role="none">
             <span className="profile-hint">Motyw</span>
             <ThemeToggle />
+          </div>
+          <div className="account-menu-row" role="none">
+            <span className="profile-hint">Ruch</span>
+            <MotionToggle />
           </div>
           <button type="button" role="menuitem" onClick={handleLogout} className="row-menu-item row-menu-danger" title="Wyloguj">
             Wyloguj

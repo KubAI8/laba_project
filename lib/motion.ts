@@ -1,0 +1,21 @@
+// Ruch strony (NEXUS 2100): „on” (domyślnie) albo „off”. Wyłączony ruch zatrzymuje animacje CSS, sieć w tle (zostaje jedna statyczna
+// klatka), dekodowanie tekstu, impulsy narzędzi i sekwencję startu — strona nie obciąża wtedy karty graficznej ani baterii.
+// Wybór trafia do atrybutu data-motion="off" na <html> (brak atrybutu = ruch włączony). Niezależnie od niego system może wymusić brak
+// ruchu przez prefers-reduced-motion — wtedy ruchu nie ma bez względu na ten wybór.
+export type MotionChoice = "on" | "off";
+
+export const MOTION_KEY = "nexus-motion";
+
+export const DEFAULT_MOTION: MotionChoice = "on";
+
+export function parseMotion(value: unknown): MotionChoice {
+  return value === "off" ? "off" : DEFAULT_MOTION;
+}
+
+export function nextMotion(current: MotionChoice): MotionChoice {
+  return current === "on" ? "off" : "on";
+}
+
+// Skrypt w <head> (przed pierwszym malowaniem, jak skrypt motywu): ustawia data-motion="off", gdy ruch był wyłączony.
+// Brak wpisu, śmieci i zablokowany localStorage dają ruch włączony.
+export const MOTION_SCRIPT = `(function(){try{if(localStorage.getItem(${JSON.stringify(MOTION_KEY)})==="off")document.documentElement.setAttribute("data-motion","off")}catch(e){}})()`;

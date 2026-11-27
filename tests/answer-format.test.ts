@@ -88,7 +88,7 @@ test("dekodowanie: czoło to ostatnie znaki, glify zastępują litery, odstępy 
 test("dekodowanie: tylko odpowiedź, która właśnie się pisze, bez ruchu przy reduced motion, prawdziwy tekst dla czytników", () => {
   const component = read("app/answer-text.tsx");
   assert.match(component, /function DecodeTail\(\{ tail \}: \{ tail: string \}\)/, "timer żyje w małym komponencie, nie w całej odpowiedzi");
-  assert.match(component, /if \(window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
+  assert.match(component, /if \(window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \|\| document\.documentElement\.dataset\.motion === "off"\) return;/);
   assert.match(component, /clearInterval\(timer\)/);
   assert.match(component, /<span className="answer-decode" aria-hidden="true">\s*\{scramble\(tail\)\}\s*<\/span>\s*<span className="sr-only">\{tail\}<\/span>/);
   assert.match(component, /live && review === null \? lines\.length - 1 : -1/, "status w trakcie pisania = treść gotowa");

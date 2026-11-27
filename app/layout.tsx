@@ -6,6 +6,7 @@ import "./globals.css";
 import "./nexus.css";
 import { THEME_SCRIPT } from "../lib/theme";
 import { BOOT_SCRIPT } from "../lib/boot";
+import { MOTION_SCRIPT } from "../lib/motion";
 import InlineScript from "./inline-script";
 import NeuralField from "./neural-field";
 
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="pl" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <InlineScript html={THEME_SCRIPT} />
+        <InlineScript html={MOTION_SCRIPT} />
         <InlineScript html={BOOT_SCRIPT} />
       </head>
       <body>

@@ -56,6 +56,8 @@ export default function NeuralField() {
     const root = document.documentElement;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const prefersLight = window.matchMedia("(prefers-color-scheme: light)");
+    // Bez ruchu (system albo przełącznik „Ruch” w ustawieniach): jedna statyczna klatka, bez pętli i bez impulsów.
+    const motionOff = () => reduceMotion.matches || root.dataset.motion === "off";
     const pointer = { x: -9999, y: -9999 };
     let width = 0;
     let height = 0;
@@ -75,7 +77,7 @@ export default function NeuralField() {
 
     // Impuls narzędzia: od pola wpisywania, przez najbliższe węzły, do kolumny kroków (albo prawej krawędzi ekranu).
     function fire(event: Event) {
-      if (reduceMotion.matches || document.hidden || nodes.length === 0) return;
+      if (motionOff() || document.hidden || nodes.length === 0) return;
       const tone = (event as CustomEvent<{ tone?: SynapseTone }>).detail?.tone ?? "ion";
       const from = anchor(".composer", { x: width / 2, y: height - 60 });
       const to = anchor(".side-right", { x: width - 40, y: height * 0.35 });
@@ -181,7 +183,7 @@ export default function NeuralField() {
 
     function start() {
       cancelAnimationFrame(frame);
-      if (reduceMotion.matches || document.hidden) return;
+      if (motionOff() || document.hidden) return;
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -194,6 +196,13 @@ export default function NeuralField() {
       pointer.x = pointer.y = -9999;
     };
 
+    // Przełączenie ruchu albo motywu w ustawieniach działa od razu: pętla rusza lub staje, a statyczna klatka dostaje nowe kolory.
+    const attributes = new MutationObserver(() => {
+      start();
+      draw();
+    });
+    attributes.observe(root, { attributes: true, attributeFilter: ["data-motion", "data-theme"] });
+
     resize();
     start();
     window.addEventListener("resize", resize);
@@ -204,6 +213,7 @@ export default function NeuralField() {
     window.addEventListener(SYNAPSE_EVENT, fire);
 
     return () => {
+      attributes.disconnect();
       window.removeEventListener(SYNAPSE_EVENT, fire);
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
