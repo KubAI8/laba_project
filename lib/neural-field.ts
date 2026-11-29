@@ -41,10 +41,12 @@ export function createNodes(count: number, width: number, height: number, random
 }
 
 // ---- Głębia (3D): węzły leżą na różnych warstwach, a kursor „zagląda” w scenę — bliskie przesuwają się mocniej niż dalekie ----
-export const MAX_PARALLAX = 26;
+export const MAX_PARALLAX = 64;
+// Bliskie warstwy (od tej głębi) dostają miękką poświatę jak nieostre „bokeh” z pierwszego planu.
+export const NEAR_DEPTH = 0.72;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-export const depthScale = (z: number): number => 0.45 + 0.95 * clamp01(z);
-export const depthAlpha = (z: number): number => 0.3 + 0.7 * clamp01(z);
+export const depthScale = (z: number): number => 0.35 + 2.15 * clamp01(z) ** 2;
+export const depthAlpha = (z: number): number => 0.22 + 0.78 * clamp01(z);
 export const depthSpeed = (z: number): number => 0.5 + clamp01(z); // środkowa warstwa (0,5) dryfuje z bazową prędkością
 
 export type Look = { x: number; y: number };
@@ -53,6 +55,11 @@ export type Look = { x: number; y: number };
 export function pointerLook(pointer: Point, width: number, height: number): Look {
   if (pointer.x < 0 || pointer.y < 0 || pointer.x > width || pointer.y > height || width <= 0 || height <= 0) return { x: 0, y: 0 };
   return { x: (pointer.x / width) * 2 - 1, y: (pointer.y / height) * 2 - 1 };
+}
+
+// Gdy kursora nie ma na stronie, scena sama się łagodnie kołysze (wolne, niezależne osie), więc głębia jest widoczna bez ruchu myszy.
+export function idleLook(nowMs: number): Look {
+  return { x: Math.sin(nowMs / 5200) * 0.55, y: Math.cos(nowMs / 7300) * 0.35 };
 }
 
 // Spojrzenie dąży do celu płynnie (jak energia), żeby ruch kursora nie szarpał tłem.

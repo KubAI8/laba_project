@@ -8,9 +8,11 @@ import {
   SYNAPSE_MS,
   agentState,
   createNodes,
+  NEAR_DEPTH,
   depthAlpha,
   easeEnergy,
   easeLook,
+  idleLook,
   linkAlpha,
   links,
   nodeCount,
@@ -183,6 +185,13 @@ export default function NeuralField() {
         g.beginPath();
         g.arc(n.x, n.y, radius, 0, Math.PI * 2);
         g.fill();
+        if (n.z > NEAR_DEPTH) {
+          // Pierwszy plan: miękka poświata nieostrego węzła, tym większa i jaśniejsza, im bliżej.
+          g.fillStyle = `rgba(${node}, ${0.1 * depthAlpha(n.z) * gain})`;
+          g.beginPath();
+          g.arc(n.x, n.y, radius * 3.2, 0, Math.PI * 2);
+          g.fill();
+        }
         if (heat > 0.15) {
           g.fillStyle = `rgba(${line}, ${0.08 * heat * gain})`;
           g.beginPath();
@@ -203,7 +212,8 @@ export default function NeuralField() {
       last = now;
       energy = easeEnergy(energy, speedFor(state), dt);
       stepNodes(nodes, dt, energy, width, height);
-      look = easeLook(look, pointerLook(pointer, width, height), dt);
+      const onPage = pointer.x >= 0 && pointer.y >= 0 && pointer.x <= width && pointer.y <= height;
+      look = easeLook(look, onPage ? pointerLook(pointer, width, height) : idleLook(now), dt);
       draw();
     }
 

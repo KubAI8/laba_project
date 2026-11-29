@@ -9,6 +9,8 @@ import {
   depthScale,
   depthSpeed,
   easeLook,
+  idleLook,
+  NEAR_DEPTH,
   pointerLook,
   project,
   seededRandom,
@@ -60,8 +62,18 @@ test("rzut: paralaksa przeciw spojrzeniu proporcjonalna do głębi (środek nier
 test("tło: rysuje rzutowane węzły z jasnością od głębi, spojrzenie kursora tylko w żywym trybie", () => {
   const field = read("app/neural-field.tsx");
   assert.match(field, /view = nodes\.map\(\(n\) => project\(n, look\)\);/);
-  assert.match(field, /look = easeLook\(look, pointerLook\(pointer, width, height\), dt\);/, "spojrzenie liczy się w pętli animacji, więc bez ruchu go nie ma");
+  assert.match(field, /look = easeLook\(look, onPage \? pointerLook\(pointer, width, height\) : idleLook\(now\), dt\);/, "spojrzenie liczy się w pętli animacji, więc bez ruchu go nie ma");
   assert.match(field, /depthAlpha\(Math\.min\(view\[a\]\.z, view\[b\]\.z\)\)/, "linia blednie z dalszym końcem");
   assert.match(field, /look = \{ x: 0, y: 0 \}; \/\/ bez ruchu/);
   assert.match(field, /synapsePath\(view, from, to\)/, "impulsy biegną po tym, co widać");
+});
+
+test("kołysanie bez kursora: małe, ograniczone, zmienne w czasie; pierwszy plan ma poświatę", () => {
+  for (const t of [0, 1000, 5000, 20000, 90000]) {
+    const look = idleLook(t);
+    assert.ok(Math.abs(look.x) <= 0.55 && Math.abs(look.y) <= 0.35, "kołysanie nie przekracza części pełnego spojrzenia");
+  }
+  assert.notDeepEqual(idleLook(0), idleLook(3000));
+  assert.ok(NEAR_DEPTH > 0.5 && NEAR_DEPTH < 1);
+  assert.match(read("app/neural-field.tsx"), /if \(n\.z > NEAR_DEPTH\) \{/);
 });
