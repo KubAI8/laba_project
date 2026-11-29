@@ -63,10 +63,10 @@ export default function Login() {
     setAccess(next);
 
     if (res.ok) {
-      // Cookie sesji już ustawione. Po zalogowaniu otwieramy NOWĄ, pustą rozmowę (z holo-kartami), a nie ostatnią z historii —
-      // tak samo jak „Nowa rozmowa”: id spoza bazy to pusta rozmowa, która zapisze się dopiero po pierwszej wiadomości.
+      // Cookie sesji już ustawione. Przeładowanie wraca tam, gdzie skończyła się poprzednia sesja: adres zostaje (np. ?c=<rozmowa>),
+      // a bez niego strona otwiera ostatnią rozmowę. Nową, pustą rozmowę (z holo-kartami) otwiera przycisk „Nowa rozmowa” albo paleta.
       // „Dostęp przyznany” jest widoczny przez chwilę (bez ruchu przechodzimy od razu).
-      const enter = () => window.location.assign(`/?c=${crypto.randomUUID()}`);
+      const enter = () => window.location.reload();
       if (motionDisabled()) enter();
       else timers.current.push(setTimeout(enter, GRANTED_MS));
       return;
