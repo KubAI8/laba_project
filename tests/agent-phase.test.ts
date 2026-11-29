@@ -44,7 +44,8 @@ test("czat: faza ustawiana na <html>, błysk „done” po końcu pracy ze sprz�
   // Pigułka w nagłówku to prawdziwy element z role="status" (czytnik ekranu ogłasza zmianę), a nie treść doklejona w CSS.
   assert.match(chat, /\{phase && <PhasePill phase=\{phase\} steps=\{panelSteps\.length\} durationMs=\{lastAssistant\?\.metadata\?\.durationMs\} \/>\}/);
   const pill = read("app/phase-pill.tsx");
-  assert.match(pill, /<span className="phase-pill" role="status">\s*<span className="sr-only">\{PHASE_LABELS\[phase\]\}<\/span>\s*<span aria-hidden="true">\{pillLabel\(/);
+  assert.match(pill, /<span className="phase-pill" role="status">\s*<span className="sr-only">\{PHASE_LABELS\[phase\]\}<\/span>\s*<span aria-hidden="true">\{label\}<\/span>/);
+  assert.match(pill, /const label = pillLabel\(\{ phase, elapsedMs: now - startedAt\.current, steps, durationMs \}\);/);
   // Stary atrybut data-agent (sieć w tle, pierścień) działa dalej niezależnie od fazy.
   assert.match(chat, /root\.dataset\.agent = working \? "working" : "idle";/);
 });
