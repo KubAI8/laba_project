@@ -130,7 +130,7 @@ html::before {
   background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 100% 100%;
   background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0;
   border-color: rgba(94, 242, 255, 0.16);
-  backdrop-filter: blur(3px); /* słabe rozmycie: kropki i linie sieci w tle zostają widoczne pod panelem */
+  backdrop-filter: none; /* bez rozmycia: tło widać pod panelem, a karta graficzna nie przelicza rozmycia pod animowanym tłem w każdej klatce */
   box-shadow: var(--bevel), var(--elev-3), 0 0 0 1px rgba(94, 242, 255, 0.05), 0 0 46px rgba(94, 242, 255, 0.07);
 }
 

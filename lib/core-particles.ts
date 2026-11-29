@@ -1,26 +1,38 @@
 // Rdzeń (NEXUS 2100): kula ze świecących cząstek otoczona obracającymi się pierścieniami, za całą aplikacją. Czysta logika bez canvas
 // i bez DOM — rysuje ją app/core-orb.tsx. Cztery stany pochodzą z atrybutów na <html> (data-agent i data-phase), ruch niesie stan,
 // a nie tylko kolor: spoczynek oddycha, myślenie wiruje, narzędzie puszcza fale wzdłuż kuli, gotowe rozbłyska i opada.
-export type CoreState = "idle" | "thinking" | "tool" | "done";
-export type CoreTone = "ion" | "plasma" | "solar";
+// Do czterech stanów pracy agenta dochodzą stany ekranu logowania (data-access na <html>): skanowanie, dobre i złe hasło.
+export type CoreState = "idle" | "thinking" | "tool" | "done" | "scanning" | "granted" | "denied";
+export type CoreTone = "ion" | "plasma" | "solar" | "danger";
 export type Vec3 = { x: number; y: number; z: number };
 
-export function coreState(agent: string | undefined | null, phase: string | undefined | null): CoreState {
+export function coreState(agent: string | undefined | null, phase: string | undefined | null, access?: string | null): CoreState {
+  // Logowanie ma pierwszeństwo (ekranu logowania nie ma jednocześnie z czatem): zła próba i blokada to „denied”.
+  if (access === "scanning" || access === "granted") return access;
+  if (access === "denied" || access === "locked") return "denied";
   if (phase === "thinking" || phase === "tool" || phase === "done") return phase;
   return agent === "working" ? "thinking" : "idle";
 }
 
 // Barwa stanu: myśli = plazma, narzędzie = słońce, skończył i spoczynek = jon (jak --phase-color w nexus.css).
-export const CORE_STATE_TONE: Record<CoreState, CoreTone> = { idle: "ion", thinking: "plasma", tool: "solar", done: "ion" };
+export const CORE_STATE_TONE: Record<CoreState, CoreTone> = {
+  idle: "ion",
+  thinking: "plasma",
+  tool: "solar",
+  done: "ion",
+  scanning: "ion",
+  granted: "ion",
+  denied: "danger",
+};
 
 // Prędkość obrotu kuli (rad/s) i pierścieni (mnożnik) w każdym stanie.
-export const CORE_SPIN: Record<CoreState, number> = { idle: 0.12, thinking: 0.5, tool: 0.32, done: 0.2 };
-export const RING_SPEED: Record<CoreState, number> = { idle: 1, thinking: 3.2, tool: 1.8, done: 1.4 };
+export const CORE_SPIN: Record<CoreState, number> = { idle: 0.12, thinking: 0.5, tool: 0.32, done: 0.2, scanning: 0.9, granted: 0.7, denied: 0.04 };
+export const RING_SPEED: Record<CoreState, number> = { idle: 1, thinking: 3.2, tool: 1.8, done: 1.4, scanning: 4.5, granted: 2.6, denied: 0.15 };
 
 // Kolory (RGB) jak jon / plazma / słońce w nexus.css (pilnuje tego test).
 export const CORE_TONES: Record<"dark" | "light", Record<CoreTone, string>> = {
-  dark: { ion: "94, 242, 255", plasma: "184, 107, 255", solar: "255, 211, 107" },
-  light: { ion: "47, 75, 255", plasma: "212, 0, 155", solar: "255, 122, 0" },
+  dark: { ion: "94, 242, 255", plasma: "184, 107, 255", solar: "255, 211, 107", danger: "255, 92, 122" },
+  light: { ion: "47, 75, 255", plasma: "212, 0, 155", solar: "255, 122, 0", danger: "192, 18, 47" },
 };
 
 export const parseTone = (value: string): [number, number, number] => {
@@ -67,8 +79,15 @@ export const flashRadius = (sinceMs: number): number => (sinceMs >= 0 ? 0.42 * M
 // Promień powłoki dla cząstki na wysokości y (−1..1) w chwili t (s): oddech w spoczynku, drżenie przy myśleniu, fala biegnąca wzdłuż
 // kuli przy narzędziu. Rozbłysk po zakończeniu dochodzi do każdego stanu.
 export function shellRadius(state: CoreState, t: number, y: number, sinceDoneMs: number): number {
+  // Odrzucone hasło: kula kurczy się i drży, a po chwili się uspokaja (bez rozbłysku — ten jest tylko na dobre wieści).
+  if (state === "denied") {
+    const since = Math.max(0, sinceDoneMs);
+    return 1 - 0.07 * Math.exp(-since / 700) + 0.04 * Math.exp(-since / 500) * Math.sin(t * 40 + y * 5);
+  }
   const base =
-    state === "thinking"
+    state === "scanning"
+      ? 1 + 0.05 * Math.sin(t * 6 + y * 3)
+      : state === "thinking"
       ? 1 + 0.04 * Math.sin(t * 3 + y * 2)
       : state === "tool"
         ? 1 + 0.1 * Math.max(0, Math.sin(t * 5 - y * 4))
@@ -95,4 +114,4 @@ export const RINGS = [
 ] as const;
 
 // Liczba cząstek: mniej na małym ekranie (telefon nie dostaje wszystkiego, co wielki monitor).
-export const particleCount = (side: number): number => (side < 420 ? 200 : side < 640 ? 300 : 420);
+export const particleCount = (side: number): number => (side < 420 ? 120 : side < 640 ? 180 : 240);

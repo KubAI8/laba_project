@@ -22,7 +22,9 @@ import {
 } from "../lib/core-particles";
 import { easeEnergy } from "../lib/neural-field";
 
-const RING_SEGMENTS = 72;
+const RING_SEGMENTS = 48;
+const DEPTH_LAYERS = 4; // warstwy głębi cząstek: tyle wypełnień na klatkę zamiast jednego na cząstkę
+const FRAME_MS = 33; // ~30 klatek/s: ruch jest powolny, a tło nie powinno obciążać karty graficznej bardziej niż treść
 const TILT = 0.35; // stałe pochylenie kuli, żeby biegun nie patrzył prosto w oko
 const STATIC_ROTATION = 0.7; // bez ruchu: powtarzalny, spokojny układ
 
@@ -46,6 +48,9 @@ export default function CoreOrb() {
 
     let side = 0;
     let points = fibonacciSphere(0);
+    let xs = new Float32Array(0); // zrzutowane pozycje cząstek (bufory używane ponownie, bez alokacji na klatkę)
+    let ys = new Float32Array(0);
+    let depths = new Float32Array(0);
     let rotation = STATIC_ROTATION;
     let spin = CORE_SPIN.idle;
     let ringPhase = 0;
@@ -54,7 +59,7 @@ export default function CoreOrb() {
     let frame = 0;
     let tone = parseTone(CORE_TONES.dark.ion);
     let doneAt = -1e9;
-    let lastPhase = "";
+    let lastState: CoreState = "idle";
 
     const isLight = () => root.dataset.theme === "light" || (root.dataset.theme !== "dark" && prefersLight.matches);
 
@@ -68,7 +73,10 @@ export default function CoreOrb() {
       canvas.style.height = `${side}px`;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       points = fibonacciSphere(particleCount(side));
-      draw(motionOff() ? "idle" : coreState(root.dataset.agent, root.dataset.phase), performance.now());
+      xs = new Float32Array(points.length);
+      ys = new Float32Array(points.length);
+      depths = new Float32Array(points.length);
+      draw(motionOff() ? "idle" : coreState(root.dataset.agent, root.dataset.phase, root.dataset.access), performance.now());
     }
 
     function draw(state: CoreState, now: number) {
@@ -83,7 +91,6 @@ export default function CoreOrb() {
       const live = !motionOff();
 
       g.clearRect(0, 0, side, side);
-      g.globalCompositeOperation = light ? "source-over" : "lighter";
 
       // Miękkie jądro w środku (poświata), mocniejsze tuż po rozbłysku.
       const glow = 0.14 + 0.35 * Math.exp(-Math.max(0, sinceDone) / 450);
@@ -95,33 +102,61 @@ export default function CoreOrb() {
       g.arc(c, c, radius * 1.15, 0, Math.PI * 2);
       g.fill();
 
-      // Cząstki kuli: powłoka oddycha / drży / puszcza fale, a przy myśleniu cząstki układają się w wir.
-      for (const p of points) {
+      // Cząstki kuli: powłoka oddycha / drży / puszcza fale, a przy myśleniu cząstki układają się w wir. Rzutujemy raz, a rysujemy
+      // wsadowo: cząstki w kilku warstwach głębi, każda warstwa jednym wypełnieniem (zamiast osobnego kółka na cząstkę).
+      const count = points.length;
+      for (let i = 0; i < count; i++) {
+        const p = points[i];
         const r = live ? shellRadius(state, time, p.y, sinceDone) : 1;
         const q = rotate({ x: p.x * r, y: p.y * r, z: p.z * r }, rotation + (live ? swirlAngle(state, p.y, time) : 0), TILT);
         const s = perspective(q, radius, c, c);
-        const size = (0.7 + 1.5 * s.depth) * (side < 420 ? 0.8 : 1);
-        g.fillStyle = `rgba(${color}, ${(0.12 + 0.55 * s.depth) * gain})`;
+        xs[i] = s.x;
+        ys[i] = s.y;
+        depths[i] = s.depth;
+      }
+      const dot = side < 420 ? 1.6 : 2.2;
+      for (let layer = 0; layer < DEPTH_LAYERS; layer++) {
+        const near = (layer + 0.5) / DEPTH_LAYERS;
+        const size = dot * (0.45 + 0.9 * near);
+        g.fillStyle = `rgba(${color}, ${(0.12 + 0.55 * near) * gain})`;
         g.beginPath();
-        g.arc(s.x, s.y, size, 0, Math.PI * 2);
+        for (let i = 0; i < count; i++) {
+          if (Math.min(DEPTH_LAYERS - 1, Math.floor(depths[i] * DEPTH_LAYERS)) === layer) g.rect(xs[i] - size / 2, ys[i] - size / 2, size, size);
+        }
         g.fill();
       }
 
-      // Pierścienie: obracają się w przeciwne strony; przy narzędziu po pierścieniach biegnie jasny impuls.
+      // Pierścienie: obracają się w przeciwne strony. Każdy to dwie kreski (przednia i tylna połowa, różna jasność), a przy narzędziu
+      // po pierścieniach biegnie jasny impuls rysowany osobno tylko tam, gdzie jest widoczny.
       g.lineWidth = 1;
       RINGS.forEach((ring, index) => {
-        const pts = ringPoints(RING_SEGMENTS, ringPhase * ring.dir + index, ring.tilt);
+        const pts = ringPoints(RING_SEGMENTS, ringPhase * ring.dir + index, ring.tilt).map((p) => perspective(p, radius * ring.scale, c, c));
         const head = (time * 2.4 + index * 2) % (Math.PI * 2);
+        const back = new Path2D();
+        const front = new Path2D();
+        const pulse = new Path2D();
+        let pulsing = false;
         for (let i = 0; i < pts.length; i++) {
-          const a = perspective(pts[i], radius * ring.scale, c, c);
-          const b = perspective(pts[(i + 1) % pts.length], radius * ring.scale, c, c);
-          const angle = (i / pts.length) * Math.PI * 2;
-          const pulse = state === "tool" && live ? Math.max(0, Math.cos(angle - head)) ** 10 : 0;
-          g.strokeStyle = `rgba(${color}, ${(0.07 + 0.2 * a.depth + 0.6 * pulse) * gain})`;
-          g.beginPath();
-          g.moveTo(a.x, a.y);
-          g.lineTo(b.x, b.y);
-          g.stroke();
+          const a = pts[i];
+          const b = pts[(i + 1) % pts.length];
+          const target = a.depth + b.depth > 1 ? front : back;
+          target.moveTo(a.x, a.y);
+          target.lineTo(b.x, b.y);
+          if (state === "tool" && live && Math.cos((i / pts.length) * Math.PI * 2 - head) > 0.85) {
+            pulse.moveTo(a.x, a.y);
+            pulse.lineTo(b.x, b.y);
+            pulsing = true;
+          }
+        }
+        g.strokeStyle = `rgba(${color}, ${0.08 * gain})`;
+        g.stroke(back);
+        g.strokeStyle = `rgba(${color}, ${0.24 * gain})`;
+        g.stroke(front);
+        if (pulsing) {
+          g.lineWidth = 2;
+          g.strokeStyle = `rgba(${color}, ${0.8 * gain})`;
+          g.stroke(pulse);
+          g.lineWidth = 1;
         }
       });
       g.globalCompositeOperation = "source-over";
@@ -129,12 +164,13 @@ export default function CoreOrb() {
 
     function tick(now: number) {
       frame = requestAnimationFrame(tick);
+      if (now - last < FRAME_MS) return; // ograniczenie do ~30 klatek/s (czas sumuje się do następnej rysowanej klatki)
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const state = coreState(root.dataset.agent, root.dataset.phase);
-      const phase = root.dataset.phase ?? "";
-      if (phase === "done" && lastPhase !== "done") doneAt = now;
-      lastPhase = phase;
+      const state = coreState(root.dataset.agent, root.dataset.phase, root.dataset.access);
+      // Chwila zdarzenia (rozbłysk po pracy albo po dobrym haśle, drżenie po złym): zapisujemy przy wejściu w stan.
+      if (state !== lastState && (state === "done" || state === "granted" || state === "denied")) doneAt = now;
+      lastState = state;
       time += dt;
       spin = easeEnergy(spin, CORE_SPIN[state], dt);
       rotation += spin * dt;

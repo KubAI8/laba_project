@@ -29,14 +29,14 @@ test("stan: faza ma pierwszeństwo, bez fazy decyduje data-agent (pracuje = myś
   assert.equal(coreState("working", undefined), "thinking");
   assert.equal(coreState(undefined, undefined), "idle");
   assert.equal(coreState("working", "nieznana"), "thinking", "śmieciowa faza nie psuje stanu");
-  assert.deepEqual(CORE_STATE_TONE, { idle: "ion", thinking: "plasma", tool: "solar", done: "ion" });
+  assert.deepEqual(CORE_STATE_TONE, { idle: "ion", thinking: "plasma", tool: "solar", done: "ion", scanning: "ion", granted: "ion", denied: "danger" });
 });
 
 test("kolory: te same co jon / plazma / słońce w nexus.css i w sieci w tle; przejście barw i zapis rgba", () => {
   const css = read("app/nexus.css");
   const field = read("app/neural-field.tsx");
   for (const [theme, tones] of Object.entries(CORE_TONES)) {
-    assert.ok(field.includes(`${theme}: { ion: "${tones.ion}", plasma: "${tones.plasma}", solar: "${tones.solar}" }`), `${theme}: zgodne z siecią w tle`);
+    assert.ok(field.includes(`${theme}: { ion: "${tones.ion}", plasma: "${tones.plasma}", solar: "${tones.solar}" }`.replace(/, danger.*$/, "")), `${theme}: zgodne z siecią w tle`);
   }
   assert.ok(css.includes("--ion: #5ef2ff;") && CORE_TONES.dark.ion === "94, 242, 255");
   assert.deepEqual(parseTone("94, 242, 255"), [94, 242, 255]);
@@ -101,8 +101,8 @@ test("komponent: canvas za aplikacją (aria-hidden), przed siecią w DOM, pętla
   assert.match(orb, /<canvas ref=\{canvasRef\} className="core-orb" aria-hidden="true" \/>/);
   assert.match(orb, /Math\.min\(window\.devicePixelRatio \|\| 1, 2\)/);
   assert.match(orb, /if \(motionOff\(\) \|\| document\.hidden\) \{\s*draw\("idle", performance\.now\(\)\);\s*return;/, "bez ruchu jedna statyczna klatka");
-  assert.match(orb, /if \(phase === "done" && lastPhase !== "done"\) doneAt = now;/, "rozbłysk raz, przy wejściu w fazę done");
-  assert.match(orb, /state === "tool" && live \? Math\.max\(0, Math\.cos\(angle - head\)\) \*\* 10 : 0/, "impuls po pierścieniach przy narzędziu");
+  assert.match(orb, /if \(state !== lastState && \(state === "done"/, "chwila zdarzenia raz, przy wejściu w stan");
+  assert.match(orb, /state === "tool" && live && Math\.cos\(\(i \/ pts\.length\) \* Math\.PI \* 2 - head\) > 0\.85/, "impuls po pierścieniach przy narzędziu");
   assert.match(orb, /cancelAnimationFrame\(frame\);\s*window\.removeEventListener\("resize", resize\);/);
   const layout = read("app/layout.tsx");
   assert.match(layout, /<CoreOrb \/>\s*<NeuralField \/>/);
@@ -115,4 +115,47 @@ test("style: canvas przyklejony za treścią, bez myszy i bez animacji w CSS (ru
   assert.match(block, /z-index: -1;/);
   assert.match(block, /pointer-events: none;/);
   assert.ok(!/core/.test(css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"))), "żadnych reguł rdzenia w bloku animacji");
+});
+
+test("logowanie: skanowanie, dobre hasło i złe hasło (także blokada) mają własne stany i mają pierwszeństwo przed fazą pracy", () => {
+  assert.equal(coreState(undefined, undefined, "scanning"), "scanning");
+  assert.equal(coreState(undefined, undefined, "granted"), "granted");
+  assert.equal(coreState(undefined, undefined, "denied"), "denied");
+  assert.equal(coreState(undefined, undefined, "locked"), "denied", "blokada po zbyt wielu próbach wygląda jak odrzucenie");
+  assert.equal(coreState("working", "tool", "denied"), "denied");
+  for (const ignored of ["idle", "unavailable", "failed", "", null, undefined]) assert.equal(coreState(undefined, "done", ignored), "done", `${ignored} nie zmienia stanu`);
+  assert.equal(CORE_STATE_TONE.denied, "danger");
+  assert.equal(CORE_TONES.dark.danger, "255, 92, 122");
+  assert.equal(CORE_TONES.light.danger, "192, 18, 47");
+});
+
+test("złe hasło: kula się kurczy i drży, potem uspokaja; nie ma rozbłysku; dobre hasło rozbłyska; skanowanie wiruje szybko", () => {
+  const start = shellRadius("denied", 0.01, 0.3, 0);
+  assert.ok(start < 0.97 + 0.05, "tuż po odrzuceniu kula jest zmniejszona");
+  const later = [0, 0.1, 0.2, 0.3].map((t) => shellRadius("denied", t, 0.3, 6000));
+  assert.ok(later.every((r) => Math.abs(r - 1) < 0.01), "po kilku sekundach drżenie ustaje");
+  assert.ok(shellRadius("granted", 0, 0, 0) > 1.4, "dobre hasło: rozbłysk jak po zakończeniu pracy");
+  assert.ok(CORE_SPIN.scanning > CORE_SPIN.thinking && RING_SPEED.scanning > RING_SPEED.thinking);
+  assert.ok(CORE_SPIN.denied < CORE_SPIN.idle && RING_SPEED.denied < RING_SPEED.idle, "po odrzuceniu pierścienie niemal stają");
+});
+
+test("podpięcie: ekran logowania ustawia data-access na <html> (i sprząta), kula czyta go razem z fazą i zapisuje chwilę zdarzenia", () => {
+  const login = read("app/login.tsx");
+  assert.match(login, /if \(access === "idle"\) delete root\.dataset\.access;\s*else root\.dataset\.access = access;/);
+  assert.match(login, /return \(\) => \{\s*delete root\.dataset\.access;\s*\};\s*\}, \[access\]\);/);
+  const orb = read("app/core-orb.tsx");
+  assert.match(orb, /coreState\(root\.dataset\.agent, root\.dataset\.phase, root\.dataset\.access\)/);
+  assert.match(orb, /state === "done" \|\| state === "granted" \|\| state === "denied"/);
+});
+
+test("wydajność: wsadowe rysowanie cząstek (kilka wypełnień, nie jedno na cząstkę), ~30 klatek/s, bufory wielokrotnego użytku, bez rozmycia za panelami", () => {
+  const orb = read("app/core-orb.tsx");
+  assert.match(orb, /const FRAME_MS = 33;/);
+  assert.match(orb, /if \(now - last < FRAME_MS\) return;/);
+  assert.match(orb, /for \(let layer = 0; layer < DEPTH_LAYERS; layer\+\+\)/);
+  assert.match(orb, /new Float32Array\(points\.length\)/);
+  assert.doesNotMatch(orb, /arc\(s\.x/, "żadnych osobnych kółek na cząstkę");
+  assert.doesNotMatch(orb, /"lighter"/);
+  const css = read("app/nexus.css");
+  assert.match(css, /\.panel \{[^}]*backdrop-filter: none;/);
 });

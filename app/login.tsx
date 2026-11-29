@@ -33,6 +33,15 @@ export default function Login() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [access, lockUntil]);
+  // Stan skanera dostępne dla reszty strony (Rdzeń w tle reaguje na skanowanie, dobre i złe hasło); po wyjściu atrybut znika.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (access === "idle") delete root.dataset.access;
+    else root.dataset.access = access;
+    return () => {
+      delete root.dataset.access;
+    };
+  }, [access]);
   // Ekran logowania = nowa sesja: po udanym wejściu sekwencja startu ma się pokazać ponownie (także po wylogowaniu w tej samej karcie).
   useEffect(() => {
     try {
