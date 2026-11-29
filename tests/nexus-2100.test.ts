@@ -21,7 +21,7 @@ test("animacje tylko w bloku prefers-reduced-motion: no-preference, a bez ruchu 
   const withoutMotionBlock = nexusCode.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*\n\}\n?$/, "");
   assert.ok(!/animation\s*:/.test(withoutMotionBlock), "poza blokiem ruchu nie ma żadnej animacji");
   const motion = nexusCode.slice(nexusCode.indexOf("@media (prefers-reduced-motion: no-preference)"));
-  assert.equal([...motion.matchAll(/animation:/g)].length, 10, "pierścień, węzeł odpowiedzi, kursor, węzeł śladu, linie konstelacji, nakładka i linie startu, holo-karty, skaner i drżenie logowania");
+  assert.equal([...motion.matchAll(/animation:/g)].length, 11, "pierścień, węzeł odpowiedzi, kursor, węzeł śladu, linie konstelacji, nakładka i linie startu, holo-karty, skaner i drżenie logowania, paleta poleceń");
   // Statyczne odpowiedniki są poza blokiem: łuki pierścienia przy pracy agenta, węzeł i kursor odpowiedzi.
   assert.match(withoutMotionBlock, /html\[data-agent="working"\] \.composer::after \{\s*opacity: 1;/);
   assert.match(withoutMotionBlock, /\.msg-ai\[data-live="true"\]::after \{\s*content: "▍";/);

@@ -99,6 +99,9 @@ test("skrypt w <head>: brak wyboru = ciemny, jasny i ciemny z wyboru, „system�
 test("przełącznik zapisuje „Auto” jawnie (nie usuwa wpisu), żeby odróżnić je od braku wyboru", () => {
   const toggle = readFileSync(new URL("../app/theme-toggle.tsx", import.meta.url), "utf8");
   assert.ok(!toggle.includes("removeItem"), "brak removeItem — Auto to wpis „system”");
-  assert.match(toggle, /localStorage\.setItem\(THEME_KEY, next\)/);
+  assert.match(toggle, /setTheme\(next\);\s*applyTheme\(next\);/, "zapis i atrybut robi wspólna funkcja (to samo co w palecie poleceń)");
+  const preferences = readFileSync(new URL("../app/preferences.ts", import.meta.url), "utf8");
+  assert.match(preferences, /localStorage\.setItem\(THEME_KEY, choice\)/);
+  assert.ok(!preferences.includes("removeItem"), "Auto to wpis „system”, nie usunięcie");
   assert.match(toggle, /useState<ThemeChoice>\(DEFAULT_THEME\)/);
 });

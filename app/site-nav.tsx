@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "./theme-toggle";
 import MotionToggle from "./motion-toggle";
+import CommandPalette from "./command-palette";
+import { logout } from "./actions";
 
 export type NavPage = "chat" | "history" | "profile" | "upload";
 
@@ -38,11 +40,6 @@ export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
     };
   }, [open]);
 
-  async function handleLogout() {
-    await fetch("/api/logout", { method: "POST" });
-    window.location.reload();
-  }
-
   return (
     <div className="row-menu account-menu" ref={ref}>
       <button
@@ -67,7 +64,7 @@ export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
             <MotionToggle />
           </div>
           {withLogout && (
-            <button type="button" role="menuitem" onClick={handleLogout} className="row-menu-item row-menu-danger" title="Wyloguj">
+            <button type="button" role="menuitem" onClick={logout} className="row-menu-item row-menu-danger" title="Wyloguj">
               Wyloguj
             </button>
           )}
@@ -97,6 +94,7 @@ export default function SiteNav({ current }: { current?: NavPage }) {
           <span className="nav-label">{link.label}</span>
         </Link>
       ))}
+      <CommandPalette />
       <AccountMenu />
     </nav>
   );

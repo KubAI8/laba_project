@@ -47,7 +47,7 @@ test("ekran logowania: to samo kółko ustawień co na innych stronach (Motyw i 
   assert.match(login, /import \{ AccountMenu \} from "\.\/site-nav";/);
   const nav = read("app/site-nav.tsx");
   assert.match(nav, /export function AccountMenu\(\{ withLogout = true \}: \{ withLogout\?: boolean \}\)/, "domyślnie z wylogowaniem, jak w doku");
-  assert.match(nav, /\{withLogout && \(\s*<button type="button" role="menuitem" onClick=\{handleLogout\}/, "na logowaniu nie ma „Wyloguj”");
+  assert.match(nav, /\{withLogout && \(\s*<button type="button" role="menuitem" onClick=\{logout\}/, "na logowaniu nie ma „Wyloguj”");
   assert.match(nav, /<AccountMenu \/>/, "dok używa menu z wylogowaniem");
   // Skrypt ruchu jest w <head> layoutu, więc atrybut data-motion działa na każdej stronie, także na logowaniu.
   assert.match(read("app/layout.tsx"), /<InlineScript html=\{MOTION_SCRIPT\} \/>/);
@@ -56,11 +56,13 @@ test("ekran logowania: to samo kółko ustawień co na innych stronach (Motyw i 
 
 test("przełącznik: zapisuje wybór w localStorage, ustawia i zdejmuje atrybut od razu, przy wymuszeniu przez system jest wyłączony", () => {
   const toggle = read("app/motion-toggle.tsx");
-  assert.match(toggle, /localStorage\.setItem\(MOTION_KEY, next\)/);
-  assert.match(toggle, /if \(next === "off"\) document\.documentElement\.setAttribute\("data-motion", "off"\);\s*else document\.documentElement\.removeAttribute\("data-motion"\);/);
+  assert.match(toggle, /setMotion\(next\);\s*applyMotion\(next\);/, "zapis i atrybut robi wspólna funkcja (to samo co w palecie poleceń)");
   assert.match(toggle, /if \(systemReduced\) \{\s*return \(\s*<button type="button" disabled/);
   assert.match(toggle, /Wyłączony \(system\)/);
-  assert.match(toggle, /catch \{\s*\/\/ brak dostępu do localStorage/, "zablokowany localStorage nie wywraca przełącznika");
+  const preferences = read("app/preferences.ts");
+  assert.match(preferences, /localStorage\.setItem\(MOTION_KEY, choice\)/);
+  assert.match(preferences, /if \(choice === "off"\) document\.documentElement\.setAttribute\("data-motion", "off"\);\s*else document\.documentElement\.removeAttribute\("data-motion"\);/);
+  assert.match(preferences, /catch \{\s*\/\/ brak dostępu do localStorage — wybór działa/, "zablokowany localStorage nie wywraca zapisu");
 });
 
 test("sieć w tle: ruch wyłączony (system lub ustawienia) = jedna statyczna klatka, a zmiana atrybutu działa od razu", () => {
