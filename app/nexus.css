@@ -771,6 +771,16 @@ html[data-motion="off"] .composer::after {
   text-overflow: ellipsis;
   color: var(--muted);
 }
+/* Narzędzie skończone (stan jeszcze chwilę przytrzymany): obrys w kolorze jonu i znaczek ✓ zamiast poświaty „w toku”. */
+.live-status[data-done="true"] {
+  border-color: color-mix(in srgb, var(--ion) 55%, transparent);
+  box-shadow: none;
+}
+.live-status-check {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--ion);
+}
 
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */

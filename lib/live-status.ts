@@ -33,6 +33,30 @@ const DETAILS: Record<string, (input: unknown) => string | null> = {
   },
 };
 
+// ---- Przytrzymanie: narzędzia kończą się w ułamku sekundy, więc surowy stan migałby i nie dało się go przeczytać ----
+// Każdy stan jest widoczny co najmniej MIN_SHOW_MS, a po zakończeniu narzędzia zostaje jeszcze DONE_LINGER_MS (ze znaczkiem ✓).
+// Gdy kolejne narzędzie startuje za wcześnie, czeka na swoją kolej do końca minimalnego czasu poprzedniego.
+export const MIN_SHOW_MS = 1600;
+export const DONE_LINGER_MS = 800;
+
+// doneAt = kiedy narzędzie skończyło się (null = jeszcze trwa); since = od kiedy pokazujemy ten stan.
+export type Held = { status: LiveStatus; since: number; doneAt: number | null };
+export type HoldResult = { next: Held | null; recheckIn: number | null };
+
+// Co pokazać teraz (next) i za ile ms zapytać ponownie (recheckIn; null = nie trzeba). `now` w ms.
+export function holdStep(held: Held | null, live: LiveStatus | null, now: number): HoldResult {
+  if (!held) return { next: live ? { status: live, since: now, doneAt: null } : null, recheckIn: null };
+  // To samo narzędzie nadal w toku (np. rosnące zapytanie): odświeżamy szczegół, czas pokazywania liczymy od początku.
+  if (live && held.doneAt === null && held.status.tool === live.tool) return { next: { ...held, status: live }, recheckIn: null };
+  const finished: Held = { ...held, doneAt: held.doneAt ?? now };
+  const shownUntil = held.since + MIN_SHOW_MS;
+  if (live) {
+    return now >= shownUntil ? { next: { status: live, since: now, doneAt: null }, recheckIn: null } : { next: finished, recheckIn: shownUntil - now };
+  }
+  const hideAt = Math.max(shownUntil, (finished.doneAt ?? now) + DONE_LINGER_MS);
+  return now >= hideAt ? { next: null, recheckIn: null } : { next: finished, recheckIn: hideAt - now };
+}
+
 // Ostatnie narzędzie w toku w odpowiedzi (albo null, gdy żadne nie jest w toku).
 export function liveStatus(parts: UIMessage["parts"]): LiveStatus | null {
   for (let i = parts.length - 1; i >= 0; i--) {
