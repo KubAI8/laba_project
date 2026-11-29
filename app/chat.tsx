@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
 import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
-import { DONE_GLOW_MS, PHASE_LABELS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
+import { DONE_GLOW_MS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
+import PhasePill from "./phase-pill";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
@@ -515,11 +516,7 @@ export default function Chat({
               <i style={{ width: `${energyPercent(dailyCost.costUsd)}%` }} />
             </span>
           </div>
-          {phase && (
-            <span className="phase-pill" role="status">
-              {PHASE_LABELS[phase]}
-            </span>
-          )}
+          {phase && <PhasePill phase={phase} steps={panelSteps.length} durationMs={lastAssistant?.metadata?.durationMs} />}
         </div>
         <SiteNav current="chat" />
       </div>

@@ -10,12 +10,23 @@ export function plural(n: number, [one, few, many]: [string, string, string]) {
 
 // Mała linijka pod odpowiedzią, np. „4 kroki · 9 wywołań narzędzi · 23,4 s”.
 export function formatRunStats(steps: number, toolCalls: number, durationMs: number) {
-  const seconds = (durationMs / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 1 });
   return [
     `${steps} ${plural(steps, ["krok", "kroki", "kroków"])}`,
     `${toolCalls} ${plural(toolCalls, ["wywołanie", "wywołania", "wywołań"])} narzędzi`,
-    `${seconds} s`,
+    formatSeconds(durationMs),
   ].join(" · ");
+}
+
+// „7,2 s” — czas zadania z jedną cyfrą po przecinku (tak samo w statystyce pod odpowiedzią i w pigułce w nagłówku).
+export function formatSeconds(durationMs: number) {
+  return `${(durationMs / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} s`;
+}
+
+// Zegar „mm:ss” trwającego zadania (do 99:59), np. 7 200 ms → „00:07”.
+export function formatClock(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.min(99, Math.floor(total / 60));
+  return `${String(minutes).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
 // Pierwsze zdanie komunikatu o limicie — zależy od tego, który limit zadziałał.

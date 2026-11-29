@@ -4,8 +4,16 @@
 //   done     — agent przed chwilą skończył; krótki błysk na koniec                            → jon (cyjan)
 // Bez fazy (idle) interfejs ma swoją spokojną, domyślną barwę.
 import { isToolUIPart, type UIMessage } from "ai";
+import { formatClock, formatSeconds } from "./run-stats.ts";
 
 export type AgentPhase = "thinking" | "tool" | "done";
+
+// Treść widoczna w pigułce: w trakcie pracy zegar i numer kroku („◉ 00:07 · KROK 2”), po zakończeniu końcowy czas zadania z serwera
+// („✓ 7,2 s”; bez niego samo „✓ Gotowe”). Numer kroku = ile kroków z narzędziami agent już zaczął (0 = jeszcze żaden, bez numeru).
+export function pillLabel({ phase, elapsedMs, steps, durationMs }: { phase: AgentPhase; elapsedMs: number; steps: number; durationMs?: number }): string {
+  if (phase === "done") return durationMs === undefined ? "✓ Gotowe" : `✓ ${formatSeconds(durationMs)}`;
+  return `◉ ${formatClock(elapsedMs)}${steps > 0 ? ` · KROK ${steps}` : ""}`;
+}
 
 // Napisy pigułki stanu w nagłówku (zwykły element z role="status", więc czytnik ekranu ogłasza zmianę fazy).
 export const PHASE_LABELS: Record<AgentPhase, string> = {

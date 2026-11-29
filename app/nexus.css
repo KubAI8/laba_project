@@ -428,7 +428,9 @@ html[data-phase] .header {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
+  /* Bez wersalików: tekst zawiera jednostkę „s” (7,2 s), a cyfry w stałej szerokości, żeby zegar nie „drżał”. */
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
   box-shadow: 0 0 14px color-mix(in srgb, var(--phase-color, var(--ion)) 60%, transparent);
 }

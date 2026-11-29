@@ -42,7 +42,9 @@ test("czat: faza ustawiana na <html>, błysk „done” po końcu pracy ze sprz�
   // Atrybut na <html> to odbicie stanu Reacta i znika przy każdej zmianie fazy oraz przy odmontowaniu czatu.
   assert.match(chat, /if \(phase\) root\.dataset\.phase = phase;\s*return \(\) => \{\s*delete root\.dataset\.phase;\s*\};\s*\}, \[phase\]\);/);
   // Pigułka w nagłówku to prawdziwy element z role="status" (czytnik ekranu ogłasza zmianę), a nie treść doklejona w CSS.
-  assert.match(chat, /\{phase && \(\s*<span className="phase-pill" role="status">\s*\{PHASE_LABELS\[phase\]\}\s*<\/span>\s*\)\}/);
+  assert.match(chat, /\{phase && <PhasePill phase=\{phase\} steps=\{panelSteps\.length\} durationMs=\{lastAssistant\?\.metadata\?\.durationMs\} \/>\}/);
+  const pill = read("app/phase-pill.tsx");
+  assert.match(pill, /<span className="phase-pill" role="status">\s*<span className="sr-only">\{PHASE_LABELS\[phase\]\}<\/span>\s*<span aria-hidden="true">\{pillLabel\(/);
   // Stary atrybut data-agent (sieć w tle, pierścień) działa dalej niezależnie od fazy.
   assert.match(chat, /root\.dataset\.agent = working \? "working" : "idle";/);
 });
