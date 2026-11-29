@@ -1318,6 +1318,91 @@ html[data-motion="off"] .composer::after {
   box-shadow: 0 0 8px color-mix(in srgb, var(--ion) 50%, transparent);
 }
 
+/* Rdzeń (app/core-orb.tsx): ogromna, przyćmiona kula za całą aplikacją, widoczna przez przezroczyste panele — „żywa istota” agenta.
+   Kolor bierze z fazy pracy (--phase-color: myśli = plazma, narzędzie = słońce, skończył = jon; bez fazy jon), a rytm z data-agent
+   i data-phase na <html>. Leży pod siecią w tle (wcześniej w DOM), nie przechwytuje myszy i niczego nie czyta — to czysta dekoracja
+   (aria-hidden); stan agenta ma też pigułka z tekstem. Animacje są w ostatnim bloku ruchu, a bez ruchu zostaje spokojna, stała kula. */
+.core {
+  --core-color: var(--phase-color, var(--ion));
+  position: fixed;
+  top: 46%;
+  left: 50%;
+  z-index: -1;
+  width: min(78vmin, 720px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.core > * {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.core-halo {
+  inset: -22%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--core-color) 22%, transparent), transparent 62%);
+  opacity: 0.5;
+}
+.core-body {
+  background: radial-gradient(
+    circle at 38% 32%,
+    color-mix(in srgb, var(--core-color) 62%, #ffffff) 0%,
+    color-mix(in srgb, var(--core-color) 40%, transparent) 26%,
+    color-mix(in srgb, var(--core-color) 12%, transparent) 54%,
+    transparent 70%
+  );
+  opacity: 0.42;
+}
+.core-ring {
+  inset: 6%;
+  border: 1px dashed color-mix(in srgb, var(--core-color) 38%, transparent);
+  opacity: 0.55;
+}
+.core-ping {
+  inset: 14%;
+  border: 2px solid color-mix(in srgb, var(--core-color) 70%, transparent);
+  opacity: 0;
+}
+:root[data-theme="light"] .core-body {
+  opacity: 0.3;
+}
+@keyframes core-breathe {
+  0%,
+  100% {
+    transform: scale(0.97);
+    opacity: 0.34;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.5;
+  }
+}
+@keyframes core-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes core-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes core-flash {
+  0% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0.5;
+    transform: scale(1.08);
+  }
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -1545,5 +1630,22 @@ html[data-motion="off"] .composer::after {
   }
   .panel-steps li[data-running="true"]::before {
     animation: node-pulse 1s ease-in-out infinite;
+  }
+  /* Rdzeń: oddech zawsze (wolny w spoczynku, szybki gdy agent pracuje), pierścień obraca się przy myśleniu, przy narzędziu fala
+     rozchodzi się od środka, a po zakończeniu pracy kula jednorazowo rozbłyskuje w barwie jonu. */
+  .core-body {
+    animation: core-breathe var(--core-beat, 9s) ease-in-out infinite;
+  }
+  html[data-agent="working"] .core {
+    --core-beat: 2.6s;
+  }
+  html[data-phase="thinking"] .core-ring {
+    animation: core-spin 7s linear infinite;
+  }
+  html[data-phase="tool"] .core-ping {
+    animation: core-ping 1.3s ease-out infinite;
+  }
+  html[data-phase="done"] .core-halo {
+    animation: core-flash 1.4s ease-out 1;
   }
 }
