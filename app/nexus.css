@@ -998,14 +998,15 @@ html[data-motion="off"] .composer::after {
     animation: starter-in 0.45s ease forwards;
     animation-delay: calc(var(--i) * 90ms);
   }
-  /* Sekwencja startu: linie wjeżdżają co 260 ms (--i = numer linii), a po 2,4 s cała nakładka gaśnie (łącznie ok. 2,85 s). */
+  /* Sekwencja startu: najpierw 0,7 s pustego ekranu, potem jedna linia na 0,9 s (--i = numer linii, każda wjeżdża 0,5 s), ostatnia
+     ma ok. 1 s na przeczytanie, a po 4,9 s cała nakładka gaśnie przez 0,5 s (łącznie ok. 5,4 s). */
   .boot {
-    animation: boot-out 0.45s ease 2.4s forwards;
+    animation: boot-out 0.5s ease 4.9s forwards;
   }
   .boot-line {
     opacity: 0;
-    animation: boot-in 0.35s ease forwards;
-    animation-delay: calc(var(--i) * 260ms);
+    animation: boot-in 0.5s ease forwards;
+    animation-delay: calc(700ms + var(--i) * 900ms);
   }
   /* Linie konstelacji „rysują się” od środka do dokumentów (pathLength=1 w znaczniku; bez ruchu linie są od razu pełne). */
   .kb-link {

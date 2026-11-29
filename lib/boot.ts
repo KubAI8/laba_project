@@ -1,4 +1,4 @@
-// Sekwencja startu (NEXUS 2100): po wejściu do aplikacji przez ok. 3 s widać linie w stylu terminala z PRAWDZIWYMI danymi
+// Sekwencja startu (NEXUS 2100): po wejściu do aplikacji przez ok. 5 s (najpierw pusty ekran, potem linie jedna po drugiej) widać linie w stylu terminala z PRAWDZIWYMI danymi
 // (liczba dokumentów w bazie wiedzy, stan profilu), a potem nakładka znika sama. Pokazuje się raz na sesję przeglądarki:
 // kolejne wejścia w tej samej karcie ją pomijają, a ekran logowania czyści znacznik, więc po ponownym zalogowaniu wraca.
 // Plik bez importów serwerowych — używają go i serwer (linie), i przeglądarka (stałe).
@@ -6,7 +6,7 @@
 export const BOOT_KEY = "nexus-boot";
 // Po tylu ms komponent zdejmuje znacznik z <html>. Z ruchem CSS chowa nakładkę wcześniej własną animacją (to tylko sprzątanie),
 // a bez ruchu (ustawienie strony albo system) animacji nie ma, więc to komponent kończy start — po krótszym czasie.
-export const BOOT_TOTAL_MS = 3000;
+export const BOOT_TOTAL_MS = 5600;
 // Start bez ruchu: te same dane, od razu i statycznie, na tyle długo, żeby dało się je przeczytać.
 export const BOOT_STATIC_MS = 1500;
 

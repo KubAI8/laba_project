@@ -90,10 +90,25 @@ test("style: nakładka tylko przy pending i bez ruchu ukryta; animacje startu ty
   assert.ok(staticMs >= 1000 && staticMs < Number(read("lib/boot.ts").match(/BOOT_TOTAL_MS = (\d+)/)?.[1]), "statyczny start krótszy niż animowany, ale czytelny");
   const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   const motion = css.slice(motionAt);
-  assert.match(motion, /\.boot \{\s*animation: boot-out 0\.45s ease 2\.4s forwards;/);
-  assert.match(motion, /\.boot-line \{\s*opacity: 0;\s*animation: boot-in 0\.35s ease forwards;\s*animation-delay: calc\(var\(--i\) \* 260ms\);/);
-  // Czas sprzątania znacznika nie krótszy niż cała animacja (2,4 s + 0,45 s), żeby nakładka nie znikała przed końcem gaszenia.
-  assert.ok(Number(read("lib/boot.ts").match(/BOOT_TOTAL_MS = (\d+)/)?.[1]) >= 2850);
+  assert.match(motion, /\.boot \{\s*animation: boot-out 0\.5s ease 4\.9s forwards;/);
+  assert.match(motion, /\.boot-line \{\s*opacity: 0;\s*animation: boot-in 0\.5s ease forwards;\s*animation-delay: calc\(700ms \+ var\(--i\) \* 900ms\);/);
+  // Czas sprzątania znacznika nie krótszy niż cała animacja, żeby nakładka nie znikała przed końcem gaszenia.
+  assert.ok(Number(read("lib/boot.ts").match(/BOOT_TOTAL_MS = (\d+)/)?.[1]) >= 4900 + 500);
   assert.ok(!/boot-(in|out) 0/.test(css.slice(0, motionAt)), "poza blokiem ruchu brak animacji startu");
   assert.match(css, /\.boot-value\[data-tone="ok"\]::before \{\s*content: "● ";\s*color: var\(--ion\);/);
+});
+
+test("scenariusz startu: najpierw pusty ekran, linie wyraźnie jedna po drugiej, czas na przeczytanie ostatniej i dopiero gaśnięcie", () => {
+  const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  const [lead, step] = (motion.match(/animation-delay: calc\((\d+)ms \+ var\(--i\) \* (\d+)ms\);/) ?? []).slice(1).map(Number);
+  const fadeIn = Number(motion.match(/animation: boot-in ([\d.]+)s/)?.[1]) * 1000;
+  const [fadeOut, outAt] = (motion.match(/animation: boot-out ([\d.]+)s ease ([\d.]+)s forwards;/) ?? []).slice(1).map((value) => Number(value) * 1000);
+  const lines = bootLines({ documents: 3, profile: "loaded", name: "Kuba" }).length;
+  assert.ok(lead >= 600, "pusty ekran zanim cokolwiek się pojawi");
+  assert.ok(step >= 800 && step > fadeIn, "następna linia startuje dopiero po tym, jak poprzednia jest w pełni widoczna (nie wyglądają jak jedna)");
+  const lastFullyVisible = lead + (lines - 1) * step + fadeIn;
+  assert.ok(outAt - lastFullyVisible >= 900, `ostatnia linia ma ≥ 0,9 s na przeczytanie (jest ${outAt - lastFullyVisible} ms)`);
+  const total = Number(read("lib/boot.ts").match(/BOOT_TOTAL_MS = (\d+)/)?.[1]);
+  assert.ok(outAt + fadeOut <= total, "całość nie dłuższa niż sprzątanie komponentu");
 });
