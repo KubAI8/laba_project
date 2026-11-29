@@ -34,8 +34,9 @@ const TONES: Record<"dark" | "light", Record<SynapseTone, string>> = {
 // W spokoju (bez pracy agenta i impulsów) węzły dryfują o ułamek piksela na klatkę, więc rysujemy co ok. 33 ms (30 klatek/s).
 const CALM_FRAME_S = 0.03;
 
-// Tło bez ruchu (przełącznik „Ruch” albo system): jeden zaprojektowany, powtarzalny układ sieci (stały seed), narysowany raz,
-// ze stałą, spokojną jasnością — a nie przypadkowa klatka zatrzymanej animacji.
+// Tło bez ruchu (przełącznik „Ruch” albo system): same kropki ze stałą, spokojną jasnością, narysowane raz. Wyłączenie w trakcie
+// pracy zamraża sieć w miejscu; gdy strona jest wczytana od razu z wyłączonym ruchem, nie ma czego zamrażać, więc układ jest
+// powtarzalny (stały seed), a nie przypadkowy.
 const STATIC_SEED = 2100;
 const STATIC_HEAT = 0.3;
 
@@ -64,7 +65,7 @@ export default function NeuralField() {
     const prefersLight = window.matchMedia("(prefers-color-scheme: light)");
     // Bez ruchu (system albo przełącznik „Ruch” w ustawieniach): jedna statyczna klatka, bez pętli i bez impulsów.
     const motionOff = () => reduceMotion.matches || root.dataset.motion === "off";
-    // Tryb, w którym układ węzłów został utworzony (statyczny jest powtarzalny, żywy losowy).
+    // Bez ruchu: same kropki (bez linii) i stała jasność. Zmienia się razem z przełącznikiem; układ węzłów tworzy tylko resize().
     let staticMode = motionOff();
     const pointer = { x: -9999, y: -9999 };
     let width = 0;
@@ -207,14 +208,11 @@ export default function NeuralField() {
       pointer.x = pointer.y = -9999;
     };
 
-    // Zmiana ruchu (ustawienia albo system) lub motywu działa od razu. Przy zmianie TRYBU układ węzłów powstaje od nowa (statyczny
-    // jest powtarzalny, żywy losowy); sama zmiana motywu tylko przemalowuje, więc żywa sieć nie „skacze”.
+    // Zmiana ruchu (ustawienia albo system) lub motywu działa od razu. Wyłączenie ZAMRAŻA sieć tam, gdzie była (zostają same kropki,
+    // bez linii), a włączenie wznawia ją od tego samego miejsca (wracają linie) — układ nie powstaje od nowa, więc nic nie „skacze”.
     function applyMode() {
-      if (motionOff() !== staticMode) {
-        staticMode = motionOff();
-        pulses = [];
-        resize();
-      }
+      staticMode = motionOff();
+      if (staticMode) pulses = [];
       start();
       draw();
     }

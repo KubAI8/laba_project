@@ -23,13 +23,16 @@ test("układ statyczny: przy tym samym rozmiarze ekranu węzły są identyczne p
   assert.notDeepEqual(createNodes(40, 800, 600), createNodes(40, 800, 600));
 });
 
-test("sieć: tryb statyczny ma stały seed i stałą jasność, układ powstaje od nowa tylko przy zmianie trybu (nie motywu), a impulsy są czyszczone", () => {
+test("sieć: strona wczytana z wyłączonym ruchem ma stały seed i stałą jasność, a przełączanie na żywo zamraża i wznawia bez tworzenia układu od nowa", () => {
   const field = read("app/neural-field.tsx");
   assert.match(field, /const STATIC_SEED = 2100;/);
   assert.match(field, /const STATIC_HEAT = 0\.3;/);
   assert.match(field, /createNodes\(nodeCount\(width, height\), width, height, staticMode \? seededRandom\(STATIC_SEED\) : undefined\)/);
   assert.match(field, /const heat = staticMode \? STATIC_HEAT : Math\.min\(1, Math\.max\(0, \(energy - IDLE_SPEED\) \/ 2\.6\)\);/);
-  assert.match(field, /function applyMode\(\) \{\s*if \(motionOff\(\) !== staticMode\) \{\s*staticMode = motionOff\(\);\s*pulses = \[\];\s*resize\(\);\s*\}\s*start\(\);\s*draw\(\);\s*\}/);
+  const applyMode = field.match(/function applyMode\(\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
+  assert.match(applyMode, /staticMode = motionOff\(\);\s*if \(staticMode\) pulses = \[\];\s*start\(\);\s*draw\(\);/);
+  // Zamrożenie i wznowienie to zmiana trybu na tych samych węzłach: układu nie tworzymy od nowa (nic nie „skacze”).
+  assert.doesNotMatch(applyMode, /resize\(\)|createNodes/);
   assert.match(field, /reduceMotion\.addEventListener\("change", applyMode\);/);
   assert.match(field, /reduceMotion\.removeEventListener\("change", applyMode\);/);
 });
