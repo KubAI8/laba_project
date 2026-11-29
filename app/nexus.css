@@ -1333,6 +1333,75 @@ html[data-motion="off"] .composer::after {
   pointer-events: none;
 }
 
+/* Graf myślenia w prawej kolumnie (app/thought-graph.tsx, lib/thought-graph.ts): PYTANIE → kroki z narzędziami → ODPOWIEDŹ jako schemat SVG.
+   Barwa węzła to rodzaj narzędzia (jon / plazma / słońce jak impulsy sieci w tle), a STAN niesie też kształt: gotowy jest pełny, w toku
+   pulsuje (animacja w bloku ruchu), oczekujący ma tylko przerywany obrys. Podpisy w kolorze szarego tekstu z tokenu (kontrast). */
+.thought-graph {
+  margin: 0 0 12px;
+}
+.thought-graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tg-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ion) 45%, transparent);
+  stroke-width: 1.4;
+}
+.tg-edge[data-state="running"] {
+  stroke: var(--solar);
+  stroke-dasharray: 4 4;
+}
+.tg-edge[data-state="pending"] {
+  stroke: color-mix(in srgb, var(--muted) 55%, transparent);
+  stroke-dasharray: 2 5;
+}
+.tg-node circle {
+  fill: var(--ion);
+  stroke: var(--ion);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tg-node[data-tone="plasma"] circle {
+  fill: var(--plasma);
+  stroke: var(--plasma);
+}
+.tg-node[data-tone="solar"] circle {
+  fill: var(--solar);
+  stroke: var(--solar);
+}
+.tg-node[data-state="running"] circle {
+  filter: drop-shadow(0 0 5px var(--solar));
+}
+.tg-node[data-state="pending"] circle {
+  fill: transparent;
+  stroke-dasharray: 3 3;
+  stroke: var(--muted);
+}
+.tg-node[data-kind="question"] circle,
+.tg-node[data-kind="answer"] circle {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ion) 70%, transparent));
+}
+.tg-node[data-kind="answer"][data-state="pending"] circle {
+  filter: none;
+}
+.tg-node text {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  fill: var(--muted);
+}
+.tg-hidden {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-align: center;
+  color: var(--muted);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -1390,6 +1459,22 @@ html[data-motion="off"] .composer::after {
   opacity: 0.3;
 }
 
+@keyframes tg-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.65;
+  }
+}
+@keyframes tg-flow {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
 @keyframes spin-angle {
   to {
     --angle: 360deg;
@@ -1560,5 +1645,12 @@ html[data-motion="off"] .composer::after {
   }
   .panel-steps li[data-running="true"]::before {
     animation: node-pulse 1s ease-in-out infinite;
+  }
+  /* Graf myślenia: węzeł kroku w toku pulsuje, a krawędź do niego „płynie” (kreski przesuwają się w stronę węzła). */
+  .tg-node[data-state="running"] circle {
+    animation: tg-pulse 1s ease-in-out infinite;
+  }
+  .tg-edge[data-state="running"] {
+    animation: tg-flow 0.8s linear infinite;
   }
 }

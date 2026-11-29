@@ -2,7 +2,9 @@
 
 import type { KnowledgeQuery, KnowledgeSource } from "../lib/knowledge-sources";
 import type { StepInfo } from "../lib/tool-detail";
+import { thoughtGraph, type GraphStepInput } from "../lib/thought-graph";
 import KnowledgeSources from "./knowledge-sources";
+import ThoughtGraphView from "./thought-graph";
 
 export type WebSource = { id: string; url: string; title?: string };
 
@@ -10,6 +12,8 @@ export type WebSource = { id: string; url: string; title?: string };
 // Starsze odpowiedzi zachowują własne kroki i źródła pod sobą — chowa się tylko kopia przy odpowiedzi pokazanej tutaj.
 export default function AnswerPanel({
   steps,
+  graphSteps = [],
+  answering = false,
   stepInfos = [],
   queries,
   knowledgeSources,
@@ -17,6 +21,10 @@ export default function AnswerPanel({
   fetchedAt,
 }: {
   steps: string[][];
+  // Te same kroki w postaci surowej (nazwa, podpis, liczba wywołań) do grafu przebiegu; i-ty element to i-ty krok z `steps`.
+  graphSteps?: GraphStepInput[];
+  // Agent jeszcze pracuje nad odpowiedzią (węzeł „Odpowiedź” w grafie czeka).
+  answering?: boolean;
   // Szczegóły kroków (lib/tool-detail.ts), i-ty element opisuje i-ty krok z `steps`: co zrobiło narzędzie i czy jeszcze trwa.
   stepInfos?: StepInfo[];
   queries: KnowledgeQuery[];
@@ -32,6 +40,13 @@ export default function AnswerPanel({
         <p className="side-empty">Tu pojawią się kroki agenta i źródła jego ostatniej odpowiedzi.</p>
       ) : (
         <>
+          {graphSteps.length > 0 && (
+            <ThoughtGraphView
+              graph={thoughtGraph(graphSteps, stepInfos.map((info) => info.running), answering)}
+              steps={graphSteps}
+              answering={answering}
+            />
+          )}
           {steps.length > 0 && (
             <ol className="panel-steps">
               {steps.map((tools, index) => (

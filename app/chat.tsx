@@ -379,6 +379,10 @@ export default function Chat({
         tools.map(({ name, count }) => `${TOOL_LABELS[name] ?? ""} ${toolDisplayName(name)}${count > 1 ? ` ×${count}` : ""}`),
       )
     : [];
+  // Kroki w postaci surowej (nazwa, podpis, liczba wywołań) do grafu przebiegu w prawej kolumnie.
+  const panelGraphSteps = lastAssistant
+    ? toolSteps(lastAssistant).map((tools) => tools.map(({ name, count }) => ({ name, label: toolDisplayName(name), count })))
+    : [];
   // Szczegóły kroków (np. zapytanie do bazy) i znacznik „w toku”; i-ty element opisuje i-ty krok z panelSteps (ten sam podział).
   const panelStepInfos = lastAssistant ? stepInfos(lastAssistant.parts) : [];
   const panelQueries = lastAssistant ? collectKnowledgeQueries(lastAssistant.parts) : [];
@@ -987,6 +991,8 @@ export default function Chat({
         {mode === "chat" && (
           <AnswerPanel
             steps={panelSteps}
+            graphSteps={panelGraphSteps}
+            answering={working}
             stepInfos={panelStepInfos}
             queries={panelQueries}
             knowledgeSources={panelKnowledge}
