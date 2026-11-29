@@ -8,7 +8,7 @@ test("etapy potoku to dokładnie etapy importu z serwera, w kolejności: podzia�
   assert.deepEqual(PIPELINE_STAGES, ["split", "embed", "save"]);
   assert.deepEqual(PIPELINE_STAGES.map((stage) => PIPELINE_LABELS[stage]), ["Podział", "Embeddingi", "Zapis"]);
   const knowledge = read("lib/knowledge.ts");
-  assert.match(knowledge, /export type ImportStage = "split" \| "embed" \| "save";/, "potok nadąża za etapami serwera");
+  assert.match(knowledge, /export const IMPORT_STAGES = \["split", "embed", "save"\] as const;\s*export type ImportStage = \(typeof IMPORT_STAGES\)\[number\];/, "typ etapu wynika z listy, więc potok nie rozjedzie się z serwerem");
 });
 
 test("poza importem wszystkie węzły czekają (potok jako schemat)", () => {

@@ -1,9 +1,9 @@
 // Potok importu na stronie bazy wiedzy (NEXUS 2100): trzy węzły (podział → embeddingi → zapis) zapalają się po kolei, gdy serwer
 // przysyła kolejne etapy. To wizualizacja PRAWDZIWEGO postępu (te same etapy co komunikaty „Dzielę tekst…” i błędy z podpowiedzią).
 // Czyste funkcje — rysuje je app/import-pipeline.tsx.
-import type { ImportStage } from "./knowledge.ts";
+import { IMPORT_STAGES, type ImportStage } from "./knowledge.ts";
 
-export const PIPELINE_STAGES: ImportStage[] = ["split", "embed", "save"];
+export const PIPELINE_STAGES: readonly ImportStage[] = IMPORT_STAGES;
 
 export const PIPELINE_LABELS: Record<ImportStage, string> = { split: "Podział", embed: "Embeddingi", save: "Zapis" };
 

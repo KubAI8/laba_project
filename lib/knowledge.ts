@@ -192,7 +192,9 @@ const BACKFILL_MAX = 500;
 const BACKFILL_BATCH = 10;
 
 // Etapy importu — formularz pokazuje je na żywo, a przy błędzie mówi, na którym się zatrzymało i co zrobić.
-export type ImportStage = "split" | "embed" | "save";
+// Kolejność etapów importu; z niej wynika typ, a potok na stronie bazy wiedzy (lib/import-pipeline.ts) rysuje węzły w tej samej kolejności.
+export const IMPORT_STAGES = ["split", "embed", "save"] as const;
+export type ImportStage = (typeof IMPORT_STAGES)[number];
 export const STAGE_PROGRESS: Record<ImportStage, string> = {
   split: "Dzielę tekst…",
   embed: "Tworzę embeddingi…",

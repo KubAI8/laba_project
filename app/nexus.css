@@ -966,15 +966,17 @@ html[data-motion="off"] .composer::after {
    obrazów. Ramka pokazuje aktualny widok. Treść okna dostaje z prawej strony zapas, żeby nic nie wchodziło pod pasek; na wąskim
    ekranie mapy nie ma (zabierałaby miejsce). Same elementy nie niosą informacji tylko kolorem — rozróżnia je też obrys i kształt. */
 .chat-wrap {
+  --map-gutter: 26px; /* zapas po prawej stronie okna rozmowy na pasek mapy */
+  --map-right: 22px; /* odległość paska od krawędzi okna */
   position: relative;
 }
 .chat-wrap .chat-box {
-  padding-right: 26px;
+  padding-right: var(--map-gutter);
 }
 .chat-map {
   position: absolute;
   top: 14px;
-  right: 22px;
+  right: var(--map-right);
   bottom: 22px;
   z-index: 4;
   width: 8px;
@@ -1104,8 +1106,10 @@ html[data-motion="off"] .composer::after {
   list-style: none;
 }
 .timeline-day {
+  --tl-gutter: 92px; /* kolumna na godzinę po lewej */
+  --tl-line: 74px; /* położenie pionowej linii osi (od lewej krawędzi dnia) */
   position: relative;
-  padding-left: 92px;
+  padding-left: var(--tl-gutter);
 }
 .timeline-day + .timeline-day {
   margin-top: 18px;
@@ -1115,7 +1119,7 @@ html[data-motion="off"] .composer::after {
   position: absolute;
   top: 6px;
   bottom: -18px;
-  left: 74px;
+  left: var(--tl-line);
   width: 2px;
   background: linear-gradient(180deg, var(--ion), color-mix(in srgb, var(--plasma) 55%, transparent));
 }
@@ -1152,7 +1156,7 @@ html[data-motion="off"] .composer::after {
   content: "";
   position: absolute;
   top: 50%;
-  left: calc(-18px - var(--node, 8px) / 2);
+  left: calc(var(--tl-line) - var(--tl-gutter) - var(--node, 8px) / 2);
   width: var(--node, 8px);
   height: var(--node, 8px);
   margin-top: calc(var(--node, 8px) / -2);
@@ -1167,7 +1171,7 @@ html[data-motion="off"] .composer::after {
 .history-time {
   position: absolute;
   top: 50%;
-  left: -92px;
+  left: calc(var(--tl-gutter) * -1);
   width: 52px;
   margin-top: -0.7em;
   font-family: var(--mono);
@@ -1178,13 +1182,10 @@ html[data-motion="off"] .composer::after {
 }
 @media (max-width: 560px) {
   .timeline-day {
-    padding-left: 70px;
-  }
-  .timeline-day::before {
-    left: 54px;
+    --tl-gutter: 70px;
+    --tl-line: 54px;
   }
   .history-time {
-    left: -70px;
     width: 40px;
     font-size: 10px;
   }

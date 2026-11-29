@@ -8,6 +8,7 @@ import { DONE_GLOW_MS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/
 import PhasePill from "./phase-pill";
 import PaletteHint from "./palette-hint";
 import ChatMap from "./chat-map";
+import { messageSelector } from "../lib/chat-map";
 import { stepInfos } from "../lib/tool-detail";
 import { distanceFromBottom, pinPlan, scrollState } from "../lib/pin-scroll";
 import { motionDisabled } from "../lib/motion";
@@ -305,7 +306,7 @@ export default function Chat({
       pinnedIdRef.current = lastUserId;
       justPinned = true;
     }
-    const pinned = pinnedIdRef.current ? box.querySelector<HTMLElement>(`[data-message-id="${pinnedIdRef.current}"]`) : null;
+    const pinned = pinnedIdRef.current ? box.querySelector<HTMLElement>(messageSelector(pinnedIdRef.current)) : null;
     const spacer = spacerRef.current;
     if (pinned && spacer) {
       // offsetTop (nie getBoundingClientRect), bo wiadomość w chwili pojawienia się jest jeszcze w animacji z przesunięciem i obrotem.
@@ -872,7 +873,7 @@ export default function Chat({
             </div>
           )}
         </div>
-        <ChatMap boxRef={chatBoxRef} messages={messages} />
+        <ChatMap boxRef={chatBoxRef} spacerRef={spacerRef} messages={messages} />
         </div>
 
         {error && (
