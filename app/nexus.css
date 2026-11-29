@@ -1190,6 +1190,132 @@ html[data-motion="off"] .composer::after {
   }
 }
 
+/* Karta tożsamości agenta na stronie profilu (app/profile-card.tsx, lib/profile-card.ts): inicjał operatora w pierścieniu, status pamięci,
+   persona, miernik poziomu absurdu i pasek kompletności profilu. Teksty w kolorze tekstu / szarym z tokenów (kontrast sprawdza test);
+   status niesie słowo i obrys, mierniki mają opis tekstowy, a zapalone segmenty są też wyższe/pełniejsze, nie tylko kolorowe. */
+.id-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px 20px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--ion) 10%, transparent), transparent 55%);
+  border: 1px solid color-mix(in srgb, var(--ion) 35%, transparent);
+  border-radius: 16px;
+}
+.id-card-avatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text);
+  background: var(--surface-strong);
+  border: 2px solid var(--ion);
+  border-radius: 50%;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--ion) 45%, transparent);
+}
+.id-card-kicker {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.id-card-name {
+  margin: 2px 0 6px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--text);
+}
+.id-card-status {
+  display: inline-block;
+  margin: 0;
+  padding: 1px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+  border: 1px solid var(--ion);
+  border-radius: 999px;
+}
+.id-card-status[data-status="partial"] {
+  border-color: var(--warn);
+}
+.id-card-status[data-status="empty"] {
+  border-color: var(--border);
+}
+.id-card-stats {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.id-card-stats dt {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.id-card-stats dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.id-gauge {
+  display: inline-flex;
+  gap: 3px;
+  align-items: flex-end;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.id-gauge i {
+  width: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--plasma) 22%, transparent);
+}
+.id-gauge i.on {
+  background: var(--plasma);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--plasma) 60%, transparent);
+}
+.id-card-meter {
+  grid-column: 1 / -1;
+}
+.id-card-meter-label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.id-meter {
+  display: flex;
+  gap: 4px;
+}
+.id-meter i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ion) 18%, transparent);
+}
+.id-meter i.on {
+  height: 8px;
+  margin-top: -1px;
+  background: var(--ion);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ion) 50%, transparent);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
