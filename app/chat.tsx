@@ -7,7 +7,9 @@ import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
 import { DONE_GLOW_MS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
 import PhasePill from "./phase-pill";
 import { stepInfos } from "../lib/tool-detail";
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { distanceFromBottom, pinPlan, scrollState } from "../lib/pin-scroll";
+import { motionDisabled } from "../lib/motion";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
 import ImageLightbox, { type ZoomedImage } from "./image-lightbox";
@@ -270,17 +272,60 @@ export default function Chat({
     return () => clearInterval(timer);
   }, [backgroundRunning, conversationId, setMessages]);
 
-  // Przewijanie na dół: zawsze po nowej wiadomości użytkownika, a w trakcie odpowiedzi tylko wtedy,
-  // gdy użytkownik jest przy dole — jeśli przewinął wyżej, żeby coś przeczytać, nie szarpiemy widokiem.
+  // Przewijanie: po wysłaniu wiadomości NOWE PYTANIE staje u góry okna (lib/pin-scroll.ts), a odpowiedź pisze się pod nim w dół i okno
+  // nie przewija się samo — nowa wymiana nie miesza się ze starą odpowiedzią, którą można przewinąć wyżej. Gdy treść wychodzi
+  // poza widok, jest przycisk „↓ Najnowsze”. Rozmowa wczytana z bazy (albo praca w tle) otwiera się na dole jak dotąd:
+  // przyklejanie do końca działa, gdy pytanie nie jest przypięte i użytkownik jest przy dole.
   const chatBoxRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
-  const lastRole = messages.at(-1)?.role;
-  useEffect(() => {
+  const pinnedIdRef = useRef<string | null>(null);
+  // Ostatnie pytanie użytkownika, które już widzieliśmy (undefined = pierwszy render): pytanie z wczytanej rozmowy nie jest „nowe”.
+  const seenUserIdRef = useRef<string | null | undefined>(undefined);
+  const [moreBelow, setMoreBelow] = useState(false);
+  const lastUserId = [...messages].reverse().find((message) => message.role === "user")?.id ?? null;
+
+  function applyScrollState(box: HTMLDivElement) {
+    const spacer = spacerRef.current?.offsetHeight ?? 0;
+    const next = scrollState({ pinned: pinnedIdRef.current !== null, spacer, distance: distanceFromBottom(box.scrollHeight, box.scrollTop, box.clientHeight) });
+    if (!next.pinned) pinnedIdRef.current = null;
+    stickToBottomRef.current = next.stick;
+    setMoreBelow(next.moreBelow);
+  }
+
+  useLayoutEffect(() => {
     const box = chatBoxRef.current;
     if (!box) return;
-    if (lastRole === "user") stickToBottomRef.current = true;
-    if (stickToBottomRef.current) box.scrollTop = box.scrollHeight;
-  }, [messages, lastRole, status, isGenerating, isExtracting]);
+    let justPinned = false;
+    if (seenUserIdRef.current === undefined) seenUserIdRef.current = lastUserId;
+    else if (lastUserId !== null && lastUserId !== seenUserIdRef.current) {
+      seenUserIdRef.current = lastUserId;
+      pinnedIdRef.current = lastUserId;
+      justPinned = true;
+    }
+    const pinned = pinnedIdRef.current ? box.querySelector<HTMLElement>(`[data-message-id="${pinnedIdRef.current}"]`) : null;
+    const spacer = spacerRef.current;
+    if (pinned && spacer) {
+      // offsetTop (nie getBoundingClientRect), bo wiadomość w chwili pojawienia się jest jeszcze w animacji z przesunięciem i obrotem.
+      const plan = pinPlan(pinned.offsetTop, box.clientHeight, box.scrollHeight - spacer.offsetHeight);
+      spacer.style.height = `${plan.spacer}px`;
+      if (justPinned) box.scrollTo({ top: plan.scrollTop, behavior: motionDisabled() ? "auto" : "smooth" });
+    } else {
+      pinnedIdRef.current = null;
+      if (spacer) spacer.style.height = "0px";
+      if (stickToBottomRef.current) box.scrollTop = box.scrollHeight;
+    }
+    applyScrollState(box);
+  }, [messages, lastUserId, status, isGenerating, isExtracting]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function scrollToLatest() {
+    const box = chatBoxRef.current;
+    if (!box) return;
+    pinnedIdRef.current = null;
+    stickToBottomRef.current = true;
+    setMoreBelow(false);
+    box.scrollTo({ top: box.scrollHeight, behavior: motionDisabled() ? "auto" : "smooth" });
+  }
 
   const isBusy = isAgentWorking || isGenerating || isExtracting || backgroundRunning;
 
@@ -570,10 +615,7 @@ export default function Chat({
         <div
           ref={chatBoxRef}
           className="panel chat-box"
-          onScroll={(e) => {
-            const box = e.currentTarget;
-            stickToBottomRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-          }}
+          onScroll={(e) => applyScrollState(e.currentTarget)}
         >
           {/* Powitanie wyśrodkowane w pustym oknie nowej rozmowy; znika po pierwszej wiadomości. Nie jest zapisywane
               ani wysyłane do modelu. */}
@@ -610,6 +652,7 @@ export default function Chat({
                 key={message.id}
                 className={`msg ${message.role === "user" ? "msg-user" : "msg-ai"}${message.id === lastAssistant?.id ? " msg-panelled" : ""}`}
                 data-live={message.id === lastAssistant?.id && isAgentWorking ? "true" : undefined}
+                data-message-id={message.id}
               >
                 {steps.length > 0 && (
                   <div className="msg-steps" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginBottom: 4 }}>
@@ -815,6 +858,15 @@ export default function Chat({
           )}
           {isGenerating && <p className="status">Mieszam farby, maluję…</p>}
           {isExtracting && <p className="status">Odczytuję dane z dokumentu…</p>}
+          {/* Odstęp na końcu listy (wysokość ustawia efekt przewijania): pozwala przypiąć pytanie u góry, gdy odpowiedź jest jeszcze krótka. */}
+          <div ref={spacerRef} className="chat-spacer" aria-hidden="true" />
+          {moreBelow && (
+            <div className="chat-more">
+              <button type="button" className="btn btn-ghost btn-small" onClick={scrollToLatest}>
+                ↓ Najnowsze
+              </button>
+            </div>
+          )}
         </div>
 
         {error && (

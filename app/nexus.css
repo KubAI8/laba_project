@@ -754,6 +754,31 @@ html[data-motion="off"] .composer::after {
   background: color-mix(in srgb, var(--phase-color, var(--ion)) 85%, transparent);
 }
 
+/* Przewijanie „pytanie na górze” (lib/pin-scroll.ts): okno rozmowy jest punktem odniesienia dla offsetTop wiadomości, na końcu listy leży
+   odstęp o wysokości ustawianej z kodu, a gdy odpowiedź wychodzi poza widok, na dole okna unosi się przycisk „↓ Najnowsze”
+   (kontener o zerowej wysokości, przyklejony do dołu, więc nie zajmuje miejsca w liście). */
+.chat-box {
+  position: relative;
+}
+.chat-spacer {
+  flex: none;
+}
+.chat-more {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  justify-content: center;
+  height: 0;
+  overflow: visible;
+}
+.chat-more .btn {
+  position: absolute;
+  bottom: 0;
+  background-color: var(--surface-strong);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,

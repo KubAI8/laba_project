@@ -18,6 +18,11 @@ export function nextMotion(current: MotionChoice): MotionChoice {
   return current === "on" ? "off" : "on";
 }
 
+// Czy ruch jest teraz wyłączony (system albo przełącznik w ustawieniach)? Tylko w przeglądarce — do decyzji typu „przewiń płynnie czy skokiem”.
+export function motionDisabled(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
+}
+
 // Skrypt w <head> (przed pierwszym malowaniem, jak skrypt motywu): ustawia data-motion="off", gdy ruch był wyłączony.
 // Brak wpisu, śmieci i zablokowany localStorage dają ruch włączony.
 export const MOTION_SCRIPT = `(function(){try{if(localStorage.getItem(${JSON.stringify(MOTION_KEY)})==="off")document.documentElement.setAttribute("data-motion","off")}catch(e){}})()`;
