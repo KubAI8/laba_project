@@ -816,6 +816,9 @@ html[data-motion="off"] .composer::after {
   border-color: var(--warn);
   box-shadow: 0 0 14px color-mix(in srgb, var(--warn) 40%, transparent);
 }
+.login-status[data-access="loggedout"] {
+  border-color: var(--muted);
+}
 .login-status[data-access="granted"] {
   box-shadow: 0 0 14px color-mix(in srgb, var(--ion) 45%, transparent);
 }

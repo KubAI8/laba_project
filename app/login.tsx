@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccountMenu } from "./site-nav";
 import { BOOT_KEY } from "../lib/boot";
-import { ACCESS_GLYPHS, ACCESS_LABELS, ACCESS_SR_HINTS, GRANTED_MS, SHAKE_MS, accessFor, retryAfterSeconds, type Access } from "../lib/access-status";
+import { ACCESS_GLYPHS, ACCESS_LABELS, ACCESS_SR_HINTS, GRANTED_MS, LOGOUT_FLAG, SHAKE_MS, accessFor, retryAfterSeconds, type Access } from "../lib/access-status";
 import { formatClock } from "../lib/run-stats";
 import { motionDisabled } from "../lib/motion";
 
@@ -42,6 +42,15 @@ export default function Login() {
       delete root.dataset.access;
     };
   }, [access]);
+  // Po wylogowaniu (znacznik z app/actions.ts) pigułka mówi „Wylogowano”; znika, gdy zaczynasz wpisywać hasło.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(LOGOUT_FLAG)) {
+        sessionStorage.removeItem(LOGOUT_FLAG);
+        setAccess("loggedout");
+      }
+    } catch {}
+  }, []);
   // Ekran logowania = nowa sesja: po udanym wejściu sekwencja startu ma się pokazać ponownie (także po wylogowaniu w tej samej karcie).
   useEffect(() => {
     try {
@@ -107,7 +116,10 @@ export default function Login() {
           <input
             type={showPassword ? "text" : "password"}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setAccess((current) => (current === "loggedout" ? "idle" : current));
+            }}
             placeholder="Hasło zespołu"
             autoFocus
             className="input"

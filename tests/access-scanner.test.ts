@@ -34,7 +34,7 @@ test("czas blokady z nagłówka Retry-After: liczba sekund, a brak, śmieci i wa
 });
 
 test("etykiety i znaki każdego stanu; błędy mówią same za siebie (bez osobnego czerwonego akapitu); czasy są krótkie", () => {
-  assert.deepEqual(Object.keys(ACCESS_LABELS), ["scanning", "denied", "granted", "locked", "unavailable", "failed"]);
+  assert.deepEqual(Object.keys(ACCESS_LABELS), ["scanning", "denied", "granted", "locked", "unavailable", "failed", "loggedout"]);
   assert.deepEqual(Object.keys(ACCESS_GLYPHS), Object.keys(ACCESS_LABELS));
   assert.equal(ACCESS_LABELS.denied, "Dostęp odrzucony");
   assert.match(ACCESS_LABELS.locked, /Za dużo prób/);

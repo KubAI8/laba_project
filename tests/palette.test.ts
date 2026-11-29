@@ -108,7 +108,7 @@ test("okno: akcje korzystają ze wspólnych funkcji (to samo co menu ⚙ i przyc
   assert.match(palette, /case "logout":\s*void logout\(\);/);
   assert.match(palette, /if \(!open\) return;\s*inputRef\.current\?\.focus\(\);[\s\S]*fetch\("\/api\/conversations", \{ signal: controller\.signal \}\)/);
   assert.match(palette, /return \(\) => controller\.abort\(\);/);
-  assert.match(read("app/actions.ts"), /fetch\("\/api\/logout", \{ method: "POST" \}\);\s*window\.location\.reload\(\);/);
+  assert.match(read("app/actions.ts"), /fetch\("\/api\/logout", \{ method: "POST" \}\);[\s\S]*?window\.location\.reload\(\);/);
   assert.match(read("app/new-conversation-button.tsx"), /router\.push\(newConversationHref\(\)\)/);
 });
 
