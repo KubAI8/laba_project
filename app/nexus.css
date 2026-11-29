@@ -34,7 +34,7 @@
   --aura-a: rgba(94, 242, 255, 0.1);
   --aura-b: rgba(184, 107, 255, 0.12);
   --bg: #04050c;
-  --surface: rgba(9, 14, 32, 0.6);
+  --surface: rgba(9, 14, 32, 0.4);
   --surface-strong: rgba(12, 18, 40, 0.94);
   --border: rgba(110, 200, 255, 0.2);
   --muted: #93a8cc;
@@ -130,6 +130,7 @@ html::before {
   background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 100% 100%;
   background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0;
   border-color: rgba(94, 242, 255, 0.16);
+  backdrop-filter: blur(3px); /* słabe rozmycie: kropki i linie sieci w tle zostają widoczne pod panelem */
   box-shadow: var(--bevel), var(--elev-3), 0 0 0 1px rgba(94, 242, 255, 0.05), 0 0 46px rgba(94, 242, 255, 0.07);
 }
 
