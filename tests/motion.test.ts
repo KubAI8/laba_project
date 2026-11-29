@@ -35,17 +35,20 @@ test("skrypt w <head>: ustawia data-motion=\"off\" tylko przy zapisanym „off�
 
 test("menu ustawień: wiersz „Ruch” z przełącznikiem zaraz po motywie, przed wylogowaniem", () => {
   const nav = read("app/site-nav.tsx");
-  const account = nav.slice(nav.indexOf("function AccountMenu()"), nav.indexOf("export default function SiteNav"));
+  const account = nav.slice(nav.indexOf("function AccountMenu("), nav.indexOf("export default function SiteNav"));
   const order = ["<ThemeToggle />", '<span className="profile-hint">Ruch</span>', "<MotionToggle />", "Wyloguj"].map((text) => account.indexOf(text));
   assert.ok(order.every((index) => index >= 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order, "kolejność: motyw, ruch, wylogowanie");
 });
 
-test("ekran logowania: przełącznik „Ruch” obok motywu (ten sam wybór działa przed i po zalogowaniu), a tło i animacje reagują już tam", () => {
+test("ekran logowania: to samo kółko ustawień co na innych stronach (Motyw i Ruch, bez „Wyloguj”), a tło i animacje reagują już tam", () => {
   const login = read("app/login.tsx");
-  assert.match(login, /<div className="login-theme">\s*<MotionToggle \/>\s*<ThemeToggle \/>\s*<\/div>/);
-  assert.match(login, /import MotionToggle from "\.\/motion-toggle";/);
-  assert.match(read("app/nexus.css"), /\.login-theme \{\s*gap: 8px;/);
+  assert.match(login, /<div className="login-theme">\s*<AccountMenu withLogout=\{false\} \/>\s*<\/div>/);
+  assert.match(login, /import \{ AccountMenu \} from "\.\/site-nav";/);
+  const nav = read("app/site-nav.tsx");
+  assert.match(nav, /export function AccountMenu\(\{ withLogout = true \}: \{ withLogout\?: boolean \}\)/, "domyślnie z wylogowaniem, jak w doku");
+  assert.match(nav, /\{withLogout && \(\s*<button type="button" role="menuitem" onClick=\{handleLogout\}/, "na logowaniu nie ma „Wyloguj”");
+  assert.match(nav, /<AccountMenu \/>/, "dok używa menu z wylogowaniem");
   // Skrypt ruchu jest w <head> layoutu, więc atrybut data-motion działa na każdej stronie, także na logowaniu.
   assert.match(read("app/layout.tsx"), /<InlineScript html=\{MOTION_SCRIPT\} \/>/);
   assert.match(read("app/layout.tsx"), /<NeuralField \/>/);

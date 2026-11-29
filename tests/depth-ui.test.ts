@@ -104,7 +104,8 @@ test("logowanie: pływająca karta ze szkła z poświatą, wynurzaniem tylko bez
   assert.equal([...login.matchAll(/animation:\s*login-in/g)].length, 1, "animacja logowania tylko w bloku z zabezpieczeniem");
   const component = readFileSync(new URL("../app/login.tsx", import.meta.url), "utf8");
   assert.match(component, /<main className="login">/);
-  assert.match(component, /<ThemeToggle \/>/);
+  // Przełącznik motywu (i ruchu) siedzi w kółku ustawień AccountMenu, tym samym co na innych stronach, tylko bez „Wyloguj”.
+  assert.match(component, /<AccountMenu withLogout=\{false\} \/>/);
 });
 
 test("logowanie: podgląd hasła to klasyczna ikona oka (SVG), a nie emoji, z etykietą i stanem dla czytników ekranu", () => {

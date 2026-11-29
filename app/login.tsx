@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import ThemeToggle from "./theme-toggle";
-import MotionToggle from "./motion-toggle";
+import { AccountMenu } from "./site-nav";
 import { BOOT_KEY } from "../lib/boot";
 
 export default function Login() {
@@ -54,8 +53,7 @@ export default function Login() {
   return (
     <main className="login">
       <div className="login-theme">
-        <MotionToggle />
-        <ThemeToggle />
+        <AccountMenu withLogout={false} />
       </div>
       <h1 className="title">Agent</h1>
       <p className="subtle">Panel dla zespołu. Hasło, proszę — kawa czeka po drugiej stronie.</p>

@@ -17,7 +17,8 @@ const LINKS: { page: NavPage; href: string; label: string; icon: string; title: 
 ];
 
 // Menu „⚙”: narzędzia konta, a nie nawigacja — motyw i wylogowanie. Zamyka się po kliknięciu poza menu i klawiszem Escape.
-function AccountMenu() {
+// withLogout = false na ekranie logowania: to samo kółko ustawień (Motyw, Ruch), tylko bez przycisku wylogowania.
+export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -51,7 +52,7 @@ function AccountMenu() {
         aria-label="Konto i ustawienia"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Motyw i wylogowanie"
+        title={withLogout ? "Motyw, ruch i wylogowanie" : "Motyw i ruch"}
       >
         ⚙︎
       </button>
@@ -65,9 +66,11 @@ function AccountMenu() {
             <span className="profile-hint">Ruch</span>
             <MotionToggle />
           </div>
-          <button type="button" role="menuitem" onClick={handleLogout} className="row-menu-item row-menu-danger" title="Wyloguj">
-            Wyloguj
-          </button>
+          {withLogout && (
+            <button type="button" role="menuitem" onClick={handleLogout} className="row-menu-item row-menu-danger" title="Wyloguj">
+              Wyloguj
+            </button>
+          )}
         </div>
       )}
     </div>

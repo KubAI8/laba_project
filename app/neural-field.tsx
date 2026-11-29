@@ -142,13 +142,16 @@ export default function NeuralField() {
       const heat = staticMode ? STATIC_HEAT : Math.min(1, Math.max(0, (energy - IDLE_SPEED) / 2.6));
       g.clearRect(0, 0, width, height);
 
-      g.lineWidth = 1;
-      for (const { a, b, alpha } of links(nodes)) {
-        g.strokeStyle = `rgba(${line}, ${alpha * (0.2 + 0.4 * heat) * gain})`;
-        g.beginPath();
-        g.moveTo(nodes[a].x, nodes[a].y);
-        g.lineTo(nodes[b].x, nodes[b].y);
-        g.stroke();
+      // Bez ruchu tło to spokojne „gwiazdy” (same węzły z poświatą): przy rzadkich węzłach urwane skrawki linii wyglądałyby jak przypadek.
+      if (!staticMode) {
+        g.lineWidth = 1;
+        for (const { a, b, alpha } of links(nodes)) {
+          g.strokeStyle = `rgba(${line}, ${alpha * (0.2 + 0.4 * heat) * gain})`;
+          g.beginPath();
+          g.moveTo(nodes[a].x, nodes[a].y);
+          g.lineTo(nodes[b].x, nodes[b].y);
+          g.stroke();
+        }
       }
 
       for (const n of nodes) {

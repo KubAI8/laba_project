@@ -27,7 +27,7 @@ test("nawigacja: dok ma tylko strony w stałej kolejności, a motyw i wylogowani
   const links = nav.slice(nav.indexOf("export default function SiteNav"));
   assert.ok(links.indexOf("LINKS.map") < links.indexOf("<AccountMenu />"), "menu konta jest po linkach stron, na końcu doku");
   // Motyw i wylogowanie nie są linkami w doku — siedzą w menu „⚙” (komponent AccountMenu).
-  const account = nav.slice(nav.indexOf("function AccountMenu()"), nav.indexOf("export default function SiteNav"));
+  const account = nav.slice(nav.indexOf("function AccountMenu("), nav.indexOf("export default function SiteNav"));
   assert.ok(account.includes("<ThemeToggle />") && account.includes('title="Wyloguj"'), "AccountMenu zawiera motyw i wylogowanie");
   const dock = nav.slice(nav.indexOf("export default function SiteNav"));
   assert.ok(!dock.includes("<ThemeToggle />") && !dock.includes("Wyloguj"), "dok sam nie renderuje motywu ani wylogowania");

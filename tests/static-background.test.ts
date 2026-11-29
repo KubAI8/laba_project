@@ -34,6 +34,14 @@ test("sieć: tryb statyczny ma stały seed i stałą jasność, układ powstaje 
   assert.match(field, /reduceMotion\.removeEventListener\("change", applyMode\);/);
 });
 
+test("tło statyczne to „gwiazdy” bez linii: połączenia rysuje tylko żywy tryb (urwane skrawki linii wyglądałyby jak przypadek)", () => {
+  const field = read("app/neural-field.tsx");
+  assert.match(field, /if \(!staticMode\) \{\s*g\.lineWidth = 1;\s*for \(const \{ a, b, alpha \} of links\(nodes\)\) \{/);
+  // Węzły z poświatą są rysowane zawsze (także w statycznym), więc tło nie jest puste.
+  assert.match(field, /for \(const n of nodes\) \{/);
+  assert.match(field, /if \(heat > 0\.15\) \{/, "poświata węzłów przy STATIC_HEAT = 0,3");
+});
+
 test("pierścień pola bez ruchu: pełny, nieruchomy obrys w barwie fazy zamiast zatrzymanych łuków", () => {
   const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /html\[data-motion="off"\] \.composer::after \{\s*background: color-mix\(in srgb, var\(--phase-color, var\(--ion\)\) 85%, transparent\);/);
