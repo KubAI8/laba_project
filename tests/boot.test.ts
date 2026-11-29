@@ -32,9 +32,9 @@ test("linie startu: prawdziwe dane z bazy, a awaria albo pusta baza to ostrzeże
   assert.equal(bootLines({ documents: 1, profile: "loaded", name: null })[2].value, "WCZYTANY");
 });
 
-test("skrypt w <head>: pomija start przy reduced motion i gdy karta już go widziała, w przeciwnym razie oznacza <html> jako pending", () => {
+test("skrypt w <head>: pomija start tylko gdy karta już go widziała; ruch (system albo ustawienia) nie wpływa na to, czy start się pokaże", () => {
   assert.equal(BOOT_KEY, "nexus-boot");
-  assert.match(BOOT_SCRIPT, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches/);
+  assert.doesNotMatch(BOOT_SCRIPT, /prefers-reduced-motion|data-motion/, "start to dane, nie ozdoba — ruch nie decyduje, czy się pokaże");
   assert.match(BOOT_SCRIPT, /sessionStorage\.getItem\("nexus-boot"\)/);
   assert.match(BOOT_SCRIPT, /setAttribute\("data-boot","pending"\)/);
   assert.match(BOOT_SCRIPT, /catch\(e\)\{\}/, "zablokowany sessionStorage nie wywraca strony");
@@ -54,9 +54,10 @@ test("skrypt w <head>: pomija start przy reduced motion i gdy karta już go widz
     return attrs["data-boot"];
   };
   assert.equal(run(false, false), "pending");
-  assert.equal(run(true, false), undefined);
-  assert.equal(run(false, true), undefined);
-  assert.equal(run(false, false, true), undefined, "ruch wyłączony w ustawieniach strony = bez startu");
+  assert.equal(run(true, false), "pending", "system ogranicza ruch: start jest, tylko statyczny");
+  assert.equal(run(false, true), undefined, "ta karta już widziała start");
+  assert.equal(run(false, false, true), "pending", "ruch wyłączony w ustawieniach strony: start jest, tylko statyczny");
+  assert.equal(run(true, true, true), undefined, "już widziany ma pierwszeństwo");
 });
 
 test("podpięcie: skrypt w head layoutu, dane z serwera w page, nakładka w czacie, czyszczenie znacznika na ekranie logowania", () => {
@@ -80,7 +81,13 @@ test("style: nakładka tylko przy pending i bez ruchu ukryta; animacje startu ty
   const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /\.boot \{\s*display: none;\s*position: fixed;\s*inset: 0;[^}]*pointer-events: none;/);
   assert.match(css, /html\[data-boot="pending"\] \.boot \{\s*display: flex;/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-boot="pending"\] \.boot \{\s*display: none;/);
+  // Bez ruchu nakładka NIE jest chowana — to te same dane, statycznie; zdejmuje ją komponent po BOOT_STATIC_MS.
+  assert.doesNotMatch(css, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(css, /html\[data-motion="off"\] \.boot \{/);
+  const component = read("app/boot-sequence.tsx");
+  assert.match(component, /setTimeout\(\(\) => delete root\.dataset\.boot, motionDisabled\(\) \? BOOT_STATIC_MS : BOOT_TOTAL_MS\);/);
+  const staticMs = Number(read("lib/boot.ts").match(/BOOT_STATIC_MS = (\d+)/)?.[1]);
+  assert.ok(staticMs >= 1000 && staticMs < Number(read("lib/boot.ts").match(/BOOT_TOTAL_MS = (\d+)/)?.[1]), "statyczny start krótszy niż animowany, ale czytelny");
   const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   const motion = css.slice(motionAt);
   assert.match(motion, /\.boot \{\s*animation: boot-out 0\.45s ease 2\.4s forwards;/);

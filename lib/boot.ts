@@ -4,13 +4,16 @@
 // Plik bez importów serwerowych — używają go i serwer (linie), i przeglądarka (stałe).
 
 export const BOOT_KEY = "nexus-boot";
-// Po tylu ms komponent zdejmuje znacznik z <html> (CSS chowa nakładkę wcześniej, własną animacją, więc to tylko sprzątanie).
+// Po tylu ms komponent zdejmuje znacznik z <html>. Z ruchem CSS chowa nakładkę wcześniej własną animacją (to tylko sprzątanie),
+// a bez ruchu (ustawienie strony albo system) animacji nie ma, więc to komponent kończy start — po krótszym czasie.
 export const BOOT_TOTAL_MS = 3000;
+// Start bez ruchu: te same dane, od razu i statycznie, na tyle długo, żeby dało się je przeczytać.
+export const BOOT_STATIC_MS = 1500;
 
 // Skrypt w <head> (wykonuje się przed pierwszym malowaniem, więc nakładka jest widoczna od razu, bez mignięcia czatu):
-// oznacza <html> jako „pending”, gdy ta karta jeszcze nie widziała startu i ruch nie jest wyłączony (w systemie ani w ustawieniach
-// strony: data-motion="off" ustawia wcześniejszy skrypt w <head>, MOTION_SCRIPT).
-export const BOOT_SCRIPT = `(function(){try{var r=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||r.getAttribute("data-motion")==="off"||sessionStorage.getItem(${JSON.stringify(BOOT_KEY)}))return;r.setAttribute("data-boot","pending")}catch(e){}})()`;
+// oznacza <html> jako „pending”, gdy ta karta jeszcze nie widziała startu. Ruch NIE wpływa na to, czy start się pokaże — to dane
+// (liczba dokumentów, stan profilu), a nie ozdoba; wyłączony ruch (system albo ustawienia) zmienia tylko to, że jest statyczny.
+export const BOOT_SCRIPT = `(function(){try{if(sessionStorage.getItem(${JSON.stringify(BOOT_KEY)}))return;document.documentElement.setAttribute("data-boot","pending")}catch(e){}})()`;
 
 export type BootLine = { label: string; value: string; tone: "ok" | "warn" };
 export type ProfileState = "loaded" | "empty" | "unavailable";

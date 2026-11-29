@@ -77,7 +77,7 @@ test("CSS: wyłącznik zatrzymuje animacje i przejścia wszystkiego (także ::be
     css,
     /html\[data-motion="off"\] \*,\s*html\[data-motion="off"\] \*::before,\s*html\[data-motion="off"\] \*::after \{\s*animation-name: none !important;\s*transition-property: none !important;/,
   );
-  assert.match(css, /html\[data-motion="off"\] \.boot \{\s*display: none;/);
+  assert.doesNotMatch(css, /html\[data-motion="off"\] \.boot \{/, "start nie jest chowany: to dane, pokazują się statycznie");
   assert.match(css, /html\[data-motion="off"\] \.boot-line,\s*html\[data-motion="off"\] \.starter-card \{\s*opacity: 1;/);
   // Wyłącznik leży PRZED blokiem ruchu, a ten jest ostatni w pliku (test animacji poza blokiem nadal go odcina).
   assert.ok(css.indexOf('html[data-motion="off"] *,') < css.indexOf("@media (prefers-reduced-motion: no-preference)"));

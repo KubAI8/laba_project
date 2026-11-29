@@ -606,8 +606,10 @@ html[data-phase="done"] .composer::before {
 }
 
 /* Sekwencja startu (app/boot-sequence.tsx): nakładka na pełny ekran, widoczna tylko gdy skrypt z <head> oznaczył <html> jako
-   data-boot="pending" (pierwsze wejście w tej karcie, bez prefers-reduced-motion). Linie wjeżdżają jedna po drugiej, a cała nakładka
-   gaśnie sama (animacje CSS, więc działa nawet bez JS). Nie blokuje klików. Kolory tylko z tokenów, tekst na --bg ma kontrast WCAG. */
+   data-boot="pending" (pierwsze wejście w tej karcie). Z ruchem linie wjeżdżają jedna po drugiej, a cała nakładka gaśnie sama
+   (animacje CSS, więc działa nawet bez JS). Bez ruchu (ustawienie strony albo system) to te same dane, tylko od razu i statycznie —
+   to informacja, a nie ozdoba — a nakładkę zdejmuje wtedy komponent po krótkiej chwili. Nie blokuje klików. Kolory tylko z tokenów,
+   tekst na --bg ma kontrast WCAG. */
 .boot {
   display: none;
   position: fixed;
@@ -621,11 +623,6 @@ html[data-phase="done"] .composer::before {
 }
 html[data-boot="pending"] .boot {
   display: flex;
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-boot="pending"] .boot {
-    display: none;
-  }
 }
 .boot-panel {
   width: min(420px, 100%);
@@ -735,15 +732,12 @@ html[data-boot="pending"] .boot {
 
 /* Ruch wyłączony w ustawieniach (data-motion="off" na <html>, przełącznik „Ruch” w menu ⚙): zatrzymuje WSZYSTKIE animacje i przejścia
    strony, także z warstwy B. !important jest tu celowe — to wyłącznik, który ma wygrać z każdym selektorem niezależnie od jego siły.
-   Elementy, które animacja dopiero odsłania (opacity: 0 w bloku ruchu), dostają stan końcowy, a nakładka startu jest ukryta. */
+   Elementy, które animacja dopiero odsłania (opacity: 0 w bloku ruchu), dostają stan końcowy (start pokazuje te same dane statycznie, bez wjeżdżania). */
 html[data-motion="off"] *,
 html[data-motion="off"] *::before,
 html[data-motion="off"] *::after {
   animation-name: none !important;
   transition-property: none !important;
-}
-html[data-motion="off"] .boot {
-  display: none;
 }
 html[data-motion="off"] .boot-line,
 html[data-motion="off"] .starter-card {

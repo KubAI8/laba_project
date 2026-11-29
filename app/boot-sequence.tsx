@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, type CSSProperties } from "react";
-import { BOOT_KEY, BOOT_TOTAL_MS, type BootLine } from "../lib/boot";
+import { BOOT_KEY, BOOT_STATIC_MS, BOOT_TOTAL_MS, type BootLine } from "../lib/boot";
+import { motionDisabled } from "../lib/motion";
 
 // Nakładka startowa (NEXUS 2100). Pokazuje ją CSS, gdy skrypt z <head> oznaczył <html> jako data-boot="pending" (pierwsze wejście
-// w tej karcie, bez prefers-reduced-motion). Linie pojawiają się i cała nakładka gaśnie dzięki animacjom CSS (działa nawet bez JS);
-// ten komponent tylko zapisuje, że start już był, i sprząta znacznik. Nakładka jest dekoracją (aria-hidden), nie blokuje klików.
+// w tej karcie). Z ruchem linie pojawiają się, a cała nakładka gaśnie dzięki animacjom CSS; bez ruchu (ustawienie strony albo system)
+// te same dane są od razu widoczne i statyczne, a nakładkę zdejmuje po krótkiej chwili ten komponent. Komponent zapisuje też, że
+// start już był. Nakładka jest dekoracją (aria-hidden), nie blokuje klików.
 export default function BootSequence({ lines }: { lines: BootLine[] }) {
   useEffect(() => {
     const root = document.documentElement;
@@ -14,7 +16,7 @@ export default function BootSequence({ lines }: { lines: BootLine[] }) {
       sessionStorage.setItem(BOOT_KEY, "1");
     } catch {}
     const startedAt = performance.now();
-    const timer = setTimeout(() => delete root.dataset.boot, BOOT_TOTAL_MS);
+    const timer = setTimeout(() => delete root.dataset.boot, motionDisabled() ? BOOT_STATIC_MS : BOOT_TOTAL_MS);
     return () => {
       clearTimeout(timer);
       // Wyjście ze strony w trakcie startu (nie symulowane odmontowanie React Strict Mode tuż po zamontowaniu): bez tego znacznik
