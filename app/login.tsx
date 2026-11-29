@@ -3,22 +3,36 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccountMenu } from "./site-nav";
 import { BOOT_KEY } from "../lib/boot";
-import { ACCESS_GLYPHS, ACCESS_LABELS, GRANTED_MS, SHAKE_MS, accessFor, type Access } from "../lib/access-status";
+import { ACCESS_GLYPHS, ACCESS_LABELS, ACCESS_SR_HINTS, GRANTED_MS, SHAKE_MS, accessFor, retryAfterSeconds, type Access } from "../lib/access-status";
+import { formatClock } from "../lib/run-stats";
 import { motionDisabled } from "../lib/motion";
 
 export default function Login() {
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  // Skaner dostępu: stan formularza (skanuję / odrzucony / przyznany) i krótkie drżenie pola po złym haśle.
+  // Skaner dostępu: stan formularza (skanuję / odrzucony / przyznany / blokada / błąd), drżenie pola po złym haśle i odliczanie blokady.
   const [access, setAccess] = useState<Access>("idle");
   const [shake, setShake] = useState(false);
+  const [lockUntil, setLockUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     const pending = timers.current;
     return () => pending.forEach(clearTimeout);
   }, []);
+  // Odliczanie blokady: co sekundę odświeża pigułkę, a po upływie czasu wraca do stanu spoczynku (można próbować ponownie).
+  useEffect(() => {
+    if (access !== "locked") return;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= lockUntil) setAccess("idle");
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [access, lockUntil]);
   // Ekran logowania = nowa sesja: po udanym wejściu sekwencja startu ma się pokazać ponownie (także po wylogowaniu w tej samej karcie).
   useEffect(() => {
     try {
@@ -29,7 +43,6 @@ export default function Login() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setIsBusy(true);
-    setError("");
     setAccess("scanning");
 
     let res: Response;
@@ -41,8 +54,7 @@ export default function Login() {
       });
     } catch {
       // Brak połączenia: bez tego skaner i przycisk zostałyby na zawsze w stanie „sprawdzam”.
-      setError("Nie udało się zalogować. Spróbuj ponownie.");
-      setAccess("idle");
+      setAccess("failed");
       setIsBusy(false);
       return;
     }
@@ -64,19 +76,11 @@ export default function Login() {
       setShake(true);
       timers.current.push(setTimeout(() => setShake(false), SHAKE_MS));
     }
-
-    switch (res.status) {
-      case 401:
-        // „Dostęp odrzucony” w pigułce mówi już, że hasło jest złe — drugi, czerwony komunikat byłby powtórzeniem.
-        break;
-      case 429:
-        setError("Za dużo prób. Odczekaj chwilę i spróbuj ponownie.");
-        break;
-      case 503:
-        setError("Logowanie jest chwilowo niedostępne — brak konfiguracji serwera.");
-        break;
-      default:
-        setError("Nie udało się zalogować. Spróbuj ponownie.");
+    if (next === "locked") {
+      // Czas blokady z nagłówka Retry-After (rośnie z kolejnymi seriami błędów): pigułka odlicza go na żywo.
+      const current = Date.now();
+      setNow(current);
+      setLockUntil(current + retryAfterSeconds(res.headers.get("Retry-After")) * 1000);
     }
     setIsBusy(false);
   }
@@ -144,15 +148,24 @@ export default function Login() {
           {isBusy ? "Sprawdzam…" : "Zaloguj"}
         </button>
       </form>
-      {access !== "idle" && (
-        <p className="login-status" data-access={access} role="status">
-          <span aria-hidden="true">{ACCESS_GLYPHS[access]} </span>
-          {ACCESS_LABELS[access]}
-          {/* Powód tylko dla czytników ekranu: widocznie mówi o nim sama pigułka, a ogłoszenie nie traci informacji. */}
-          {access === "denied" && <span className="sr-only"> — nieprawidłowe hasło</span>}
-        </p>
-      )}
-      {error && <p className="error">{error}</p>}
+      {/* Stałe miejsce na komunikat: karta ma tę samą wysokość przed i po pojawieniu się pigułki (nic nie „wyłania się znikąd”). */}
+      <div className="login-feedback">
+        {access !== "idle" && (
+          <p className="login-status" data-access={access} role="status">
+            <span aria-hidden="true">{ACCESS_GLYPHS[access]} </span>
+            {ACCESS_LABELS[access]}
+            {/* Odliczanie tylko dla oka: czytnik ekranu nie ma ogłaszać każdej sekundy. */}
+            {access === "locked" && (
+              <span className="login-countdown" aria-hidden="true">
+                {" "}
+                {formatClock(Math.max(0, lockUntil - now))}
+              </span>
+            )}
+            {/* Powód tylko dla czytników ekranu: widocznie mówi o nim sama pigułka, a ogłoszenie nie traci informacji. */}
+            {ACCESS_SR_HINTS[access] && <span className="sr-only"> — {ACCESS_SR_HINTS[access]}</span>}
+          </p>
+        )}
+      </div>
     </main>
   );
 }

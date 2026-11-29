@@ -787,24 +787,41 @@ html[data-motion="off"] .composer::after {
   pointer-events: none;
   background: color-mix(in srgb, var(--ion) 14%, transparent);
 }
+.login-feedback {
+  /* Stałe miejsce na pigułkę (także dwuwierszową na wąskim ekranie): karta nie zmienia wysokości, gdy komunikat się pojawia. */
+  min-height: 4.5rem;
+}
 .login-status {
   display: inline-block;
+  max-width: 100%;
   margin-top: 12px;
   padding: 2px 12px;
   font-family: var(--mono);
   font-size: 11px;
+  line-height: 1.6;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text);
   border: 1px solid var(--ion);
-  border-radius: 999px;
+  border-radius: 16px;
 }
-.login-status[data-access="denied"] {
+.login-status[data-access="denied"],
+.login-status[data-access="failed"] {
   border-color: var(--danger);
   box-shadow: 0 0 14px color-mix(in srgb, var(--danger) 45%, transparent);
 }
+.login-status[data-access="locked"],
+.login-status[data-access="unavailable"] {
+  border-color: var(--warn);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--warn) 40%, transparent);
+}
 .login-status[data-access="granted"] {
   box-shadow: 0 0 14px color-mix(in srgb, var(--ion) 45%, transparent);
+}
+/* Odliczanie blokady: cyfry o stałej szerokości, żeby pigułka nie drżała co sekundę. */
+.login-countdown {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).

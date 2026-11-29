@@ -1,23 +1,49 @@
-// Skaner dostępu na ekranie logowania (NEXUS 2100): trzy prawdziwe stany formularza zamiast samego „Sprawdzam…” —
-// skanowanie hasła (żądanie leci), odrzucenie (401) i przyznanie (po sukcesie, tuż przed wejściem do aplikacji). Czysta logika.
-export type Access = "idle" | "scanning" | "denied" | "granted";
+// Skaner dostępu na ekranie logowania (NEXUS 2100): stany formularza zamiast samego „Sprawdzam…” i czerwonego akapitu — skanowanie
+// hasła (żądanie leci), odrzucenie (401), przyznanie (sukces, tuż przed wejściem) oraz blokada po zbyt wielu próbach (429, z
+// odliczaniem), niedostępne logowanie (503) i błąd połączenia. Wszystko w jednej pigułce pod formularzem. Czysta logika.
+export type Access = "idle" | "scanning" | "denied" | "granted" | "locked" | "unavailable" | "failed";
+export type Shown = Exclude<Access, "idle">;
 
-export const ACCESS_LABELS: Record<Exclude<Access, "idle">, string> = {
+// Widoczny napis pigułki (przy blokadzie dochodzi odliczanie).
+export const ACCESS_LABELS: Record<Shown, string> = {
   scanning: "Skanuję…",
   denied: "Dostęp odrzucony",
   granted: "Dostęp przyznany",
+  locked: "Za dużo prób · odczekaj",
+  unavailable: "Logowanie niedostępne · brak konfiguracji serwera",
+  failed: "Nie udało się zalogować · spróbuj ponownie",
 };
 
-export const ACCESS_GLYPHS: Record<Exclude<Access, "idle">, string> = { scanning: "◉", denied: "△", granted: "✓" };
+export const ACCESS_GLYPHS: Record<Shown, string> = { scanning: "◉", denied: "△", granted: "✓", locked: "⊘", unavailable: "⊘", failed: "△" };
+
+// Powód ogłaszany tylko czytnikom ekranu, gdy widoczny napis go nie zawiera (widocznie mówi o nim sama pigułka).
+export const ACCESS_SR_HINTS: Partial<Record<Shown, string>> = { denied: "nieprawidłowe hasło" };
 
 // Jak długo widać „Dostęp przyznany”, zanim strona przejdzie dalej (przy wyłączonym ruchu przechodzimy od razu).
 export const GRANTED_MS = 700;
 // Jak długo trwa drżenie pola po odrzuceniu hasła.
 export const SHAKE_MS = 500;
+// Gdy odpowiedź 429 nie niesie poprawnego Retry-After, odliczamy tyle sekund (tyle trwa pierwsza blokada).
+export const LOCK_FALLBACK_S = 60;
+export const LOCK_MAX_S = 3600;
 
-// Stan po odpowiedzi serwera: sukces = przyznany, 401 (złe hasło) = odrzucony. Inne błędy (za dużo prób, brak konfiguracji,
-// awaria) to nie „odrzucenie dostępu”, więc pokazują tylko zwykły komunikat bez skanera.
+// Stan po odpowiedzi serwera.
 export function accessFor(response: { ok: boolean; status: number }): Access {
   if (response.ok) return "granted";
-  return response.status === 401 ? "denied" : "idle";
+  switch (response.status) {
+    case 401:
+      return "denied";
+    case 429:
+      return "locked";
+    case 503:
+      return "unavailable";
+    default:
+      return "failed";
+  }
+}
+
+// Sekundy z nagłówka Retry-After (dodatnia liczba całkowita); brak albo śmieci = LOCK_FALLBACK_S, nie więcej niż LOCK_MAX_S.
+export function retryAfterSeconds(header: string | null): number {
+  const seconds = Number.parseInt(header ?? "", 10);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, LOCK_MAX_S) : LOCK_FALLBACK_S;
 }
