@@ -1026,6 +1026,75 @@ html[data-motion="off"] .composer::after {
   }
 }
 
+/* Potok importu na stronie bazy wiedzy (app/import-pipeline.tsx): trzy węzły połączone linią, zapalane kolejnymi etapami z serwera.
+   Stan niesie obrys i znak w węźle (○ czeka, ◉ trwa, ✓ gotowe, △ błąd), a nie sam kolor; znak i podpis w kolorze tekstu / szarym
+   z tokenów (kontrast sprawdza test). Pulsowanie aktywnego węzła jest w bloku ruchu. */
+.pipeline {
+  display: flex;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pipeline-step {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.pipeline-step + .pipeline-step::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: -50%;
+  z-index: 0;
+  width: 100%;
+  height: 2px;
+  background: color-mix(in srgb, var(--ion) 22%, transparent);
+}
+.pipeline-step[data-state="done"]::before,
+.pipeline-step[data-state="active"]::before,
+.pipeline-step[data-state="failed"]::before {
+  background: var(--ion);
+}
+.pipeline-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-strong);
+  border: 2px solid color-mix(in srgb, var(--ion) 30%, transparent);
+  border-radius: 50%;
+}
+.pipeline-step[data-state="done"] .pipeline-node {
+  border-color: var(--ion);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ion) 45%, transparent);
+}
+.pipeline-step[data-state="active"] .pipeline-node {
+  border-color: var(--solar);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--solar) 55%, transparent);
+}
+.pipeline-step[data-state="failed"] .pipeline-node {
+  border-color: var(--danger);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--danger) 50%, transparent);
+}
+.pipeline-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pipeline-step:not([data-state="pending"]) .pipeline-label {
+  color: var(--text);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -1193,6 +1262,10 @@ html[data-motion="off"] .composer::after {
   }
   .energy i {
     transition: width 0.8s ease;
+  }
+  /* Aktywny etap importu pulsuje (ta sama animacja co węzeł odpowiedzi i krok w toku). */
+  .pipeline-step[data-state="active"] .pipeline-node {
+    animation: node-pulse 1s ease-in-out infinite;
   }
   /* Paleta poleceń wjeżdża z lekkim przesunięciem i skalą (bez ruchu pojawia się od razu). */
   .palette {

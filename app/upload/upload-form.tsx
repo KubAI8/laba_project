@@ -18,7 +18,10 @@ import {
   type ImportStage,
 } from "../../lib/knowledge";
 
-export type ListedDocument = { id: number; title: string; addedAt: string; chunks: number };
+import ImportPipeline from "../import-pipeline";
+import { pipelineStates } from "../../lib/import-pipeline";
+
+export type ListedDocument ={ id: number; title: string; addedAt: string; chunks: number };
 
 // Błąd z etapem (np. „tworzenie embeddingów”) i podpowiedzią, co zrobić; walidacja formularza nie ma etapu.
 type Problem = { message: string; stage?: ImportStage; hint?: string };
@@ -201,6 +204,8 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
             </span>
           </fieldset>
 
+          {/* Potok importu: węzły zapalają się wraz z etapami z serwera; po sukcesie wszystkie gotowe, po błędzie awaria na swoim etapie. */}
+          <ImportPipeline states={pipelineStates({ stage, failedAt: problem?.stage, finished: saved !== null })} />
           {stage && (
             <p className="upload-progress" role="status">
               {STAGE_PROGRESS[stage]}
