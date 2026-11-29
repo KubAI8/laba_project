@@ -1095,6 +1095,101 @@ html[data-motion="off"] .composer::after {
   color: var(--text);
 }
 
+/* Historia jako oś czasu (app/history/page.tsx, lib/history-timeline.ts): rozmowy pogrupowane po dniach, z pionową linią, węzłem przy każdej
+   rozmowie (rozmiar = liczba wiadomości, --node z kodu), godziną po lewej i etykietą dnia w kolorze jonu (na tle panelu ma kontrast WCAG).
+   Węzeł rozmowy, na którą agent jeszcze odpowiada, świeci bursztynowo (puls w bloku ruchu). Funkcje wpisu (link, menu ⋯) bez zmian. */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline-day {
+  position: relative;
+  padding-left: 92px;
+}
+.timeline-day + .timeline-day {
+  margin-top: 18px;
+}
+.timeline-day::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: -18px;
+  left: 74px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--ion), color-mix(in srgb, var(--plasma) 55%, transparent));
+}
+.timeline-day:last-child::before {
+  bottom: 6px;
+}
+.timeline-day-label {
+  position: relative;
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ion);
+}
+.timeline-day-label::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -23px;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  background: var(--bg);
+  border: 2px solid var(--ion);
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+.timeline-item {
+  position: relative;
+}
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(-18px - var(--node, 8px) / 2);
+  width: var(--node, 8px);
+  height: var(--node, 8px);
+  margin-top: calc(var(--node, 8px) / -2);
+  background: var(--ion);
+  border-radius: 50%;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ion) 55%, transparent);
+}
+.timeline-item[data-running="true"]::before {
+  background: var(--solar);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--solar) 65%, transparent);
+}
+.history-time {
+  position: absolute;
+  top: 50%;
+  left: -92px;
+  width: 52px;
+  margin-top: -0.7em;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .timeline-day {
+    padding-left: 70px;
+  }
+  .timeline-day::before {
+    left: 54px;
+  }
+  .history-time {
+    left: -70px;
+    width: 40px;
+    font-size: 10px;
+  }
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -1262,6 +1357,10 @@ html[data-motion="off"] .composer::after {
   }
   .energy i {
     transition: width 0.8s ease;
+  }
+  /* Węzeł rozmowy, na którą agent jeszcze odpowiada, pulsuje na osi czasu historii. */
+  .timeline-item[data-running="true"]::before {
+    animation: node-pulse 1s ease-in-out infinite;
   }
   /* Aktywny etap importu pulsuje (ta sama animacja co węzeł odpowiedzi i krok w toku). */
   .pipeline-step[data-state="active"] .pipeline-node {

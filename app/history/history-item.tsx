@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import RowMenu from "../row-menu";
 
 const RENAME_MAX = 80; // tyle samo co RENAME_MAX w lib/conversations.ts — tam sprawdza serwer, tu tylko pole tekstowe
@@ -14,11 +14,16 @@ export default function HistoryItem({
   title,
   meta,
   running,
+  time,
+  nodeSize,
 }: {
   id: string;
   title: string;
   meta: string;
   running: boolean;
+  // Godzina ostatniej wiadomości (po lewej na osi czasu) i rozmiar węzła w px (zależny od liczby wiadomości).
+  time: string;
+  nodeSize: number;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -76,7 +81,8 @@ export default function HistoryItem({
   }
 
   return (
-    <li>
+    <li className="timeline-item" data-running={running ? "true" : undefined} style={{ "--node": `${nodeSize}px` } as CSSProperties}>
+      <span className="history-time">{time}</span>
       <div className="history-row">
         {editing ? (
           <form onSubmit={handleRename} className="history-edit">
