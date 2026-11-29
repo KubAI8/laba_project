@@ -5,8 +5,6 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
 import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
 import { DONE_GLOW_MS, PHASE_LABELS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
-import { liveStatus } from "../lib/live-status";
-import { useHeldStatus } from "./use-held-status";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
@@ -340,10 +338,6 @@ export default function Chat({
   // Barwa całego interfejsu zależy od tego, co robi agent (data-phase na <html>): myśli = plazma, narzędzie w toku = słońce,
   // chwilę po zakończeniu = jon (błysk „done”). Poza pracą i błyskiem atrybutu nie ma, więc interfejs ma swoją spokojną barwę.
   const toolRunning = working && lastAssistant ? hasRunningTool(lastAssistant.parts) : false;
-  // Żywy pasek stanu: które narzędzie działa teraz i, gdy się da, o co pyta (np. zapytanie do bazy wiedzy).
-  const live = isAgentWorking && lastAssistant ? liveStatus(lastAssistant.parts) : null;
-  // Narzędzia kończą się w ułamku sekundy — przytrzymujemy stan, żeby pasek dało się przeczytać (min. 1,6 s, potem ✓ jeszcze 0,8 s).
-  const held = useHeldStatus(live);
   // Faza jest stanem Reacta (z niej bierze się pigułka w nagłówku), a atrybut na <html> to tylko jej odbicie dla CSS.
   const [phase, setPhase] = useState<AgentPhase | undefined>(undefined);
   const phaseWorkingRef = useRef(false);
@@ -816,15 +810,6 @@ export default function Chat({
             );
           })}
           {status === "submitted" && <p className="status">Agent myśli…</p>}
-          {held && (
-            // Dekoracja z danymi, które ogłasza już pigułka w nagłówku (role="status"), więc bez drugiego ogłoszenia dla czytników.
-            <div className="live-status" data-done={held.doneAt === null ? undefined : "true"} aria-hidden="true">
-              <span className="sigil">{TOOL_LABELS[held.status.tool] ?? "◌"}</span>
-              <span className="live-status-tool">{toolDisplayName(held.status.tool)}</span>
-              {held.status.detail && <span className="live-status-detail">{held.status.detail}</span>}
-              {held.doneAt !== null && <span className="live-status-check">✓</span>}
-            </div>
-          )}
           {backgroundRunning && (
             <p className="status">Agent pracuje w tle nad tą rozmową. Odpowiedź pojawi się tutaj sama, możesz też wejść w inną rozmowę.</p>
           )}
