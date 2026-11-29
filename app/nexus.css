@@ -749,6 +749,10 @@ html[data-motion="off"] .boot-line,
 html[data-motion="off"] .starter-card {
   opacity: 1;
 }
+/* Bez ruchu linia skanera to stały odcień pola, a nie pas zatrzymany na krawędzi (reguła z bloku ruchu nadal by go rysowała). */
+html[data-motion="off"] .scan-line {
+  background: color-mix(in srgb, var(--ion) 14%, transparent);
+}
 /* Bez ruchu stan „agent pracuje” to pełny, nieruchomy pierścień w barwie fazy zamiast zatrzymanych łuków (przypadkowo ułożonych). */
 html[data-motion="off"] .composer::after {
   background: color-mix(in srgb, var(--phase-color, var(--ion)) 85%, transparent);
@@ -777,6 +781,36 @@ html[data-motion="off"] .composer::after {
   position: absolute;
   bottom: 0;
   background-color: var(--surface-strong);
+}
+
+/* Skaner dostępu na logowaniu (lib/access-status.ts): linia skanująca nad polem hasła w trakcie sprawdzania (bez ruchu: stały, delikatny
+   odcień pola) i pigułka stanu pod formularzem: „skanuję”, „dostęp odrzucony” (obrys w kolorze błędu) albo „dostęp przyznany”.
+   Tekst pigułki w kolorze tekstu (kontrast), kolor stanu tylko na obrysie i poświacie. Drżenie pola po złym haśle jest w bloku ruchu. */
+.scan-line {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ion) 14%, transparent);
+}
+.login-status {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 2px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text);
+  border: 1px solid var(--ion);
+  border-radius: 999px;
+}
+.login-status[data-access="denied"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--danger) 45%, transparent);
+}
+.login-status[data-access="granted"] {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ion) 45%, transparent);
 }
 
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
@@ -886,6 +920,33 @@ html[data-motion="off"] .composer::after {
     transform: none;
   }
 }
+@keyframes scan-sweep {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+@keyframes login-shake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(3px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-5px);
+  }
+  40%,
+  60% {
+    transform: translateX(5px);
+  }
+}
 @keyframes caret {
   0%,
   49% {
@@ -909,6 +970,16 @@ html[data-motion="off"] .composer::after {
   }
   .energy i {
     transition: width 0.8s ease;
+  }
+  /* Skaner logowania: pas światła przebiega nad polem hasła, a po złym haśle pole drży (na formularzu, nie na całej karcie,
+     żeby nie wznawiać jej animacji wejścia). */
+  .scan-line {
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ion) 55%, transparent), transparent) no-repeat;
+    background-size: 35% 100%;
+    animation: scan-sweep 1.1s linear infinite;
+  }
+  .login-shake {
+    animation: login-shake 0.45s ease;
   }
   /* Holo-karty wjeżdżają po kolei (--i = numer karty); bez ruchu są od razu widoczne. */
   .starter-card {

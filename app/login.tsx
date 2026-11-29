@@ -1,14 +1,24 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AccountMenu } from "./site-nav";
 import { BOOT_KEY } from "../lib/boot";
+import { ACCESS_GLYPHS, ACCESS_LABELS, GRANTED_MS, SHAKE_MS, accessFor, type Access } from "../lib/access-status";
+import { motionDisabled } from "../lib/motion";
 
 export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Skaner dostępu: stan formularza (skanuję / odrzucony / przyznany) i krótkie drżenie pola po złym haśle.
+  const [access, setAccess] = useState<Access>("idle");
+  const [shake, setShake] = useState(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
   // Ekran logowania = nowa sesja: po udanym wejściu sekwencja startu ma się pokazać ponownie (także po wylogowaniu w tej samej karcie).
   useEffect(() => {
     try {
@@ -20,18 +30,39 @@ export default function Login() {
     e.preventDefault();
     setIsBusy(true);
     setError("");
+    setAccess("scanning");
 
-    const res = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
+    let res: Response;
+    try {
+      res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+    } catch {
+      // Brak połączenia: bez tego skaner i przycisk zostałyby na zawsze w stanie „sprawdzam”.
+      setError("Nie udało się zalogować. Spróbuj ponownie.");
+      setAccess("idle");
+      setIsBusy(false);
+      return;
+    }
+
+    const next = accessFor(res);
+    setAccess(next);
 
     if (res.ok) {
       // Cookie sesji już ustawione. Po zalogowaniu otwieramy NOWĄ, pustą rozmowę (z holo-kartami), a nie ostatnią z historii —
       // tak samo jak „Nowa rozmowa”: id spoza bazy to pusta rozmowa, która zapisze się dopiero po pierwszej wiadomości.
-      window.location.assign(`/?c=${crypto.randomUUID()}`);
+      // „Dostęp przyznany” jest widoczny przez chwilę (bez ruchu przechodzimy od razu).
+      const enter = () => window.location.assign(`/?c=${crypto.randomUUID()}`);
+      if (motionDisabled()) enter();
+      else timers.current.push(setTimeout(enter, GRANTED_MS));
       return;
+    }
+
+    if (next === "denied") {
+      setShake(true);
+      timers.current.push(setTimeout(() => setShake(false), SHAKE_MS));
     }
 
     switch (res.status) {
@@ -57,7 +88,7 @@ export default function Login() {
       </div>
       <h1 className="title">Agent</h1>
       <p className="subtle">Panel dla zespołu. Hasło, proszę — kawa czeka po drugiej stronie.</p>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className={shake ? "login-shake" : undefined}>
         {/* Kontener "relative" — oczko jest pozycjonowane względem niego, wewnątrz pola */}
         <div style={{ position: "relative", flex: 1 }}>
           <input
@@ -69,6 +100,8 @@ export default function Login() {
             className="input"
             style={{ width: "100%", paddingRight: 40 }}
           />
+          {/* Linia skanująca przebiega nad polem, dopóki sprawdzamy hasło (bez ruchu: stały, delikatny odcień pola). */}
+          {access === "scanning" && <span className="scan-line" aria-hidden="true" />}
           {/* type="button" — kliknięcie oczka nie wysyła formularza. Klasyczna ikona: oko = „pokaż”, przekreślone oko = „ukryj”. */}
           <button
             type="button"
@@ -111,6 +144,12 @@ export default function Login() {
           {isBusy ? "Sprawdzam…" : "Zaloguj"}
         </button>
       </form>
+      {access !== "idle" && (
+        <p className="login-status" data-access={access} role="status">
+          <span aria-hidden="true">{ACCESS_GLYPHS[access]} </span>
+          {ACCESS_LABELS[access]}
+        </p>
+      )}
       {error && <p className="error">{error}</p>}
     </main>
   );
