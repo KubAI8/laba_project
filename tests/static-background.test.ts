@@ -30,7 +30,7 @@ test("sieć: strona wczytana z wyłączonym ruchem ma stały seed i stałą jasn
   assert.match(field, /createNodes\(nodeCount\(width, height\), width, height, staticMode \? seededRandom\(STATIC_SEED\) : undefined\)/);
   assert.match(field, /const heat = staticMode \? STATIC_HEAT : Math\.min\(1, Math\.max\(0, \(energy - IDLE_SPEED\) \/ 2\.6\)\);/);
   const applyMode = field.match(/function applyMode\(\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
-  assert.match(applyMode, /staticMode = motionOff\(\);\s*if \(staticMode\) pulses = \[\];\s*start\(\);\s*draw\(\);/);
+  assert.match(applyMode, /staticMode = motionOff\(\);\s*if \(staticMode\) \{\s*pulses = \[\];\s*look = \{ x: 0, y: 0 \};[^\n]*\s*\}\s*start\(\);\s*draw\(\);/);
   // Zamrożenie i wznowienie to zmiana trybu na tych samych węzłach: układu nie tworzymy od nowa (nic nie „skacze”).
   assert.doesNotMatch(applyMode, /resize\(\)|createNodes/);
   assert.match(field, /reduceMotion\.addEventListener\("change", applyMode\);/);
@@ -39,9 +39,9 @@ test("sieć: strona wczytana z wyłączonym ruchem ma stały seed i stałą jasn
 
 test("tło statyczne to „gwiazdy” bez linii: połączenia rysuje tylko żywy tryb (urwane skrawki linii wyglądałyby jak przypadek)", () => {
   const field = read("app/neural-field.tsx");
-  assert.match(field, /if \(!staticMode\) \{\s*g\.lineWidth = 1;\s*for \(const \{ a, b, alpha \} of links\(nodes\)\) \{/);
+  assert.match(field, /if \(!staticMode\) \{\s*g\.lineWidth = 1;\s*for \(const \{ a, b, alpha \} of links\(view\)\) \{/);
   // Węzły z poświatą są rysowane zawsze (także w statycznym), więc tło nie jest puste.
-  assert.match(field, /for \(const n of nodes\) \{/);
+  assert.match(field, /for \(const n of view\) \{/);
   assert.match(field, /if \(heat > 0\.15\) \{/, "poświata węzłów przy STATIC_HEAT = 0,3");
 });
 

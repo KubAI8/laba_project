@@ -1,6 +1,7 @@
 // Żywe tło „NEXUS 2100”: sieć neuronowa z punktów połączonych liniami. Czysta logika bez canvas i bez DOM,
 // żeby dała się przetestować; rysuje ją app/neural-field.tsx. Prędkości są w pikselach na sekundę.
-export type Node = { x: number; y: number; vx: number; vy: number; r: number };
+// z = głębokość: 0 daleko, 1 blisko (rozmiar, jasność, prędkość dryfu i przesunięcie paralaksy zależą od niej).
+export type Node = { x: number; y: number; vx: number; vy: number; r: number; z: number };
 export type AgentState = "idle" | "working";
 
 export const MIN_NODES = 24;
@@ -34,16 +35,46 @@ export function createNodes(count: number, width: number, height: number, random
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       r: 0.8 + random() * 1.6,
+      z: random(),
     };
   });
+}
+
+// ---- Głębia (3D): węzły leżą na różnych warstwach, a kursor „zagląda” w scenę — bliskie przesuwają się mocniej niż dalekie ----
+export const MAX_PARALLAX = 26;
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+export const depthScale = (z: number): number => 0.45 + 0.95 * clamp01(z);
+export const depthAlpha = (z: number): number => 0.3 + 0.7 * clamp01(z);
+export const depthSpeed = (z: number): number => 0.5 + clamp01(z); // środkowa warstwa (0,5) dryfuje z bazową prędkością
+
+export type Look = { x: number; y: number };
+
+// Gdzie patrzy kursor: -1..1 względem środka okna (0, 0 gdy kursora nie ma na stronie albo ruch jest wyłączony).
+export function pointerLook(pointer: Point, width: number, height: number): Look {
+  if (pointer.x < 0 || pointer.y < 0 || pointer.x > width || pointer.y > height || width <= 0 || height <= 0) return { x: 0, y: 0 };
+  return { x: (pointer.x / width) * 2 - 1, y: (pointer.y / height) * 2 - 1 };
+}
+
+// Spojrzenie dąży do celu płynnie (jak energia), żeby ruch kursora nie szarpał tłem.
+export function easeLook(current: Look, target: Look, dtSeconds: number): Look {
+  return { x: easeEnergy(current.x, target.x, dtSeconds), y: easeEnergy(current.y, target.y, dtSeconds) };
+}
+
+// Węzeł rzutowany na ekran: przesunięty przeciw spojrzeniu proporcjonalnie do głębi (bliskie najmocniej, środkowa warstwa wcale),
+// z promieniem skalowanym głębią. Pozycje fizyczne węzłów (x, y) zostają nietknięte.
+export type Projected = { x: number; y: number; z: number; r: number };
+export function project(node: Node, look: Look, maxShift: number = MAX_PARALLAX): Projected {
+  const depth = (node.z - 0.5) * 2;
+  return { x: node.x - look.x * maxShift * depth, y: node.y - look.y * maxShift * depth, z: node.z, r: node.r * depthScale(node.z) };
 }
 
 // Krok symulacji: węzły odbijają się od krawędzi okna. dt jest obcięte, żeby po powrocie z ukrytej karty sieć nie „skoczyła”.
 export function stepNodes(nodes: Node[], dtSeconds: number, speed: number, width: number, height: number): void {
   const dt = Math.min(Math.max(dtSeconds, 0), 0.05);
   for (const node of nodes) {
-    node.x += node.vx * dt * speed;
-    node.y += node.vy * dt * speed;
+    const pace = dt * speed * depthSpeed(node.z);
+    node.x += node.vx * pace;
+    node.y += node.vy * pace;
     if (node.x < 0) {
       node.x = 0;
       node.vx = Math.abs(node.vx);
@@ -68,7 +99,7 @@ export function linkAlpha(distance: number, maxDistance: number = LINK_DISTANCE)
   return t * t;
 }
 
-export function links(nodes: Node[], maxDistance: number = LINK_DISTANCE): { a: number; b: number; alpha: number }[] {
+export function links<T extends Point>(nodes: T[], maxDistance: number = LINK_DISTANCE): { a: number; b: number; alpha: number }[] {
   const result: { a: number; b: number; alpha: number }[] = [];
   const maxSquared = maxDistance * maxDistance;
   for (let a = 0; a < nodes.length; a++) {
