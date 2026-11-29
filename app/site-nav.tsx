@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "./theme-toggle";
 import MotionToggle from "./motion-toggle";
 import CommandPalette from "./command-palette";
-import { logout } from "./actions";
+import { logout, openCommandPalette } from "./actions";
+import { usePaletteShortcut } from "./palette-shortcut";
 
 export type NavPage = "chat" | "history" | "profile" | "upload";
 
@@ -21,6 +22,7 @@ const LINKS: { page: NavPage; href: string; label: string; icon: string; title: 
 // Menu „⚙”: narzędzia konta, a nie nawigacja — motyw i wylogowanie. Zamyka się po kliknięciu poza menu i klawiszem Escape.
 // withLogout = false na ekranie logowania: to samo kółko ustawień (Motyw, Ruch), tylko bez przycisku wylogowania.
 export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
+  const shortcut = usePaletteShortcut();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -55,6 +57,23 @@ export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
       </button>
       {open && (
         <div className="row-menu-list account-menu-list" role="menu">
+          {/* Paleta poleceń tylko po zalogowaniu (na ekranie logowania nie ma dokąd skakać). */}
+          {withLogout && (
+            <button
+              type="button"
+              role="menuitem"
+              className="row-menu-item palette-menu-item"
+              onClick={() => {
+                setOpen(false);
+                openCommandPalette();
+              }}
+            >
+              Paleta poleceń
+              <span className="palette-hint" aria-hidden="true">
+                {shortcut}
+              </span>
+            </button>
+          )}
           <div className="account-menu-row" role="none">
             <span className="profile-hint">Motyw</span>
             <ThemeToggle />

@@ -827,13 +827,32 @@ html[data-motion="off"] .composer::after {
 /* Paleta poleceń (app/command-palette.tsx): okno nad całą stroną (z-index poniżej nakładki startu), pole z promptem „›”, lista z podświetloną
    pozycją i podpowiedź klawiszy. Tekst w kolorze tekstu / szarym z tokenów (kontrast sprawdza test), zaznaczenie kolorem jonu na tle
    i listwie z boku (nie samym kolorem). Przycisk ze skrótem w doku jest w kroju mono jak reszta znaczników. */
-.palette-trigger {
-  min-height: 30px;
-  padding: 4px 10px;
+.palette-menu-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.palette-hint-link {
+  margin-left: auto;
+  padding: 2px 8px;
   font-family: var(--mono);
   font-size: 11px;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.palette-hint-link:hover,
+.palette-hint-link:focus-visible {
+  color: var(--text);
+  border-color: var(--border);
+}
+.palette-hint-key {
+  font-weight: 700;
+  color: var(--text);
 }
 .palette-backdrop {
   position: fixed;

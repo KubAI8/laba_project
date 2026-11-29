@@ -2,7 +2,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
-import { BASE_ITEMS, MAX_RESULTS, RECENT_CONVERSATIONS, conversationItems, moveIndex, normalize, paletteItems } from "../lib/palette.ts";
+import {
+  BASE_ITEMS,
+  MAX_RESULTS,
+  PALETTE_EVENT,
+  RECENT_CONVERSATIONS,
+  conversationItems,
+  isSlashShortcut,
+  moveIndex,
+  normalize,
+  paletteItems,
+  shortcutLabel,
+} from "../lib/palette.ts";
 
 const chat = (id: string, title: string, meta = "22 lis, 14:05 · 4 wiadomości") => ({ id, title, running: false, meta });
 const labels = (query: string, conversations = [] as ReturnType<typeof chat>[]) => paletteItems(conversations, query).map((item) => item.label);
@@ -101,10 +112,67 @@ test("okno: akcje korzystają ze wspólnych funkcji (to samo co menu ⚙ i przyc
   assert.match(read("app/new-conversation-button.tsx"), /router\.push\(newConversationHref\(\)\)/);
 });
 
-test("dok: przycisk ze skrótem tuż przed menu ⚙, a paleta jest na każdej stronie z dokiem", () => {
+test("napis skrótu zależy od systemu: ⌘K na Macu i iOS, Ctrl K gdzie indziej; sam skrót reaguje na oba klawisze", () => {
+  assert.equal(shortcutLabel("MacIntel"), "⌘K");
+  assert.equal(shortcutLabel("iPhone"), "⌘K");
+  assert.equal(shortcutLabel("iPad"), "⌘K");
+  assert.equal(shortcutLabel("Win32"), "Ctrl K");
+  assert.equal(shortcutLabel("Linux x86_64"), "Ctrl K");
+  assert.equal(shortcutLabel(""), "Ctrl K");
+  assert.match(read("app/command-palette.tsx"), /\(event\.metaKey \|\| event\.ctrlKey\) && event\.key\.toLowerCase\(\) === "k"/, "oba klawisze na każdym systemie");
+  assert.match(read("app/palette-shortcut.ts"), /setLabel\(shortcutLabel\(navigator\.platform\)\);/);
+});
+
+const press = (key: string, target: { tagName?: string; isContentEditable?: boolean } | null = { tagName: "BODY" }, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) =>
+  isSlashShortcut({ key, ctrlKey: false, metaKey: false, altKey: false, target, ...mods });
+
+test("skrót „/”: otwiera paletę tylko poza polami tekstowymi i bez klawiszy modyfikujących (nie przejmuje „/” wpisywanego w tekście)", () => {
+  assert.equal(press("/"), true);
+  assert.equal(press("/", { tagName: "DIV" }), true);
+  assert.equal(press("/", null), true, "bez elementu docelowego (np. okno)");
+  for (const tagName of ["INPUT", "TEXTAREA", "SELECT"]) assert.equal(press("/", { tagName }), false, `pole ${tagName}`);
+  assert.equal(press("/", { tagName: "DIV", isContentEditable: true }), false, "edytowalny element");
+  assert.equal(press("/", { tagName: "BODY" }, { ctrlKey: true }), false);
+  assert.equal(press("/", { tagName: "BODY" }, { metaKey: true }), false);
+  assert.equal(press("/", { tagName: "BODY" }, { altKey: true }), false);
+  assert.equal(press("?"), false, "inny klawisz (Shift + /)");
+  assert.equal(press("k"), false);
+});
+
+test("skrót „/”: podpięty w oknie tylko gdy paleta jest zamknięta, z preventDefault; wskazówka wspomina o nim", () => {
+  const palette = read("app/command-palette.tsx");
+  assert.match(palette, /\} else if \(\s*!open &&\s*isSlashShortcut\(\{ key: event\.key, ctrlKey: event\.ctrlKey, metaKey: event\.metaKey, altKey: event\.altKey, target: event\.target as HTMLElement \| null \}\)\s*\) \{\s*event\.preventDefault\(\);\s*openPalette\(\);/);
+  assert.match(read("app/palette-hint.tsx"), /\(skrót: \$\{shortcut\} albo \/\)/);
+});
+
+test("dok bez osobnego przycisku (zabierał miejsce pigułce stanu): okno jest w doku, a otwiera je menu ⚙, wskazówka pod polem albo skrót", () => {
   const nav = read("app/site-nav.tsx");
   assert.match(nav, /<CommandPalette \/>\s*<AccountMenu \/>/);
-  assert.match(read("app/command-palette.tsx"), /className="btn btn-ghost btn-small palette-trigger"/);
+  assert.doesNotMatch(read("app/command-palette.tsx"), /palette-trigger|<button/, "okno nie renderuje już przycisku w doku");
+  assert.doesNotMatch(read("app/nexus.css"), /\.palette-trigger/);
+  assert.equal(PALETTE_EVENT, "nexus:palette");
+  assert.match(read("app/actions.ts"), /export function openCommandPalette\(\): void \{\s*window\.dispatchEvent\(new Event\(PALETTE_EVENT\)\);/);
+  assert.match(read("app/command-palette.tsx"), /window\.addEventListener\(PALETTE_EVENT, openPalette\);\s*return \(\) => window\.removeEventListener\(PALETTE_EVENT, openPalette\);/);
+});
+
+test("menu ⚙: pierwsza pozycja „Paleta poleceń” ze skrótem, zamyka menu i otwiera paletę; tylko po zalogowaniu", () => {
+  const nav = read("app/site-nav.tsx");
+  const account = nav.slice(nav.indexOf("function AccountMenu("), nav.indexOf("export default function SiteNav"));
+  assert.match(account, /\{withLogout && \(\s*<button\s*type="button"\s*role="menuitem"\s*className="row-menu-item palette-menu-item"\s*onClick=\{\(\) => \{\s*setOpen\(false\);\s*openCommandPalette\(\);\s*\}\}\s*>\s*Paleta poleceń\s*<span className="palette-hint" aria-hidden="true">\s*\{shortcut\}/);
+  assert.ok(account.indexOf("Paleta poleceń") < account.indexOf("<ThemeToggle />"), "pierwsza pozycja menu");
+  assert.match(account, /const shortcut = usePaletteShortcut\(\);/);
+});
+
+test("wskazówka pod polem wpisywania: klikalny napis ze skrótem na końcu wiersza z pomysłami na obraz", () => {
+  const chat = read("app/chat.tsx");
+  assert.match(chat, /\{suggestion\.split\(":"\)\[0\]\}\s*<\/button>\s*\)\)\}\s*<PaletteHint \/>/);
+  const hint = read("app/palette-hint.tsx");
+  assert.match(hint, /onClick=\{openCommandPalette\}/);
+  assert.match(hint, /<span className="palette-hint-key">\{shortcut\}<\/span> Paleta poleceń/);
+  const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.palette-hint-link \{[^}]*margin-left: auto;[^}]*color: var\(--muted\);/);
+  assert.match(css, /\.palette-hint-link:hover,\s*\.palette-hint-link:focus-visible \{\s*color: var\(--text\);/);
+  assert.match(css, /\.palette-menu-item \{\s*display: flex;[^}]*justify-content: space-between;/);
 });
 
 test("style: okno nad stroną (pod nakładką startu), zaznaczenie tłem i listwą, a animacja wejścia tylko bez reduced motion", () => {

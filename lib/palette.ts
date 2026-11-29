@@ -24,6 +24,27 @@ export type PaletteItem = {
   keywords?: string;
 };
 
+// Zdarzenie, którym menu ⚙ i wskazówka pod polem wpisywania proszą okno palety o otwarcie (okno nasłuchuje na window).
+export const PALETTE_EVENT = "nexus:palette";
+
+// Napis skrótu zależny od systemu: Cmd + K na Macu (i iOS), Ctrl + K gdzie indziej. Sam skrót reaguje na oba klawisze na każdym systemie.
+export const shortcutLabel = (platform: string): string => (/Mac|iPhone|iPad/.test(platform) ? "⌘K" : "Ctrl K");
+
+// Drugi skrót: sam „/” (jak na GitHubie czy w Slacku) — taki sam na każdym systemie i bez konfliktu z własnym Ctrl + K przeglądarki.
+// Działa tylko wtedy, gdy nie piszesz w żadnym polu i nie trzymasz klawisza modyfikującego (inaczej „/” trafiłby do tekstu).
+const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+export function isSlashShortcut(event: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  target: { tagName?: string; isContentEditable?: boolean } | null;
+}): boolean {
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return false;
+  const target = event.target;
+  return !(target && (EDITABLE_TAGS.has(target.tagName ?? "") || target.isContentEditable));
+}
+
 export const MAX_RESULTS = 10;
 // Przy pustym polu pokazujemy tylko tyle ostatnich rozmów (pełna lista jest w Historii i pod szukaniem).
 export const RECENT_CONVERSATIONS = 5;

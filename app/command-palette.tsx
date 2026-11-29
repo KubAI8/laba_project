@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { moveIndex, paletteItems, type PaletteItem } from "../lib/palette";
+import { PALETTE_EVENT, isSlashShortcut, moveIndex, paletteItems, type PaletteItem } from "../lib/palette";
 import type { SidebarItem } from "../lib/sidebar";
 import { nextTheme } from "../lib/theme";
 import { nextMotion } from "../lib/motion";
@@ -12,20 +12,16 @@ import { logout, newConversationHref } from "./actions";
 
 // Paleta poleceń (Cmd/Ctrl + K): okno z polem, w którym wpisujesz polecenie albo tytuł rozmowy i skaczesz strzałkami + Enter.
 // Wzorzec dostępności „combobox + listbox”: fokus zostaje w polu, a wybraną pozycję wskazuje aria-activedescendant. Okno jest
-// renderowane w <body> (portal), bo nagłówek ma backdrop-filter, który zamknąłby okno „fixed” w sobie. Przycisk w doku pokazuje skrót.
+// renderowane w <body> (portal), bo nagłówek ma backdrop-filter, który zamknąłby okno „fixed” w sobie. Otwiera je skrót klawiaturowy
+// albo zdarzenie z menu ⚙ i ze wskazówki pod polem wpisywania (osobnego przycisku w doku nie ma — zabierał miejsce pigułce stanu).
 export default function CommandPalette() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [conversations, setConversations] = useState<SidebarItem[]>([]);
-  const [shortcut, setShortcut] = useState("Ctrl K");
   const inputRef = useRef<HTMLInputElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K");
-  }, []);
 
   const openPalette = useCallback(() => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -45,11 +41,23 @@ export default function CommandPalette() {
         event.preventDefault();
         if (open) closePalette();
         else openPalette();
+      } else if (
+        !open &&
+        isSlashShortcut({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, target: event.target as HTMLElement | null })
+      ) {
+        event.preventDefault();
+        openPalette();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, openPalette, closePalette]);
+
+  // Menu ⚙ i wskazówka pod polem wpisywania proszą o otwarcie zdarzeniem (openCommandPalette w app/actions.ts).
+  useEffect(() => {
+    window.addEventListener(PALETTE_EVENT, openPalette);
+    return () => window.removeEventListener(PALETTE_EVENT, openPalette);
+  }, [openPalette]);
 
   // Po otwarciu: fokus w polu i świeża lista rozmów (polecenia są od razu, rozmowy dochodzą po chwili).
   useEffect(() => {
@@ -112,16 +120,6 @@ export default function CommandPalette() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={openPalette}
-        className="btn btn-ghost btn-small palette-trigger"
-        aria-haspopup="dialog"
-        aria-label="Paleta poleceń"
-        title={`Paleta poleceń (${shortcut})`}
-      >
-        {shortcut}
-      </button>
       {open &&
         createPortal(
           <div className="palette-backdrop" onMouseDown={closePalette}>

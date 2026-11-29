@@ -6,6 +6,7 @@ import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type 
 import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
 import { DONE_GLOW_MS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
 import PhasePill from "./phase-pill";
+import PaletteHint from "./palette-hint";
 import { stepInfos } from "../lib/tool-detail";
 import { distanceFromBottom, pinPlan, scrollState } from "../lib/pin-scroll";
 import { motionDisabled } from "../lib/motion";
@@ -973,6 +974,7 @@ export default function Chat({
               {suggestion.split(":")[0]}
             </button>
           ))}
+          <PaletteHint />
         </div>
       </div>
         </div>
