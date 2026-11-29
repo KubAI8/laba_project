@@ -69,6 +69,21 @@ test("zgodność z toolSteps: tyle samo kroków w tej samej kolejności (prawa k
   }
 });
 
+test("lista kroków po prawej: szczegóły pod nazwą kroku, znacznik „w toku” z danych, a czat przekazuje opis tych samych kroków", async () => {
+  const { read } = await import("./helpers.ts");
+  const panel = read("app/answer-panel.tsx");
+  assert.match(panel, /<li key=\{index\} data-running=\{stepInfos\[index\]\?\.running \? "true" : undefined\}>/);
+  assert.match(panel, /<span className="step-detail">\{stepInfos\[index\]\.details\.join\(" · "\)\}<\/span>/);
+  assert.match(panel, /stepInfos = \[\],/, "bez opisów lista działa jak dotąd");
+  const chat = read("app/chat.tsx");
+  assert.match(chat, /const panelStepInfos = lastAssistant \? stepInfos\(lastAssistant\.parts\) : \[\];/);
+  assert.match(chat, /steps=\{panelSteps\}\s*stepInfos=\{panelStepInfos\}/);
+  const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.step-detail \{[^}]*font-family: var\(--mono\);[^}]*color: var\(--muted\);/);
+  const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  assert.match(motion, /\.panel-steps li\[data-running="true"\]::before \{\s*animation: node-pulse 1s ease-in-out infinite;/, "pulsowanie tylko w bloku ruchu, dla kroku w toku");
+});
+
 test("czat nie ma już dolnego paska stanu ani logiki przytrzymania (zastąpione listą kroków i zegarem w nagłówku)", async () => {
   const { read } = await import("./helpers.ts");
   const chat = read("app/chat.tsx");

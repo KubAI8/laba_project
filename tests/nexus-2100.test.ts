@@ -91,7 +91,7 @@ test("pole wpisywania: obie warstwy pierścienia mają maskę wycinającą środ
 
 test("ślad rozumowania i panele HUD: węzły na przerywanej linii, narożniki w tle (nie przewijają się), ostatni krok pracuje w kolorze słońca", () => {
   assert.match(nexusCode, /\.panel-steps \{[^}]*border-left: 1px dashed rgba\(94, 242, 255, 0\.45\)/);
-  assert.match(nexusCode, /html\[data-agent="working"\] \.panel-steps li:last-child::before \{\s*background: var\(--solar\)/);
+  assert.match(nexusCode, /\.panel-steps li\[data-running="true"\]::before \{\s*background: var\(--solar\)/, "świeci krok, którego narzędzie naprawdę trwa");
   const panel = nexusCode.slice(nexusCode.indexOf("\n.panel {"), nexusCode.indexOf("/* Przyciski:"));
   assert.equal([...panel.matchAll(/linear-gradient\(var\(--ion\), var\(--ion\)\)/g)].length, 8, "osiem linii narożników");
   assert.match(panel, /background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 100% 100%;/);

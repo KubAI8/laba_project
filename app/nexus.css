@@ -350,9 +350,20 @@ html::before {
   font-size: 11px;
   background: transparent;
 }
-html[data-agent="working"] .panel-steps li:last-child::before {
+/* Węzeł kroku, którego narzędzie faktycznie jeszcze działa (data-running z danych wiadomości), świeci w kolorze słońca;
+   szczegół kroku (np. zapytanie do bazy) leży pod jego nazwą, w kroju mono. */
+.panel-steps li[data-running="true"]::before {
   background: var(--solar);
   box-shadow: 0 0 14px var(--solar);
+}
+.step-detail {
+  display: block;
+  margin: 2px 0 0 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .history-meta,
 .side-head .subtle {
@@ -908,7 +919,7 @@ html[data-motion="off"] .composer::after {
   .msg-ai[data-live="true"]::after {
     animation: caret 1s steps(1) infinite;
   }
-  html[data-agent="working"] .panel-steps li:last-child::before {
+  .panel-steps li[data-running="true"]::before {
     animation: node-pulse 1s ease-in-out infinite;
   }
 }

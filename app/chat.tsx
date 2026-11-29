@@ -6,6 +6,7 @@ import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type 
 import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
 import { DONE_GLOW_MS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
 import PhasePill from "./phase-pill";
+import { stepInfos } from "../lib/tool-detail";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
 import TravelAssistant from "./travel-assistant";
@@ -330,6 +331,8 @@ export default function Chat({
         tools.map(({ name, count }) => `${TOOL_LABELS[name] ?? ""} ${toolDisplayName(name)}${count > 1 ? ` ×${count}` : ""}`),
       )
     : [];
+  // Szczegóły kroków (np. zapytanie do bazy) i znacznik „w toku”; i-ty element opisuje i-ty krok z panelSteps (ten sam podział).
+  const panelStepInfos = lastAssistant ? stepInfos(lastAssistant.parts) : [];
   const panelQueries = lastAssistant ? collectKnowledgeQueries(lastAssistant.parts) : [];
   const panelKnowledge = lastAssistant ? filterCitedSources(collectKnowledgeSources(lastAssistant.parts), answerTextOf(lastAssistant)) : [];
   const panelWeb = lastAssistant
@@ -924,6 +927,7 @@ export default function Chat({
         {mode === "chat" && (
           <AnswerPanel
             steps={panelSteps}
+            stepInfos={panelStepInfos}
             queries={panelQueries}
             knowledgeSources={panelKnowledge}
             webSources={panelWeb}
