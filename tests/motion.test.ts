@@ -41,6 +41,16 @@ test("menu ustawień: wiersz „Ruch” z przełącznikiem zaraz po motywie, prz
   assert.deepEqual([...order].sort((a, b) => a - b), order, "kolejność: motyw, ruch, wylogowanie");
 });
 
+test("ekran logowania: przełącznik „Ruch” obok motywu (ten sam wybór działa przed i po zalogowaniu), a tło i animacje reagują już tam", () => {
+  const login = read("app/login.tsx");
+  assert.match(login, /<div className="login-theme">\s*<MotionToggle \/>\s*<ThemeToggle \/>\s*<\/div>/);
+  assert.match(login, /import MotionToggle from "\.\/motion-toggle";/);
+  assert.match(read("app/nexus.css"), /\.login-theme \{\s*gap: 8px;/);
+  // Skrypt ruchu jest w <head> layoutu, więc atrybut data-motion działa na każdej stronie, także na logowaniu.
+  assert.match(read("app/layout.tsx"), /<InlineScript html=\{MOTION_SCRIPT\} \/>/);
+  assert.match(read("app/layout.tsx"), /<NeuralField \/>/);
+});
+
 test("przełącznik: zapisuje wybór w localStorage, ustawia i zdejmuje atrybut od razu, przy wymuszeniu przez system jest wyłączony", () => {
   const toggle = read("app/motion-toggle.tsx");
   assert.match(toggle, /localStorage\.setItem\(MOTION_KEY, next\)/);

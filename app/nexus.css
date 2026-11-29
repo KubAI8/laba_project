@@ -741,6 +741,11 @@ html[data-motion="off"] .composer::after {
   background: color-mix(in srgb, var(--phase-color, var(--ion)) 85%, transparent);
 }
 
+/* Ekran logowania: przełączniki „Ruch” i „Motyw” obok siebie, przy prawej krawędzi (ten sam wybór co w menu ⚙ po zalogowaniu). */
+.login-theme {
+  gap: 8px;
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
