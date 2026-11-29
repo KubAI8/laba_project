@@ -67,7 +67,7 @@ export default function Login() {
 
     switch (res.status) {
       case 401:
-        setError("Nieprawidłowe hasło.");
+        // „Dostęp odrzucony” w pigułce mówi już, że hasło jest złe — drugi, czerwony komunikat byłby powtórzeniem.
         break;
       case 429:
         setError("Za dużo prób. Odczekaj chwilę i spróbuj ponownie.");
@@ -148,6 +148,8 @@ export default function Login() {
         <p className="login-status" data-access={access} role="status">
           <span aria-hidden="true">{ACCESS_GLYPHS[access]} </span>
           {ACCESS_LABELS[access]}
+          {/* Powód tylko dla czytników ekranu: widocznie mówi o nim sama pigułka, a ogłoszenie nie traci informacji. */}
+          {access === "denied" && <span className="sr-only"> — nieprawidłowe hasło</span>}
         </p>
       )}
       {error && <p className="error">{error}</p>}

@@ -32,7 +32,11 @@ test("formularz: pigułka z role=\"status\" (czytniki ekranu ogłaszają zmianę
   assert.match(login, /<p className="login-status" data-access=\{access\} role="status">\s*<span aria-hidden="true">\{ACCESS_GLYPHS\[access\]\} <\/span>\s*\{ACCESS_LABELS\[access\]\}/);
   assert.match(login, /\{access === "scanning" && <span className="scan-line" aria-hidden="true" \/>\}/);
   assert.match(login, /<form onSubmit=\{handleSubmit\} className=\{shake \? "login-shake" : undefined\}>/, "drżenie na formularzu, nie na karcie (ta ma własną animację wejścia)");
-  assert.match(login, /\{error && <p className="error">\{error\}<\/p>\}/, "komunikat błędu zostaje (czytniki, 429/503)");
+  assert.match(login, /\{error && <p className="error">\{error\}<\/p>\}/, "komunikat błędu zostaje dla innych błędów (429, 503, brak sieci)");
+  // Zły hasło: widocznie mówi o tym pigułka, więc bez drugiego, czerwonego komunikatu; czytnik ekranu dostaje powód.
+  assert.doesNotMatch(login, /setError\("Nieprawidłowe hasło\.?"\)/);
+  assert.match(login, /case 401:\s*\/\/[^\n]*\n\s*break;/);
+  assert.match(login, /\{access === "denied" && <span className="sr-only"> — nieprawidłowe hasło<\/span>\}/);
 });
 
 test("style: tekst pigułki w kolorze tekstu, stan na obrysie; linia skanera ma stały odcień bez ruchu, pas i drżenie tylko w bloku ruchu", () => {
