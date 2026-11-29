@@ -7,6 +7,7 @@ import { SYNAPSE_EVENT, toolTone } from "../lib/neural-field";
 import { DONE_GLOW_MS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/agent-phase";
 import PhasePill from "./phase-pill";
 import PaletteHint from "./palette-hint";
+import ChatMap from "./chat-map";
 import { stepInfos } from "../lib/tool-detail";
 import { distanceFromBottom, pinPlan, scrollState } from "../lib/pin-scroll";
 import { motionDisabled } from "../lib/motion";
@@ -613,6 +614,8 @@ export default function Chat({
             nowe wiadomości mogą się nie zapisać.
           </p>
         )}
+        {/* Opakowanie okna rozmowy: mapa rozmowy leży na jego prawej krawędzi (poza przewijaną treścią, więc się nie przewija). */}
+        <div className="chat-wrap">
         <div
           ref={chatBoxRef}
           className="panel chat-box"
@@ -868,6 +871,8 @@ export default function Chat({
               </button>
             </div>
           )}
+        </div>
+        <ChatMap boxRef={chatBoxRef} messages={messages} />
         </div>
 
         {error && (

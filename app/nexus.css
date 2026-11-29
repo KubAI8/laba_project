@@ -961,6 +961,71 @@ html[data-motion="off"] .composer::after {
   border-top: 1px solid var(--border);
 }
 
+/* Mapa rozmowy (app/chat-map.tsx): pasek przy prawej krawędzi okna czatu, z lewej strony suwaka. Znacznik = wiadomość (pozycja i wysokość
+   proporcjonalne do rozmowy): plazma dla pytań, jon dla odpowiedzi, obrys w kolorze słońca, gdy agent użył narzędzi, kwadratowy dla
+   obrazów. Ramka pokazuje aktualny widok. Treść okna dostaje z prawej strony zapas, żeby nic nie wchodziło pod pasek; na wąskim
+   ekranie mapy nie ma (zabierałaby miejsce). Same elementy nie niosą informacji tylko kolorem — rozróżnia je też obrys i kształt. */
+.chat-wrap {
+  position: relative;
+}
+.chat-wrap .chat-box {
+  padding-right: 26px;
+}
+.chat-map {
+  position: absolute;
+  top: 14px;
+  right: 22px;
+  bottom: 22px;
+  z-index: 4;
+  width: 8px;
+  pointer-events: none;
+}
+.chat-map-view {
+  position: absolute;
+  right: -3px;
+  left: -3px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--ion) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ion) 50%, transparent);
+  border-radius: 4px;
+}
+.chat-map-mark {
+  position: absolute;
+  right: 0;
+  left: 0;
+  min-height: 3px;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  background: var(--ion);
+  border: 0;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+.chat-map-mark[data-role="user"] {
+  background: var(--plasma);
+}
+.chat-map-mark[data-tools="true"] {
+  outline: 1px solid var(--solar);
+  outline-offset: 1px;
+}
+.chat-map-mark[data-image="true"] {
+  border-radius: 0;
+}
+.chat-map-mark:hover,
+.chat-map-mark:focus-visible {
+  opacity: 1;
+  box-shadow: 0 0 8px currentColor;
+}
+@media (max-width: 700px) {
+  .chat-map {
+    display: none;
+  }
+  .chat-wrap .chat-box {
+    padding-right: 4px;
+  }
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
