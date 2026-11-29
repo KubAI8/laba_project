@@ -741,6 +741,37 @@ html[data-motion="off"] .composer::after {
   background: color-mix(in srgb, var(--phase-color, var(--ion)) 85%, transparent);
 }
 
+/* Żywy pasek stanu agenta (na dole okna rozmowy, tylko gdy narzędzie jest w toku): sigil, nazwa narzędzia i szczegół z jego wejścia.
+   Obrys w barwie fazy, tekst w kolorze tekstu (kontrast); długie zapytanie jest przycinane wielokropkiem. */
+.live-status {
+  display: flex;
+  align-items: baseline;
+  align-self: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--phase-color, var(--ion)) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--phase-color, var(--ion)) 8%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--phase-color, var(--ion)) 25%, transparent);
+}
+.live-status-tool {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.live-status-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,

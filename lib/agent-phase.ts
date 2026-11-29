@@ -18,8 +18,10 @@ export const PHASE_LABELS: Record<AgentPhase, string> = {
 export const DONE_GLOW_MS = 2500;
 
 // Narzędzie w toku = jego wejście jeszcze się układa albo jest gotowe, a wyniku nie ma (output-available / output-error to koniec).
+export const isRunningState = (state: string): boolean => state === "input-streaming" || state === "input-available";
+
 export function hasRunningTool(parts: UIMessage["parts"]): boolean {
-  return parts.some((part) => isToolUIPart(part) && (part.state === "input-streaming" || part.state === "input-available"));
+  return parts.some((part) => isToolUIPart(part) && isRunningState(part.state));
 }
 
 // Faza trwającej pracy; po jej końcu czat sam ustawia „done” na DONE_GLOW_MS.
