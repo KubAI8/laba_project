@@ -1,4 +1,4 @@
-# Cennik Studio Nova
+# Cennik
 
 > PROPOZYCJA do akceptacji. Potwierdzone w kodzie: cena 150 zł brutto i czas 45 min. Reszta do uzgodnienia.
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { plural } from "./run-stats.ts";
 
 // Podsumowanie pod kartami: 2–3 zdania „co spakować i na co uważać”, tylko z danych z kart.
-export const TRAVEL_SUMMARY_INSTRUCTIONS = `Jesteś asystentem podróży Studio Nova. Dostajesz dane z kart (pogoda, waluta, dni wolne, opis miasta, czas).
+export const TRAVEL_SUMMARY_INSTRUCTIONS = `Jesteś asystentem podróży. Dostajesz dane z kart (pogoda, waluta, dni wolne, opis miasta, czas).
 Napisz po polsku 2–3 krótkie zdania: co spakować i na co uważać w tej podróży.
 Opieraj się wyłącznie na podanych danych — nie wymyślaj liczb, cen ani faktów, których tam nie ma.
 Karty z dopiskiem „brak danych” pomiń — informację o brakujących źródłach system dopisze sam.

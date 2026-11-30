@@ -167,7 +167,7 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={MAX_TITLE_LENGTH}
-              placeholder="np. Cennik Studio Nova"
+              placeholder="np. Cennik"
               className="input"
             />
             <span className="profile-hint">Tytuł to nazwa źródła. Ten sam tytuł zastępuje poprzednią wersję dokumentu (po potwierdzeniu).</span>

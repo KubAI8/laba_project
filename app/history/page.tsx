@@ -45,7 +45,7 @@ export default async function HistoryPage() {
           <div>
             {/* Głosem agenta — jak komunikat pustego czatu. */}
             <p className="empty">
-              Cisza w eterze… W archiwum Studia Nova nie ma jeszcze żadnej rozmowy, a kawa stygnie. Napisz pierwsze
+              Cisza w eterze… W archiwum nie ma jeszcze żadnej rozmowy, a kawa stygnie. Napisz pierwsze
               pytanie — zapamiętam je na wieki (no, dopóki nie klikniesz „Usuń”).
             </p>
             <p style={{ textAlign: "center" }}>

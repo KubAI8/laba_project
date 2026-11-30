@@ -13,7 +13,7 @@ export const KNOWLEDGE_MAX_SEARCHES = 2;
 
 // Próg podobieństwa (0–1): fragmenty poniżej nie trafiają do modelu i nie liczą się jako źródło.
 //
-// Dobrany na próbach (2026-11-22, openai/text-embedding-3-small, baza Studio Nova: 38 fragmentów, 19 oznaczonych pytań):
+// Dobrany na próbach (2026-11-22, openai/text-embedding-3-small, baza firmy: 38 fragmentów, 19 oznaczonych pytań):
 // - trafne fragmenty (odpowiadają na pytanie): podobieństwo 0,522–0,811 (14 trafień),
 // - pytania spoza dziedziny (pogoda, żurek): najlepsze trafienie tylko 0,308,
 // - pytania z dziedziny, ale bez odpowiedzi w bazie (30 minut, NIP, kurs): sąsiednie fragmenty aż do 0,78 — samo podobieństwo

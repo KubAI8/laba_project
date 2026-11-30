@@ -1,7 +1,7 @@
 // Zarządzanie profilem: poprawianie i usuwanie pozycji, czyszczenie, jedna wersja imienia, powitanie.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 import { greetingText } from "../lib/greeting.ts";
 import { clearProfile, loadProfile, readProfile, removeProfileEntry, saveProfile } from "../lib/profile.ts";
 import { createFakeDb } from "./fake-db.ts";
@@ -151,8 +151,8 @@ test("odczyt dla strony /profile zgłasza błąd bazy zamiast pokazać pusty pro
 });
 
 test("instrukcja agenta: imię tylko w polu imie, jedna wersja, odpowiedź na pytanie o zwracanie się", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Imię zapisuj tylko w polu imie, nigdy jako fakt/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /zastępuje stare/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /poprzednieImie/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /pyta, jak ma się do niego zwracać/);
+  assert.match(AGENT_INSTRUCTIONS, /Imię zapisuj tylko w polu imie, nigdy jako fakt/);
+  assert.match(AGENT_INSTRUCTIONS, /zastępuje stare/);
+  assert.match(AGENT_INSTRUCTIONS, /poprzednieImie/);
+  assert.match(AGENT_INSTRUCTIONS, /pyta, jak ma się do niego zwracać/);
 });

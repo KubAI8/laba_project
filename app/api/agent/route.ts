@@ -13,7 +13,7 @@ import { requireSession } from "../../../lib/auth/user";
 import { getUserDb } from "../../../lib/auth/user-db";
 import { MAX_MESSAGE_LENGTH, hasOnlyConversationRoles, readAnalyzeMessage } from "../../../lib/request-guards";
 import { describeModelError, findInvalidImagePart, IMAGE_MODEL_ID } from "../../../lib/images";
-import { LAST_STEP_INSTRUCTIONS, MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../../../lib/chat-instructions";
+import { LAST_STEP_INSTRUCTIONS, MAX_STEPS, AGENT_INSTRUCTIONS } from "../../../lib/chat-instructions";
 import { czas, dataZaDni } from "../../../lib/current-time";
 import { waluty } from "../../../lib/nbp-rates";
 import { policzCene } from "../../../lib/price";
@@ -222,7 +222,7 @@ async function streamChat({
   const result = streamText({
     // usage.include: OpenRouter dołącza koszt kroku (USD) do odpowiedzi.
     model: openrouter(model, { usage: { include: true } }),
-    instructions: STUDIO_NOVA_INSTRUCTIONS + profileNote,
+    instructions: AGENT_INSTRUCTIONS + profileNote,
     // tools tutaj = toModelOutput działa też dla obrazów z wcześniejszych wiadomości w historii.
     // prepareHistory: bez przerwanych wywołań narzędzi, ze znacznikiem przy odpowiedziach zatrzymanych „Stop”.
     messages: await convertToModelMessages(prepareHistory(messages), { tools }),

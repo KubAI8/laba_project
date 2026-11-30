@@ -1,4 +1,4 @@
-// Scenariusz z dziedziny Studio Nova: oferta dla klienta z Berlina (6 konsultacji, cena w EUR, ważna 14 dni).
+// Scenariusz z dziedziny firmy: oferta dla klienta z Berlina (6 konsultacji, cena w EUR, ważna 14 dni).
 // Prawdziwe narzędzia + prawdziwa pętla AI SDK; atrapy tylko dla modelu i sieci NBP.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { addDaysWarsaw, dataZaDni } from "../lib/current-time.ts";
 import { waluty } from "../lib/nbp-rates.ts";
 import { policzCene } from "../lib/price.ts";
-import { MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { MAX_STEPS, AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 const usage = {
   inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
@@ -37,7 +37,7 @@ test("oferta dla Berlina: cena → kurs NBP → data ważności → szkic", asyn
 
   const result = await generateText({
     model,
-    instructions: STUDIO_NOVA_INSTRUCTIONS,
+    instructions: AGENT_INSTRUCTIONS,
     prompt: "Klient z Berlina pyta o 6 konsultacji. Przygotuj ofertę z ceną w EUR, ważną 14 dni.",
     tools: { policzCene, waluty, dataZaDni },
     stopWhen: isStepCount(MAX_STEPS),
@@ -63,7 +63,7 @@ test("oferta dla Berlina: cena → kurs NBP → data ważności → szkic", asyn
 });
 
 test("instrukcja: oferta zagraniczna wskazuje wszystkie trzy narzędzia", () => {
-  for (const name of ["policzCene", "waluty", "dataZaDni"]) assert.match(STUDIO_NOVA_INSTRUCTIONS, new RegExp(name));
+  for (const name of ["policzCene", "waluty", "dataZaDni"]) assert.match(AGENT_INSTRUCTIONS, new RegExp(name));
 });
 
 test("dataZaDni: 14 dni od 16.11.2026 to poniedziałek 30.11.2026", () => {

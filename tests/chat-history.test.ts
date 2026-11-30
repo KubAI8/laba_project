@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { UIMessage } from "ai";
 import { STOPPED_BY_USER_NOTE, prepareHistory } from "../lib/chat-history.ts";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 type Part = UIMessage["parts"][number];
 const step = { type: "step-start" } as Part;
@@ -42,8 +42,8 @@ test("stop: przerwana odpowiedź idzie do modelu ze znacznikiem, nawet gdy nic n
 });
 
 test("instrukcja: przerwanego zadania nie dokańczamy bez wyraźnej prośby", () => {
-  assert.ok(STUDIO_NOVA_INSTRUCTIONS.includes(`znacznikiem ${STOPPED_BY_USER_NOTE}`));
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie wracaj do tamtego zadania/);
+  assert.ok(AGENT_INSTRUCTIONS.includes(`znacznikiem ${STOPPED_BY_USER_NOTE}`));
+  assert.match(AGENT_INSTRUCTIONS, /Nie wracaj do tamtego zadania/);
   // „kontynuuj” po innym pytaniu jest niejednoznaczne — dopytanie zamiast wznawiania.
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /samo „kontynuuj” — nie zgaduj, tylko dopytaj/);
+  assert.match(AGENT_INSTRUCTIONS, /samo „kontynuuj” — nie zgaduj, tylko dopytaj/);
 });

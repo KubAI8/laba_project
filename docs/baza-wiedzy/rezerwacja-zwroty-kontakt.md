@@ -19,5 +19,5 @@
 
 ## Kontakt
 
-- E-mail: kontakt@studionova.example (do uzupełnienia).
+- E-mail: kontakt@firma.example (do uzupełnienia).
 - Odpowiadamy w dni robocze, w godzinach 9:00–17:00.

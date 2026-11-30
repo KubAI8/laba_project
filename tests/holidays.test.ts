@@ -5,7 +5,7 @@ import { generateText, isStepCount } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { checkDay, clearHolidayCache, getHolidays, nextWorkingDay, swietaWKraju } from "../lib/holidays.ts";
 import { addDaysWarsaw, dataZaDni } from "../lib/current-time.ts";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 const h = (date: string, localName: string, global = true, counties: string[] | null = null) => ({
   date, localName, name: localName, countryCode: "XX", fixed: false, global, counties, launchYear: null, types: ["Public"],
@@ -121,7 +121,7 @@ test("łańcuch: agent liczy termin dataZaDni, potem sprawdza go w swietaWKraju"
   });
   const result = await generateText({
     model,
-    instructions: STUDIO_NOVA_INSTRUCTIONS,
+    instructions: AGENT_INSTRUCTIONS,
     prompt: "Oferta ważna 30 dni — czy to dzień roboczy?",
     tools: { dataZaDni, swietaWKraju },
     stopWhen: isStepCount(5),
@@ -133,7 +133,7 @@ test("łańcuch: agent liczy termin dataZaDni, potem sprawdza go w swietaWKraju"
 });
 
 test("instrukcja: terminy sprawdzane w swietaWKraju, „za N dni” najpierw przez dataZaDni", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /swietaWKraju/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /najpierw policz go dataZaDni/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /tylko o datę albo dzień tygodnia[^\n]*bez swietaWKraju/);
+  assert.match(AGENT_INSTRUCTIONS, /swietaWKraju/);
+  assert.match(AGENT_INSTRUCTIONS, /najpierw policz go dataZaDni/);
+  assert.match(AGENT_INSTRUCTIONS, /tylko o datę albo dzień tygodnia[^\n]*bez swietaWKraju/);
 });

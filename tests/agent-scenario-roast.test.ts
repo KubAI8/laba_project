@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateText, isStepCount, type ToolSet } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { MAX_STEPS, AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 import { MAX_TOOL_CALLS, REPEATED_FAILURE_MESSAGE, createTaskBudget } from "../lib/agent-limits.ts";
 import { roastMe } from "../lib/roast.ts";
 import { policzCene } from "../lib/price.ts";
@@ -56,7 +56,7 @@ function runLikeRoute(model: MockLanguageModelV4, tools: ToolSet, prompt: string
   const guarded = budget.guard(tools);
   const result = generateText({
     model,
-    instructions: STUDIO_NOVA_INSTRUCTIONS,
+    instructions: AGENT_INSTRUCTIONS,
     prompt,
     tools: guarded,
     stopWhen: isStepCount(MAX_STEPS),
@@ -103,8 +103,8 @@ test("scenariusz: roast → cena → karta → rada; każdy krok korzysta z wyni
 });
 
 test("scenariusz: instrukcja każe wybrać temat rady z karty i trzymać format roastu", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /temat rady wybierz z karty/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Tryb roast/);
+  assert.match(AGENT_INSTRUCTIONS, /temat rady wybierz z karty/);
+  assert.match(AGENT_INSTRUCTIONS, /Tryb roast/);
 });
 
 test("błąd narzędzia: nieznane miasto → agent nie ponawia, idzie dalej i oddaje wynik częściowy", async (t) => {

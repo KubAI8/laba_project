@@ -35,7 +35,7 @@ function chatModel() {
             warnings: [],
           }
         : {
-            content: [{ type: "text", text: "Gotowe — logo Studio Nova." }],
+            content: [{ type: "text", text: "Gotowe — logo firmy." }],
             finishReason: { unified: "stop", raw: "stop" },
             usage,
             warnings: [],

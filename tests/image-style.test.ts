@@ -6,15 +6,15 @@ import { NEXUS_STYLE, buildStyledPrompt } from "../lib/image-style.ts";
 import { generateStyledImage } from "../lib/generate-styled-image.ts";
 
 test("styl: jest przed tematem, a reguła stylu po nim", () => {
-  const prompt = buildStyledPrompt("logo Studio Nova");
-  const subjectAt = prompt.indexOf("logo Studio Nova");
+  const prompt = buildStyledPrompt("logo firmy");
+  const subjectAt = prompt.indexOf("logo firmy");
   assert.ok(prompt.indexOf(NEXUS_STYLE) < subjectAt);
   assert.ok(prompt.lastIndexOf("Keep exactly this futuristic holographic style") > subjectAt);
   assert.match(prompt, /Square 1:1/);
 });
 
 test("styl NEXUS: obrazy w palecie aplikacji (cyjan, fiolet, bursztyn na czerni), bez tekstu na obrazie", () => {
-  const prompt = buildStyledPrompt("logo Studio Nova");
+  const prompt = buildStyledPrompt("logo firmy");
   for (const word of ["year 2100", "holographic", "electric cyan", "ultraviolet violet", "warm amber", "neural network"]) {
     assert.ok(prompt.includes(word), `styl ma zawierać: ${word}`);
   }
@@ -60,10 +60,10 @@ test("generowanie: model dostaje temat ze stylem nexus i format 1:1", async () =
     call = options as typeof call;
     return original(options);
   };
-  await generateStyledImage(model, "logo Studio Nova");
+  await generateStyledImage(model, "logo firmy");
   assert.equal(call?.aspectRatio, "1:1");
   assert.match(String(call?.prompt), /futuristic illustration from the year 2100/);
-  assert.match(String(call?.prompt), /<temat>\nlogo Studio Nova\n<\/temat>/);
+  assert.match(String(call?.prompt), /<temat>\nlogo firmy\n<\/temat>/);
 });
 
 test("generowanie: każdy obraz ma ten sam styl — różni się tylko temat", async () => {

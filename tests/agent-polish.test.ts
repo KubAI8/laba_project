@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { UIMessage } from "ai";
 import { toolSteps } from "../lib/tool-labels.ts";
 import { createChatMetadata } from "../lib/step-limit.ts";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 const tool = (name: string, id: string) =>
   ({ type: `tool-${name}`, toolCallId: id, state: "output-available", input: {}, output: {} }) as UIMessage["parts"][number];
@@ -55,24 +55,24 @@ test("metadane: czas pobrania na starcie, ID modelu z każdego kroku", () => {
 });
 
 test("instrukcja: przy zadaniu złożonym najpierw zbieraj, potem twórz", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /najpierw zbierz informacje/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /dopiero potem twórz/);
+  assert.match(AGENT_INSTRUCTIONS, /najpierw zbierz informacje/);
+  assert.match(AGENT_INSTRUCTIONS, /dopiero potem twórz/);
 });
 
 test("ostatni krok: model mówi, czego brakuje, bez wymyślonych błędów i bez technicznych powodów", async () => {
   const { LAST_STEP_INSTRUCTIONS } = await import("../lib/chat-instructions.ts");
   assert.match(LAST_STEP_INSTRUCTIONS, /zapytaj o nie w kolejnej wiadomości/);
   assert.match(LAST_STEP_INSTRUCTIONS, /nie pisz o błędach ani awariach/);
-  // Ostatni krok zachowuje zasady Studio Nova — nie zastępuje ich.
-  assert.ok(LAST_STEP_INSTRUCTIONS.startsWith(STUDIO_NOVA_INSTRUCTIONS));
+  // Ostatni krok zachowuje zasady firmy — nie zastępuje ich.
+  assert.ok(LAST_STEP_INSTRUCTIONS.startsWith(AGENT_INSTRUCTIONS));
 });
 
 test("pętla ReAct: limit 6 kroków i praca krok po kroku w instrukcji", async () => {
-  const { MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS, LAST_STEP_INSTRUCTIONS } = await import("../lib/chat-instructions.ts");
+  const { MAX_STEPS, AGENT_INSTRUCTIONS, LAST_STEP_INSTRUCTIONS } = await import("../lib/chat-instructions.ts");
   assert.equal(MAX_STEPS, 6);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /użyj narzędzia, przeczytaj wynik i dopiero wtedy zdecyduj o następnym kroku/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Nie zgaduj danych, które możesz sprawdzić/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /najwyżej 6 kroków/);
+  assert.match(AGENT_INSTRUCTIONS, /użyj narzędzia, przeczytaj wynik i dopiero wtedy zdecyduj o następnym kroku/);
+  assert.match(AGENT_INSTRUCTIONS, /Nie zgaduj danych, które możesz sprawdzić/);
+  assert.match(AGENT_INSTRUCTIONS, /najwyżej 6 kroków/);
   assert.match(LAST_STEP_INSTRUCTIONS, /Zacznij od tego, co udało się ustalić/);
 });
 

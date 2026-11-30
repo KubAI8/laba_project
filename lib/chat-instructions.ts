@@ -1,4 +1,4 @@
-import { STUDIO_NOVA_RULES } from "./studio-nova.ts";
+import { AGENT_RULES } from "./agent-rules.ts";
 import { MAX_TOOL_CALLS } from "./agent-limits.ts";
 import { STOPPED_BY_USER_NOTE } from "./chat-history.ts";
 
@@ -7,7 +7,7 @@ export const MAX_STEPS = 6;
 
 // Instrukcja systemowa asystenta — żyje tylko na serwerze, nie w wiadomościach użytkownika.
 // Szkielet bez faktów firmy: te (oferta, ceny, zasady, kontakt) agent czyta z bazy wiedzy narzędziem searchKnowledge.
-export const STUDIO_NOVA_INSTRUCTIONS = `${STUDIO_NOVA_RULES}
+export const AGENT_INSTRUCTIONS = `${AGENT_RULES}
 
 Na tym etapie odpowiadaj krótkim tekstem: propozycja odpowiedzi
 do klienta oraz informacja, co wymaga sprawdzenia przez pracownika.
@@ -193,7 +193,7 @@ Oferta dla klienta zagranicznego:
 Cenę jednostkową weź z bazy wiedzy (searchKnowledge), policz ją narzędziem policzCene, przelicz ją narzędziem waluty (podaj kurs i datę tabeli NBP), a datę ważności
 oferty licz narzędziem dataZaDni. W szkicu podaj kwotę w PLN (wiążąca) i orientacyjnie w walucie klienta.`;
 
-export const LAST_STEP_INSTRUCTIONS = `${STUDIO_NOVA_INSTRUCTIONS}
+export const LAST_STEP_INSTRUCTIONS = `${AGENT_INSTRUCTIONS}
 
 To ostatni krok: nie używaj już narzędzi. Odpowiedz na podstawie wyników, które już masz.
 Zacznij od tego, co udało się ustalić — konkretne liczby i fakty z wyników narzędzi, bez zgadywania reszty.

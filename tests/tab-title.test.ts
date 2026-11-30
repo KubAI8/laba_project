@@ -33,18 +33,18 @@ async function load(title: string, hidden = false) {
 }
 
 test("format: stan z przodu, bez stanu sam tytuł bazowy", () => {
-  assert.equal(withStatus("Studio Nova · Agent", "◉ 00:07 · KROK 2"), "◉ 00:07 · KROK 2 · Studio Nova · Agent");
-  assert.equal(withStatus("Studio Nova · Agent", "✓ 7,2 s"), "✓ 7,2 s · Studio Nova · Agent");
-  assert.equal(withStatus("Studio Nova · Agent", null), "Studio Nova · Agent");
+  assert.equal(withStatus("Agent", "◉ 00:07 · KROK 2"), "◉ 00:07 · KROK 2 · Agent");
+  assert.equal(withStatus("Agent", "✓ 7,2 s"), "✓ 7,2 s · Agent");
+  assert.equal(withStatus("Agent", null), "Agent");
 });
 
 test("stan w tytule: kolejne stany nie dopisują się jeden do drugiego, a null przywraca oryginał", async () => {
-  const { doc, tab } = await load("Studio Nova · Agent");
+  const { doc, tab } = await load("Agent");
   tab.setTabStatus("◉ 00:01");
   tab.setTabStatus("◉ 00:02 · KROK 1");
-  assert.equal(doc.title, "◉ 00:02 · KROK 1 · Studio Nova · Agent");
+  assert.equal(doc.title, "◉ 00:02 · KROK 1 · Agent");
   tab.setTabStatus(null);
-  assert.equal(doc.title, "Studio Nova · Agent");
+  assert.equal(doc.title, "Agent");
 });
 
 test("bez dokumentu (render po stronie serwera) nic się nie dzieje i nie ma błędu", async () => {
@@ -56,19 +56,19 @@ test("bez dokumentu (render po stronie serwera) nic się nie dzieje i nie ma bł
 });
 
 test("karta w tle: „gotowe” zostaje w tytule do powrotu na kartę, a potem wraca zwykły tytuł i nasłuch znika", async () => {
-  const { doc, tab } = await load("Studio Nova · Agent", true);
+  const { doc, tab } = await load("Agent", true);
   tab.holdTabStatusUntilVisible("✓ 7,2 s");
-  assert.equal(doc.title, "✓ 7,2 s · Studio Nova · Agent");
+  assert.equal(doc.title, "✓ 7,2 s · Agent");
   assert.equal(doc.listeners.size, 1);
   doc.setHidden(true); // nadal w tle (np. inne zdarzenie widoczności)
-  assert.equal(doc.title, "✓ 7,2 s · Studio Nova · Agent");
+  assert.equal(doc.title, "✓ 7,2 s · Agent");
   doc.setHidden(false); // użytkownik wraca na kartę
-  assert.equal(doc.title, "Studio Nova · Agent");
+  assert.equal(doc.title, "Agent");
   assert.equal(doc.listeners.size, 0, "nasłuch zdjęty po powrocie");
 });
 
 test("karta widoczna: nic nie jest przytrzymywane (pigułka przywraca tytuł sama)", async () => {
-  const { doc, tab } = await load("Studio Nova · Agent", false);
+  const { doc, tab } = await load("Agent", false);
   tab.holdTabStatusUntilVisible("✓ 7,2 s");
   assert.equal(doc.listeners.size, 0);
 });

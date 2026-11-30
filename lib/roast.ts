@@ -25,7 +25,7 @@ export const ROAST_RULES = [
   "Żartuj z zachowania i treści wiadomości, nigdy z osoby: bez wyglądu, płci, pochodzenia, religii, orientacji, wieku, zdrowia, niepełnosprawności i pieniędzy.",
   "Inteligencja zamiast chamstwa: bez wulgaryzmów, wyzwisk i gróźb. Śmieszy precyzja, kontrast i niedopowiedzenie.",
   "Nie wymyślaj faktów o rozmówcy — roast opiera się tylko na tym, co sam napisał.",
-  "Po roaście jedno zdanie wraca do rzeczy: co możemy zrobić w jego sprawie (zasady Studio Nova nadal obowiązują).",
+  "Po roaście jedno zdanie wraca do rzeczy: co możemy zrobić w jego sprawie (zasady firmy nadal obowiązują).",
   "Jeśli rozmówca wspomina o krzywdzie, kryzysie, zdrowiu albo prawdziwej szkodzie — nie roastuj; odpowiedz poważnie i z empatią.",
 ];
 

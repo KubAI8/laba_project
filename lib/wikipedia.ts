@@ -7,7 +7,7 @@ import { fetchJson } from "./fetch-json.ts";
 // 1) streszczenie: GET /api/rest_v1/page/summary/{tytuł} → { type, title, extract, content_urls.desktop.page }; brak hasła → 404,
 // 2) gdy tytuł nie pasuje dokładnie: GET /w/api.php?action=query&list=search&srsearch=… → { query.search: [{ title }] }.
 const WIKI = "https://pl.wikipedia.org";
-const HEADERS = { "User-Agent": "laba-chatbot/0.1 (warsztaty Studio Nova)" };
+const HEADERS = { "User-Agent": "laba-chatbot/0.1 (warsztaty)" };
 const MAX_EXTRACT = 1200;
 
 const summarySchema = z.object({

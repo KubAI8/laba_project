@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { drawTarot, kartaDnia } from "../lib/tarot.ts";
 import { describeKp, getSpaceWeather } from "../lib/space-weather.ts";
 import { getAdvice, radaNaDzis } from "../lib/advice.ts";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 const routes = (table: [string, number, unknown][]) =>
   (async (url: string | URL) => {
@@ -92,6 +92,6 @@ test("radaNaDzis: temat znaleziony → rada z tematu; brak → losowa z pasujeDo
 });
 
 test("instrukcja: narzędzia na luzie tylko na prośbę i z dopiskiem, że tarot to zabawa", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Na luzie \(na prośbę użytkownika — także w tej samej wiadomości co wycena/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /kartaDnia:[^\n]*zabawa, nie porada/);
+  assert.match(AGENT_INSTRUCTIONS, /Na luzie \(na prośbę użytkownika — także w tej samej wiadomości co wycena/);
+  assert.match(AGENT_INSTRUCTIONS, /kartaDnia:[^\n]*zabawa, nie porada/);
 });

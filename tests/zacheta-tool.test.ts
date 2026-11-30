@@ -13,7 +13,7 @@ import {
   wasEncouragementShown,
 } from "../lib/zacheta-tool.ts";
 import { parseDocument } from "../lib/knowledge.ts";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 const user = (text: string) => ({ role: "user", content: text }) as ModelMessage;
 const call = (toolName: string) => ({ role: "assistant", content: [{ type: "tool-call", toolCallId: "c1", toolName, input: {} }] }) as ModelMessage;
@@ -130,11 +130,11 @@ test("ptaszek przeżywa prawdziwą konwersję historii czatu (UIMessage → wiad
 });
 
 test("instrukcja: zacheta wołana równolegle z searchKnowledge, jedno zdanie, to jedyny wyjątek od „tylko to, o co pytano”", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Zachęta \(narzędzie zacheta\):[\s\S]*RÓWNOLEGLE z searchKnowledge, w tym samym kroku/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /ani w trybie roast/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /najwyżej jedną zachętę[\s\S]*jedno zdanie[\s\S]*bez nacisku i obietnic/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Tylko ten jeden wyjątek wolno\s+od zasady „odpowiadaj tylko na to, o co pytano”/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /poza jedną zachętą z narzędzia zacheta/);
+  assert.match(AGENT_INSTRUCTIONS, /Zachęta \(narzędzie zacheta\):[\s\S]*RÓWNOLEGLE z searchKnowledge, w tym samym kroku/);
+  assert.match(AGENT_INSTRUCTIONS, /ani w trybie roast/);
+  assert.match(AGENT_INSTRUCTIONS, /najwyżej jedną zachętę[\s\S]*jedno zdanie[\s\S]*bez nacisku i obietnic/);
+  assert.match(AGENT_INSTRUCTIONS, /Tylko ten jeden wyjątek wolno\s+od zasady „odpowiadaj tylko na to, o co pytano”/);
+  assert.match(AGENT_INSTRUCTIONS, /poza jedną zachętą z narzędzia zacheta/);
 });
 
 test("zachęty: dokument w docs/baza-wiedzy parsuje się, ma tytuł narzędzia, a narzędzie jest zarejestrowane w trasie z ikoną", async () => {

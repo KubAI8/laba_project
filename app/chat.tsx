@@ -103,11 +103,11 @@ async function toResizedDataUrl(file: File): Promise<string> {
 
 const DEFAULT_PHOTO_QUESTION = "Co jest na tym zdjęciu?";
 
-// Podpowiedzi to same tematy z świata Studio Nova — styl (nexus, 1:1) dokłada serwer.
+// Podpowiedzi to same tematy z świata firmy — styl (nexus, 1:1) dokłada serwer.
 const IMAGE_PROMPT_SUGGESTIONS = [
   "Konsultacja online: konsultantka i klient rozmawiają przez wideorozmowę na laptopie",
-  "Biuro Studio Nova: biurko z kawą, notesem i kalendarzem spotkań",
-  "Logo Studio Nova: jasna gwiazda nad otwartym notesem",
+  "Biuro firmy: biurko z kawą, notesem i kalendarzem spotkań",
+  "Logo firmy: jasna gwiazda nad otwartym notesem",
 ];
 
 // Pobranie JSON bez serwera: Blob w pamięci przeglądarki → link → klik.
@@ -122,7 +122,7 @@ function downloadJson(data: unknown, typ: string) {
 }
 
 // Suma kosztów za dziś — wygoda jednej przeglądarki, więc localStorage (z try/catch: tryb prywatny itp.).
-const COST_KEY = "studio-nova-koszt-dzis";
+const COST_KEY = "agent-koszt-dzis";
 type DailyCost = { date: string; costUsd: number; usdPln?: number };
 const todayKey = () => new Date().toLocaleDateString("sv-SE"); // RRRR-MM-DD w lokalnej strefie
 
@@ -724,7 +724,7 @@ export default function Chat({
                           url: file.url,
                           downloadName:
                             message.metadata?.kind === "generated-image"
-                              ? `studio-nova-obraz.${EXTENSIONS[file.mediaType] ?? "png"}`
+                              ? `agent-obraz.${EXTENSIONS[file.mediaType] ?? "png"}`
                               : (file.filename ?? `zdjecie.${EXTENSIONS[file.mediaType] ?? "jpg"}`),
                           caption: message.metadata?.imageStyle
                             ? `styl: ${message.metadata.imageStyle} · model: ${message.metadata.modelId ?? "?"}`
@@ -747,7 +747,7 @@ export default function Chat({
                     {message.metadata?.kind === "generated-image" && (
                       <a
                         href={file.url}
-                        download={`studio-nova-obraz.${EXTENSIONS[file.mediaType] ?? "png"}`}
+                        download={`agent-obraz.${EXTENSIONS[file.mediaType] ?? "png"}`}
                         style={{ display: "inline-block", marginTop: 4, fontSize: 13 }}
                       >
                         ↓ Pobierz
@@ -774,7 +774,7 @@ export default function Chat({
                         onClick={() =>
                           setZoomed({
                             url: output.url!,
-                            downloadName: `studio-nova-obraz.${EXTENSIONS[output.mediaType] ?? "png"}`,
+                            downloadName: `agent-obraz.${EXTENSIONS[output.mediaType] ?? "png"}`,
                             caption: `styl: ${output.style} · model: ${output.modelId}`,
                           })
                         }
@@ -788,7 +788,7 @@ export default function Chat({
                       </button>
                       <a
                         href={output.url}
-                        download={`studio-nova-obraz.${EXTENSIONS[output.mediaType] ?? "png"}`}
+                        download={`agent-obraz.${EXTENSIONS[output.mediaType] ?? "png"}`}
                         style={{ display: "inline-block", marginTop: 4, fontSize: 13 }}
                       >
                         ↓ Pobierz

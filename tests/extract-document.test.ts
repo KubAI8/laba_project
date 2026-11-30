@@ -86,7 +86,7 @@ test("odczyt: faktura, formularz i wizytówka przechodzą", () => {
       numer: "FV/11/2026",
       data_wystawienia: "2026-11-16",
       termin_platnosci: "2026-11-30",
-      sprzedawca: { nazwa: "Studio Nova", nip: "111-222-33-44" },
+      sprzedawca: { nazwa: "Kosmo-Serwis", nip: "111-222-33-44" },
       nabywca: { nazwa: "Klient Sp. z o.o.", nip: null },
       pozycje: [{ nazwa: "Konsultacja online", ilosc: 1, cena: 150 }],
       netto: 121.95,

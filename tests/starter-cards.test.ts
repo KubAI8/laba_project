@@ -6,7 +6,7 @@ import { STARTER_CARDS } from "../lib/starter-cards.ts";
 import { MAX_IMAGE_PROMPT_LENGTH } from "../lib/images.ts";
 
 
-test("karty: cztery polecenia ze świata Studio Nova, unikalne, z sigilem i tytułem, opis obrazu mieści się w limicie generatora", () => {
+test("karty: cztery polecenia ze świata firmy, unikalne, z sigilem i tytułem, opis obrazu mieści się w limicie generatora", () => {
   assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["cennik", "promocje", "zasady", "obraz"]);
   assert.equal(new Set(STARTER_CARDS.map((card) => card.id)).size, STARTER_CARDS.length);
   assert.equal(new Set(STARTER_CARDS.map((card) => card.prompt)).size, STARTER_CARDS.length);

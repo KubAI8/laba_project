@@ -17,14 +17,14 @@ test("pełna odpowiedź: kategoria osobno, szkic bez etykiety, status z needs_re
 
 test("szkic w kilku liniach, linia źródła rozpoznana, ozdobniki markdown przy etykietach ignorowane", () => {
   const parsed = parseAnswer(
-    "**Kategoria:** sales\n**Szkic:** Sześć konsultacji to 1200 zł.\nRabat po potwierdzeniu.\n\nDo sprawdzenia: rabat; needs_review = true\n◈ Źródło: Cennik Studio Nova",
+    "**Kategoria:** sales\n**Szkic:** Sześć konsultacji to 1200 zł.\nRabat po potwierdzeniu.\n\nDo sprawdzenia: rabat; needs_review = true\n◈ Źródło: Cennik",
   );
   assert.equal(parsed.category, "sales");
   assert.deepEqual(parsed.lines, [
     { kind: "text", text: "Sześć konsultacji to 1200 zł." },
     { kind: "text", text: "Rabat po potwierdzeniu." },
     { kind: "text", text: "" },
-    { kind: "source", text: "◈ Źródło: Cennik Studio Nova" },
+    { kind: "source", text: "◈ Źródło: Cennik" },
   ]);
   assert.deepEqual(parsed.review, { note: "rabat", needsReview: true });
 });

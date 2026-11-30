@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { APICallError, NoObjectGeneratedError, RetryError } from "ai";
 
-// Schemat z materiałów Studio Nova. `.strict()` = "additionalProperties": false.
+// Schemat z materiałów warsztatowych. `.strict()` = "additionalProperties": false.
 // Ten sam obiekt idzie do modelu (structured output) i służy do walidacji na serwerze.
 export const analysisSchema = z
   .object({

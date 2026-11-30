@@ -3,7 +3,7 @@ import { z } from "zod";
 import { cityCardsSchema, dateSchema, missingSourcesNote, summaryPrompt } from "./travel-summary.ts";
 
 // Tryb „Porównaj”: dwa miasta, ten sam termin. Agent wybiera jedno i uzasadnia to danymi z kart.
-export const COMPARE_INSTRUCTIONS = `Jesteś asystentem podróży Studio Nova. Dostajesz dane z kart dla dwóch miast (A i B) na ten sam dzień.
+export const COMPARE_INSTRUCTIONS = `Jesteś asystentem podróży. Dostajesz dane z kart dla dwóch miast (A i B) na ten sam dzień.
 Wybierz jedno miasto (wybor: "A" albo "B") i uzasadnij wybór w 2–4 zdaniach po polsku.
 Uzasadnienie musi opierać się na konkretnych danych z kart: przywołaj liczby i fakty (temperatury, opady, wiatr,
 kurs waluty, różnicę czasu) i porównuj te same kategorie obu miast. Nie wymyślaj liczb ani faktów, których w kartach nie ma.

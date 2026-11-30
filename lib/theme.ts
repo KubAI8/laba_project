@@ -3,7 +3,7 @@
 // „Auto” jest zapisywane jawnie („system”), bo brak wpisu znaczy „nikt nie wybrał”, czyli ciemny.
 export type ThemeChoice = "system" | "light" | "dark";
 
-export const THEME_KEY = "studio-nova-theme";
+export const THEME_KEY = "agent-theme";
 
 export const DEFAULT_THEME: ThemeChoice = "dark";
 

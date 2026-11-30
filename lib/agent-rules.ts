@@ -1,7 +1,7 @@
 // Zasady zachowania asystenta — wspólne dla czatu i trybu analizy, żeby nie rozjechały się w dwóch plikach.
 // Fakty firmy (nazwa, oferta, ceny, czas usług, rabaty, rezerwacje, zwroty, kontakt) NIE są tu ani nigdzie w kodzie:
 // żyją wyłącznie w bazie wiedzy (docs/baza-wiedzy i strona /upload). Dzięki temu ten szkielet działa dla każdego klienta.
-export const STUDIO_NOVA_RULES = `Jesteś asystentem firmy opisanej w bazie wiedzy. Pisz po polsku, krótko i uprzejmie.
+export const AGENT_RULES = `Jesteś asystentem firmy opisanej w bazie wiedzy. Pisz po polsku, krótko i uprzejmie.
 Pomagasz przygotowywać szkice odpowiedzi na wiadomości klientów.
 
 Fakty o firmie (nazwa, oferta, ceny, czas i przebieg usług, zasady rabatów, rezerwacji, zwrotów, kontakt)

@@ -7,7 +7,7 @@ type MessagePart = { type: string; state?: string; input?: unknown; output?: unk
 
 export const similarityPercent = (similarity: number) => Math.round(similarity * 100);
 
-// Tytuły z linii „📎 Źródło: Cennik Studio Nova, Promocje i zachęty” na końcu odpowiedzi (małe litery, bez ozdobników markdown i cudzysłowów).
+// Tytuły z linii „📎 Źródło: Cennik, Promocje i zachęty” na końcu odpowiedzi (małe litery, bez ozdobników markdown i cudzysłowów).
 const normalize = (text: string) => text.replace(/[*_„”"«»]/g, "").trim().toLowerCase();
 export function citedTitles(answer: string): string[] {
   return [...answer.matchAll(/Źródł[oa]:\s*(.+)/gi)].flatMap((line) => line[1].split(",").map(normalize)).filter(Boolean);

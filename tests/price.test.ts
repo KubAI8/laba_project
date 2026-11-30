@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calculatePrice, policzCene } from "../lib/price.ts";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 // policzCene to ogólny kalkulator: cenę jednostkową, jej rodzaj (netto/brutto) i stawkę VAT agent bierze z bazy wiedzy.
 // Bez stawki VAT niczego nie rozbija (nie zgaduje).
@@ -88,10 +88,10 @@ test("policzCene: ilość, cena i jej rodzaj są wymagane, stawka VAT jest opcjo
 });
 
 test("instrukcja: wycena — cena, rodzaj i stawka VAT z bazy naraz w jednym kroku, potem policzCene; brak stawki = bez zgadywania", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /więcej niż jedną sztukę[^]*searchKnowledge[^]*policzCene/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /oraz stawkę VAT\. Szukaj ich naraz, w jednym kroku: jedno zapytanie o cenę, drugie o stawkę\s+VAT i rodzaj cen/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /stawkaVatProc \(dokładnie jak w bazie, np\. 23, 8 albo 0 dla „bez VAT”\)/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Gdy bazie nie ma stawki VAT, pomiń stawkaVatProc[^]*nie zgaduj\s+stawki ani drugiej formy/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Gdy bazy nie ma ceny[^]*nie wymyślaj jej i nie licz/);
-  assert.doesNotMatch(STUDIO_NOVA_INSTRUCTIONS, /VAT 23%/, "stawka nie jest wpisana w instrukcji — pochodzi z bazy");
+  assert.match(AGENT_INSTRUCTIONS, /więcej niż jedną sztukę[^]*searchKnowledge[^]*policzCene/);
+  assert.match(AGENT_INSTRUCTIONS, /oraz stawkę VAT\. Szukaj ich naraz, w jednym kroku: jedno zapytanie o cenę, drugie o stawkę\s+VAT i rodzaj cen/);
+  assert.match(AGENT_INSTRUCTIONS, /stawkaVatProc \(dokładnie jak w bazie, np\. 23, 8 albo 0 dla „bez VAT”\)/);
+  assert.match(AGENT_INSTRUCTIONS, /Gdy bazie nie ma stawki VAT, pomiń stawkaVatProc[^]*nie zgaduj\s+stawki ani drugiej formy/);
+  assert.match(AGENT_INSTRUCTIONS, /Gdy bazy nie ma ceny[^]*nie wymyślaj jej i nie licz/);
+  assert.doesNotMatch(AGENT_INSTRUCTIONS, /VAT 23%/, "stawka nie jest wpisana w instrukcji — pochodzi z bazy");
 });

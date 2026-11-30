@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROAST_TECHNIQUES, prepareRoast, roastMe } from "../lib/roast.ts";
-import { STUDIO_NOVA_INSTRUCTIONS } from "../lib/chat-instructions.ts";
+import { AGENT_INSTRUCTIONS } from "../lib/chat-instructions.ts";
 
 const schema = roastMe.inputSchema as unknown as { safeParse: (v: unknown) => { success: boolean } };
 
@@ -31,30 +31,30 @@ test("roastMe: walidacja — poziom 1–3, powód 3–200 znaków", () => {
 });
 
 test("instrukcja: roast to wyjątek od uprzejmości, nie przy zwykłej frustracji", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Tryb roast \(wyjątek od „uprzejmie”\)/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Bez roastu, poważnie:\n- frustracja opisuje problem/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Pierwsza docinka to poziom 1/);
+  assert.match(AGENT_INSTRUCTIONS, /Tryb roast \(wyjątek od „uprzejmie”\)/);
+  assert.match(AGENT_INSTRUCTIONS, /Bez roastu, poważnie:\n- frustracja opisuje problem/);
+  assert.match(AGENT_INSTRUCTIONS, /Pierwsza docinka to poziom 1/);
   // Samo zniecierpliwienie i powtórzone pytanie nie włączają roastu (scenariusz testowy, wiadomość 3).
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /zniecierpliwienie bez ataku na nas[^\n]*Serio\? Pytam o prostą rzecz/);
-  assert.doesNotMatch(STUDIO_NOVA_INSTRUCTIONS, /powtarza to samo pytanie z rosnącą irytacją/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /przeprosi[^\n]*kończysz roast/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /w polu Szkic najpierw roast/);
+  assert.match(AGENT_INSTRUCTIONS, /zniecierpliwienie bez ataku na nas[^\n]*Serio\? Pytam o prostą rzecz/);
+  assert.doesNotMatch(AGENT_INSTRUCTIONS, /powtarza to samo pytanie z rosnącą irytacją/);
+  assert.match(AGENT_INSTRUCTIONS, /przeprosi[^\n]*kończysz roast/);
+  assert.match(AGENT_INSTRUCTIONS, /w polu Szkic najpierw roast/);
 });
 
 test("ton: luźny i z humorem także w sprawach firmowych, liczby bez żartów; narzędzia na luzie łączą się z wyceną", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Pisz luźno i z humorem — także w sprawach firmowych/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /liczby, ceny, terminy i zasady firmy podawaj zawsze dokładnie/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /Gdy klient ma realny problem[^\n]*\n?[^\n]*najpierw konkret i spokój/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /także w tej samej wiadomości co wycena, termin czy kurs/);
-  assert.doesNotMatch(STUDIO_NOVA_INSTRUCTIONS, /nie wtrącaj ich do rozmów o konsultacjach i cenach/);
+  assert.match(AGENT_INSTRUCTIONS, /Pisz luźno i z humorem — także w sprawach firmowych/);
+  assert.match(AGENT_INSTRUCTIONS, /liczby, ceny, terminy i zasady firmy podawaj zawsze dokładnie/);
+  assert.match(AGENT_INSTRUCTIONS, /Gdy klient ma realny problem[^\n]*\n?[^\n]*najpierw konkret i spokój/);
+  assert.match(AGENT_INSTRUCTIONS, /także w tej samej wiadomości co wycena, termin czy kurs/);
+  assert.doesNotMatch(AGENT_INSTRUCTIONS, /nie wtrącaj ich do rozmów o konsultacjach i cenach/);
   // Przykład tonu nie niesie własnych liczb (to byłoby drugie źródło faktów) — kwoty to miejsca na wyniki policzCene.
   assert.match(
-    STUDIO_NOVA_INSTRUCTIONS,
+    AGENT_INSTRUCTIONS,
     /Przykład 3 \(ton;[^)]*nigdy z tego przykładu\)[\s\S]*\[suma brutto z policzCene\] zł brutto \(\[suma netto\] zł netto \+ \[VAT\] zł VAT\)/,
   );
 });
 
 test("praca krok po kroku: prośba o N rzeczy = N wywołań, bez cichego skracania zadania", () => {
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /wykonaj każdą osobnym wywołaniem — nie zastępuj prośby\njedną wspólną wersją/);
-  assert.match(STUDIO_NOVA_INSTRUCTIONS, /zrób tyle, ile się da, i powiedz, ile zdążyłeś/);
+  assert.match(AGENT_INSTRUCTIONS, /wykonaj każdą osobnym wywołaniem — nie zastępuj prośby\njedną wspólną wersją/);
+  assert.match(AGENT_INSTRUCTIONS, /zrób tyle, ile się da, i powiedz, ile zdążyłeś/);
 });
