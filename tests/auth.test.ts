@@ -29,7 +29,7 @@ test("logowanie: jedyny endpoint bez sesji, z blokadą po błędach, a reszta ap
   assert.deepEqual(publicRoutes, [PUBLIC_LOGIN_ROUTE], "tylko logowanie działa bez sesji");
   const login = await readFile(PUBLIC_LOGIN_ROUTE, "utf8");
   assert.match(login, /export async function POST/);
-  assert.match(login, /lockedFor\(entry, now\)/, "blokada po błędnych danych (lib/login-limit)");
+  assert.match(login, /lockedFor\(ipEntry, now\)[\s\S]*lockedFor\(emailEntry, now\)/, "blokada po adresie i po e-mailu (lib/login-limit)");
   assert.match(login, /signInWithPassword/, "hasło sprawdza Supabase");
   assert.doesNotMatch(login, /getSupabase\(|streamText\(|generateText\(/, "logowanie nie dotyka bazy aplikacji ani modelu");
 });

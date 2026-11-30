@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
-import { FORGET_AFTER_MS, LOCK_STEPS_S, MAX_ATTEMPTS, lockedFor, newEntry, refresh, registerFailure, type Entry } from "../lib/login-limit.ts";
+import { FORGET_AFTER_MS, LOCK_STEPS_S, MAX_ATTEMPTS, MAX_TRACKED, lockedFor, longestLock, newEntry, prune, refresh, registerFailure, type Entry } from "../lib/login-limit.ts";
 
 // Kolejne błędne hasła od zadanego stanu; zwraca ostatni wynik.
 function fail(entry: Entry, times: number, now: number) {
@@ -68,16 +68,50 @@ test("po długiej ciszy kary są zapominane, ale w trakcie blokady i krótko po 
   assert.equal(refresh(long, FORGET_AFTER_MS * 2), long);
 });
 
-test("trasa: korzysta z modułu limitu, piąty błąd zwraca 429 z Retry-After, a poprawne hasło zeruje licznik", () => {
+test("trasa: korzysta z modułu limitu, piąty błąd zwraca 429 z Retry-After, a poprawne hasło zeruje licznik e-maila", () => {
   const route = read("app/api/auth/login/route.ts");
   assert.match(route, /from "\.\.\/\.\.\/\.\.\/\.\.\/lib\/login-limit"/);
   assert.match(route, /await supabase\.auth\.signInWithPassword\(\{ email, password \}\)/, "hasło sprawdza Supabase, nie wspólny sekret");
-  assert.match(route, /if \(error\.code === "invalid_credentials"\) \{\s*const failure = registerFailure\(entry, now\);/, "do blokady liczą się tylko złe dane, nie awarie ani niepotwierdzony e-mail");
-  assert.match(route, /const entry = refresh\(attempts\.get\(ip\), now\);/);
-  assert.match(route, /const wait = lockedFor\(entry, now\);\s*if \(wait > 0\) return tooMany\(wait\);/);
+  assert.match(route, /if \(error\.code === "invalid_credentials"\) \{[\s\S]*?registerFailure\(ipEntry, now\);\s*const byEmail = registerFailure\(emailEntry, now\);/, "do blokady liczą się tylko złe dane (adres i e-mail), nie awarie ani niepotwierdzony e-mail");
+  assert.match(route, /const ipEntry = refresh\(attempts\.get\(ipKey\), now\);\s*const ipWait = lockedFor\(ipEntry, now\);\s*if \(ipWait > 0\) return tooMany\(ipWait\);/);
+  assert.match(route, /const emailEntry = refresh\(attempts\.get\(emailKey\), now\);\s*const emailWait = lockedFor\(emailEntry, now\);\s*if \(emailWait > 0\) return tooMany\(emailWait\);/);
   assert.match(route, /headers: \{ "Retry-After": String\(seconds\) \}/);
-  assert.match(route, /const failure = registerFailure\(entry, now\);\s*attempts\.set\(ip, failure\.entry\);/);
-  assert.match(route, /return failure\.lockSeconds > 0\s*\? tooMany\(failure\.lockSeconds\)\s*: Response\.json\(\{ ok: false, message: authErrorMessage\(error\) \}, \{ status: 401 \}\);/);
-  assert.match(route, /attempts\.delete\(ip\);/);
+  assert.match(route, /attempts\.set\(ipKey, byIp\.entry\);\s*attempts\.set\(emailKey, byEmail\.entry\);\s*prune\(attempts, now\);/, "wpisy tylko przy błędzie, z górnym limitem rozmiaru");
+  assert.match(route, /const lock = longestLock\(byIp\.lockSeconds, byEmail\.lockSeconds\);\s*return lock > 0 \? tooMany\(lock\) : Response\.json\(\{ ok: false, message: authErrorMessage\(error\) \}, \{ status: 401 \}\);/);
+  assert.match(route, /attempts\.delete\(emailKey\);/, "sukces zeruje licznik e-maila");
+  assert.doesNotMatch(route, /attempts\.delete\(ipKey\)/, "sukces nie zeruje licznika adresu (atakujący z własnym kontem zerowałby sobie próby)");
   assert.doesNotMatch(route, /15 \* 60 \* 1000/, "stała 15-minutowa blokada nie wróciła");
+});
+
+test("adres klienta: tylko z nagłówka platformy, nigdy z X-Forwarded-For, który ustawia klient (obejście blokady)", () => {
+  const route = read("app/api/auth/login/route.ts");
+  const ip = route.match(/function clientIp\(req: Request\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.match(ip, /req\.headers\.get\("x-vercel-forwarded-for"\)/);
+  assert.match(ip, /\|\| "local"/, "bez platformy jeden wspólny koszyk");
+  assert.doesNotMatch(ip, /x-forwarded-for|x-real-ip/i, "nagłówki ustawiane przez klienta nie liczą się do adresu");
+});
+
+test("mapa liczników ma górny limit: najpierw wyrzuca zapomniane wpisy, potem najstarsze, a blokady w toku zostawia, gdy się da", () => {
+  const map = new Map<string, Entry>();
+  const old = 10_000_000;
+  map.set("zapomniany", { failures: 2, level: 0, lockedUntil: 0, lastAt: 0 });
+  map.set("blokada", { failures: 0, level: 1, lockedUntil: old + 60_000, lastAt: old });
+  map.set("swiezy", { failures: 1, level: 0, lockedUntil: 0, lastAt: old });
+  prune(map, old, 3);
+  assert.equal(map.size, 3, "w limicie nic nie jest ruszane");
+  // Tylko „zapomniany” (ostatnia aktywność w czasie 0) przekracza ciszę FORGET_AFTER_MS; reszta jest z czasu „old”, czyli z przyszłości.
+  prune(map, FORGET_AFTER_MS + 1, 2);
+  assert.deepEqual([...map.keys()].sort(), ["blokada", "swiezy"], "zapomniany wpis (bez blokady, po długiej ciszy) odpada pierwszy");
+  prune(map, old, 1);
+  assert.equal(map.size, 1, "gdy nadal za dużo, odpadają najstarsze");
+  for (let i = 0; i < MAX_TRACKED + 50; i++) map.set(`email:${i}@x.pl`, newEntry(old));
+  prune(map, old);
+  assert.ok(map.size <= MAX_TRACKED, "zmyślone adresy nie zapchają pamięci");
+});
+
+test("z kilku liczników obowiązuje najdłuższa blokada, a bez blokad jest 0", () => {
+  assert.equal(longestLock(0, 0), 0);
+  assert.equal(longestLock(0, 60), 60);
+  assert.equal(longestLock(180, 60), 180);
+  assert.equal(longestLock(), 0);
 });
