@@ -17,6 +17,22 @@ async function listFiles(dir: string, match: RegExp): Promise<string[]> {
 }
 
 const HANDLER = /export async function (GET|POST|PUT|PATCH|DELETE)\b/g;
+const PUBLIC_LOGIN_ROUTE = join("app", "api", "auth", "login", "route.ts");
+
+test("logowanie: jedyny endpoint bez sesji, z blokadą po błędach, a reszta app/api go nie zna", async () => {
+  const all = await listFiles("app/api", /^route\.ts$/);
+  const publicRoutes: string[] = [];
+  for (const file of all) {
+    const source = await readFile(file, "utf8");
+    if (!/requireSession/.test(source)) publicRoutes.push(file);
+  }
+  assert.deepEqual(publicRoutes, [PUBLIC_LOGIN_ROUTE], "tylko logowanie działa bez sesji");
+  const login = await readFile(PUBLIC_LOGIN_ROUTE, "utf8");
+  assert.match(login, /export async function POST/);
+  assert.match(login, /lockedFor\(entry, now\)/, "blokada po błędnych danych (lib/login-limit)");
+  assert.match(login, /signInWithPassword/, "hasło sprawdza Supabase");
+  assert.doesNotMatch(login, /getSupabase\(|streamText\(|generateText\(/, "logowanie nie dotyka bazy aplikacji ani modelu");
+});
 
 test("wspólne hasło: lib/session.ts nie istnieje i nikt go nie importuje", async () => {
   assert.equal(existsSync("lib/session.ts"), false);
@@ -31,7 +47,8 @@ test("wspólne hasło: lib/session.ts nie istnieje i nikt go nie importuje", asy
 });
 
 test("endpointy: każdy handler najpierw sprawdza zalogowanego użytkownika, zanim dotknie bazy, modelu albo treści żądania", async () => {
-  const routes = await listFiles("app/api", /^route\.ts$/);
+  // Jedyny publiczny endpoint to logowanie (zakłada sesję, więc nie może jej wymagać); ma osobny test niżej.
+  const routes = (await listFiles("app/api", /^route\.ts$/)).filter((file) => file !== PUBLIC_LOGIN_ROUTE);
   assert.equal(routes.length, 14, "znaleziono wszystkie endpointy (nowy endpoint wymaga świadomej decyzji i sprawdzenia sesji)");
   for (const file of routes) {
     const source = await readFile(file, "utf8");

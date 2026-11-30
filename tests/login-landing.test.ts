@@ -3,9 +3,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
 
-test("logowanie: po sukcesie przeładowanie strony (adres zostaje), bez przekierowania do nowej rozmowy", () => {
-  const login = read("app/login.tsx");
-  assert.match(login, /if \(res\.ok\) \{[\s\S]*const enter = \(\) => window\.location\.reload\(\);[\s\S]*return;/);
+test("logowanie: po sukcesie powrót na stronę, na którą szedłeś (?next=, tylko adresy wewnętrzne), bez przekierowania do nowej rozmowy", () => {
+  const login = read("app/login/login-form.tsx");
+  assert.match(login, /if \(res\.ok\) \{[\s\S]*enterAfterGrant\(GRANTED_MS\);[\s\S]*return;/);
+  assert.match(login, /function enter\(\) \{\s*router\.replace\(safeNextPath\(next\) \?\? DEFAULT_AFTER_LOGIN\);\s*router\.refresh\(\);\s*\}/);
   assert.doesNotMatch(login, /randomUUID|location\.assign/, "żadnego nowego identyfikatora rozmowy po zalogowaniu");
 });
 

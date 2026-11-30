@@ -42,9 +42,9 @@ test("menu ustawień: wiersz „Ruch” z przełącznikiem zaraz po motywie, prz
 });
 
 test("ekran logowania: to samo kółko ustawień co na innych stronach (Motyw i Ruch, bez „Wyloguj”), a tło i animacje reagują już tam", () => {
-  const login = read("app/login.tsx");
+  const login = read("app/login/login-form.tsx");
   assert.match(login, /<div className="login-theme">\s*<AccountMenu withLogout=\{false\} \/>\s*<\/div>/);
-  assert.match(login, /import \{ AccountMenu \} from "\.\/site-nav";/);
+  assert.match(login, /import \{ AccountMenu \} from "\.\.\/site-nav";/);
   const nav = read("app/site-nav.tsx");
   assert.match(nav, /export function AccountMenu\(\{ withLogout = true \}: \{ withLogout\?: boolean \}\)/, "domyślnie z wylogowaniem, jak w doku");
   assert.match(nav, /\{withLogout && \(\s*<div className="account-menu-row" role="none">\s*<span className="profile-hint">Sesja<\/span>\s*<button type="button" role="menuitem" onClick=\{logout\}/, "na logowaniu nie ma „Wyloguj”");

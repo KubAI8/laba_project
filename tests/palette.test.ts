@@ -108,7 +108,7 @@ test("okno: akcje korzystają ze wspólnych funkcji (to samo co menu ⚙ i przyc
   assert.match(palette, /case "logout":\s*void logout\(\);/);
   assert.match(palette, /if \(!open\) return;\s*inputRef\.current\?\.focus\(\);[\s\S]*fetch\("\/api\/conversations", \{ signal: controller\.signal \}\)/);
   assert.match(palette, /return \(\) => controller\.abort\(\);/);
-  assert.match(read("app/actions.ts"), /fetch\("\/api\/logout", \{ method: "POST" \}\);[\s\S]*?window\.location\.reload\(\);/);
+  assert.match(read("app/actions.ts"), /createClient\(\)\.auth\.signOut\(\);[\s\S]*?goToLogin\(\);/);
   assert.match(read("app/new-conversation-button.tsx"), /router\.push\(newConversationHref\(\)\)/);
 });
 
@@ -147,7 +147,7 @@ test("skrót „/”: podpięty w oknie tylko gdy paleta jest zamknięta, z prev
 
 test("dok bez osobnego przycisku (zabierał miejsce pigułce stanu): okno jest w doku, a otwiera je menu ⚙, wskazówka pod polem albo skrót", () => {
   const nav = read("app/site-nav.tsx");
-  assert.match(nav, /<CommandPalette \/>\s*<AccountMenu \/>/);
+  assert.match(nav, /<CommandPalette \/>[\s\S]*?<AccountMenu \/>/, "paleta w doku, a za nią (z e-mailem zalogowanej osoby) menu ⚙");
   assert.doesNotMatch(read("app/command-palette.tsx"), /palette-trigger|<button/, "okno nie renderuje już przycisku w doku");
   assert.doesNotMatch(read("app/nexus.css"), /\.palette-trigger/);
   assert.equal(PALETTE_EVENT, "nexus:palette");

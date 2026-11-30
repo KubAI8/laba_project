@@ -140,7 +140,7 @@ test("złe hasło: kula się kurczy i drży, potem uspokaja; nie ma rozbłysku; 
 });
 
 test("podpięcie: ekran logowania ustawia data-access na <html> (i sprząta), kula czyta go razem z fazą i zapisuje chwilę zdarzenia", () => {
-  const login = read("app/login.tsx");
+  const login = read("app/login/login-form.tsx");
   assert.match(login, /if \(access === "idle"\) delete root\.dataset\.access;\s*else root\.dataset\.access = access;/);
   assert.match(login, /return \(\) => \{\s*delete root\.dataset\.access;\s*\};\s*\}, \[access\]\);/);
   const orb = read("app/core-orb.tsx");

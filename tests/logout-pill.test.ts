@@ -9,8 +9,8 @@ test("wylogowanie: znacznik w sessionStorage ustawia akcja, a ekran logowania po
   assert.equal(ACCESS_GLYPHS.loggedout, "○");
   assert.equal(LOGOUT_FLAG, "nexus:logged-out");
   const actions = read("app/actions.ts");
-  assert.match(actions, /await fetch\("\/api\/logout", \{ method: "POST" \}\);\s*try \{\s*sessionStorage\.setItem\(LOGOUT_FLAG, "1"\);\s*\} catch \{\}\s*window\.location\.reload\(\);/);
-  const login = read("app/login.tsx");
+  assert.match(actions, /try \{\s*sessionStorage\.setItem\(LOGOUT_FLAG, "1"\);\s*\} catch \{\}\s*try \{\s*await createClient\(\)\.auth\.signOut\(\);\s*\} finally \{\s*goToLogin\(\);\s*\}/);
+  const login = read("app/login/login-form.tsx");
   assert.match(login, /sessionStorage\.getItem\(LOGOUT_FLAG\)[\s\S]*?sessionStorage\.removeItem\(LOGOUT_FLAG\);\s*setAccess\("loggedout"\);/);
   assert.match(login, /setAccess\(\(current\) => \(current === "loggedout" \? "idle" : current\)\);/);
   assert.match(read("app/nexus.css"), /\.login-status\[data-access="loggedout"\] \{\s*border-color: var\(--muted\);/);

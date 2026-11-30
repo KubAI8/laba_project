@@ -18,7 +18,7 @@ export const ACCESS_LABELS: Record<Shown, string> = {
 export const ACCESS_GLYPHS: Record<Shown, string> = { scanning: "◉", denied: "△", granted: "✓", locked: "⊘", unavailable: "⊘", failed: "△", loggedout: "○" };
 
 // Powód ogłaszany tylko czytnikom ekranu, gdy widoczny napis go nie zawiera (widocznie mówi o nim sama pigułka).
-export const ACCESS_SR_HINTS: Partial<Record<Shown, string>> = { denied: "nieprawidłowe hasło" };
+export const ACCESS_SR_HINTS: Partial<Record<Shown, string>> = { denied: "nieprawidłowy e-mail lub hasło" };
 
 // Wylogowanie przeładowuje stronę, więc znacznik w sessionStorage przenosi informację na ekran logowania, który pokazuje ją w pigułce.
 export const LOGOUT_FLAG = "nexus:logged-out";

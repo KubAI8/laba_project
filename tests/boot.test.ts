@@ -69,7 +69,7 @@ test("podpięcie: skrypt w head layoutu, dane z serwera w page, nakładka w czac
   assert.match(page, /bootLines=\{lines\}/);
   assert.match(page, /catch \{\s*return null;\s*\}/, "błąd bazy = null, nie wywrotka");
   assert.match(read("app/chat.tsx"), /<main className="app app-b">\s*<BootSequence lines=\{bootLines\} \/>/);
-  assert.match(read("app/login.tsx"), /sessionStorage\.removeItem\(BOOT_KEY\)/);
+  assert.match(read("app/login/login-form.tsx"), /sessionStorage\.removeItem\(BOOT_KEY\)/);
   const component = read("app/boot-sequence.tsx");
   assert.match(component, /if \(root\.dataset\.boot !== "pending"\) return;/);
   assert.match(component, /sessionStorage\.setItem\(BOOT_KEY, "1"\)/);

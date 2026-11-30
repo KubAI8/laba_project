@@ -1,5 +1,16 @@
 # Zasady pracy w tym projekcie
 
+## Zmiany w tym, co już istnieje: najpierw sprawdź `main`, potem zmieniaj
+
+Nowa funkcja nie może wyglądać ani działać inaczej niż reszta aplikacji. Zanim zmienisz albo zastąpisz cokolwiek, co użytkownik już widzi (ekran, komunikat, menu, przycisk, animację, sposób logowania lub wylogowania):
+
+1. **Odczytaj aktualny stan na `main`** (`git fetch`, potem `git show laba_project/main:<plik>`), a nie na własnym branchu ani z pamięci. `main` bywa o dziesiątki commitów dalej (np. cały motyw NEXUS 2100).
+2. **Wypisz, co ta rzecz robi dziś na `main`**, w tym rzeczy, których nie widać w kodzie, który zmieniasz: komunikaty i ich styl (pigułki statusu, a nie zwykły tekst), przełączniki (motyw, ruch), blokady i limity (np. 5 prób logowania), reakcje reszty strony (atrybuty na `<html>`, tło), zachowanie po wylogowaniu. Pomocne: testy w `tests/` opisują zachowanie `main` (np. `access-scanner`, `motion`, `login-landing`, `logout-pill`).
+3. **Zachowaj wszystko z tej listy** albo wprost napisz użytkownikowi, co przepada i dlaczego, zanim to zrobisz. Zmieniamy mechanizm (np. Supabase zamiast wspólnego hasła), a nie wygląd i funkcje.
+4. **Używaj istniejących komponentów i stylów** (np. `AccountMenu`, `login-status`, `ThemeToggle`, `MotionToggle`) zamiast pisać własne od zera. Nowy ekran albo komunikat ma wyglądać jak jego sąsiedzi.
+5. **Po zmianie porównaj z `main`** (`git diff laba_project/main -- <plik>`) i sprawdź w przeglądarce stan „przed” i „po” (zrzut ekranu każdego stanu: normalny, błąd, blokada, wylogowanie, ruch włączony i wyłączony). Różnica musi wynikać tylko z celu zmiany.
+6. Testy `main` opisujące stary wygląd przepisuj tak, żeby dalej pilnowały tego samego zachowania w nowym pliku, a nie usuwaj ich.
+
 ## Testy ręczne i prompty do czatu
 
 - Każdą wiadomość, którą użytkownik ma wkleić w czacie aplikacji (prompt testowy), podawaj w osobnym bloku kodu — jedna wiadomość, jeden blok. Nie łącz kilku w jednym bloku i nie wplataj ich w zdanie ani w listę.

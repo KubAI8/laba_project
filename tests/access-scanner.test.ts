@@ -40,35 +40,37 @@ test("etykiety i znaki każdego stanu; błędy mówią same za siebie (bez osobn
   assert.match(ACCESS_LABELS.locked, /Za dużo prób/);
   assert.match(ACCESS_LABELS.unavailable, /brak konfiguracji serwera/);
   assert.match(ACCESS_LABELS.failed, /spróbuj ponownie/);
-  assert.deepEqual(ACCESS_SR_HINTS, { denied: "nieprawidłowe hasło" });
+  assert.deepEqual(ACCESS_SR_HINTS, { denied: "nieprawidłowy e-mail lub hasło" });
   assert.ok(GRANTED_MS >= 400 && GRANTED_MS <= 1200);
   assert.ok(SHAKE_MS >= 300 && SHAKE_MS <= 800);
 });
 
 test("formularz: skanowanie od wysłania, drżenie tylko przy złym haśle, sukces czeka chwilę (bez ruchu od razu), brak sieci nie zawiesza stanu", () => {
-  const login = read("app/login.tsx");
+  const login = read("app/login/login-form.tsx");
   assert.match(login, /setIsBusy\(true\);\s*setAccess\("scanning"\);/);
-  assert.match(login, /const next = accessFor\(res\);\s*setAccess\(next\);/);
-  assert.match(login, /if \(motionDisabled\(\)\) enter\(\);\s*else timers\.current\.push\(setTimeout\(enter, GRANTED_MS\)\);/);
-  assert.match(login, /if \(next === "denied"\) \{\s*setShake\(true\);\s*timers\.current\.push\(setTimeout\(\(\) => setShake\(false\), SHAKE_MS\)\);/);
+  assert.match(login, /const state = accessFor\(res\);\s*setAccess\(state\);/);
+  assert.match(login, /if \(motionDisabled\(\)\) enter\(\);\s*else timers\.current\.push\(setTimeout\(enter, delayMs\)\);/);
+  assert.match(login, /enterAfterGrant\(GRANTED_MS\);/, "po dobrym logowaniu pigułka „Dostęp przyznany” jest widoczna przez GRANTED_MS");
+  assert.match(login, /if \(state === "denied"\) \{\s*setShake\(true\);\s*timers\.current\.push\(setTimeout\(\(\) => setShake\(false\), SHAKE_MS\)\);/);
   assert.match(login, /\} catch \{[\s\S]*?setAccess\("failed"\);\s*setIsBusy\(false\);\s*return;/, "brak połączenia: pigułka błędu, przycisk wraca do normy");
   assert.match(login, /return \(\) => pending\.forEach\(clearTimeout\);/, "timery sprzątane przy odmontowaniu");
 });
 
 test("blokada: czas z Retry-After, odliczanie co sekundę do zera, po czym wraca stan spoczynku; odliczanie tylko dla oka", () => {
-  const login = read("app/login.tsx");
+  const login = read("app/login/login-form.tsx");
   assert.match(login, /setLockUntil\(current \+ retryAfterSeconds\(res\.headers\.get\("Retry-After"\)\) \* 1000\);/);
   assert.match(login, /if \(access !== "locked"\) return;\s*const tick = \(\) => \{\s*const current = Date\.now\(\);\s*setNow\(current\);\s*if \(current >= lockUntil\) setAccess\("idle"\);\s*\};\s*tick\(\);\s*const timer = setInterval\(tick, 1000\);\s*return \(\) => clearInterval\(timer\);/);
   assert.match(login, /\{access === "locked" && \(\s*<span className="login-countdown" aria-hidden="true">\s*\{" "\}\s*\{formatClock\(Math\.max\(0, lockUntil - now\)\)\}/);
 });
 
 test("formularz: wszystkie komunikaty w jednej pigułce z role=\"status\", w stałym miejscu; dawnego czerwonego akapitu i stanu błędu już nie ma", () => {
-  const login = read("app/login.tsx");
+  const login = read("app/login/login-form.tsx");
   assert.match(login, /<div className="login-feedback">\s*\{access !== "idle" && \(\s*<p className="login-status" data-access=\{access\} role="status">/);
-  assert.match(login, /<span aria-hidden="true">\{ACCESS_GLYPHS\[access\]\} <\/span>\s*\{ACCESS_LABELS\[access\]\}/);
-  assert.match(login, /\{ACCESS_SR_HINTS\[access\] && <span className="sr-only"> — \{ACCESS_SR_HINTS\[access\]\}<\/span>\}/);
+  assert.match(login, /<span aria-hidden="true">\{ACCESS_GLYPHS\[access\]\} <\/span>\s*\{label\}/);
+  assert.match(login, /const label = detail \|\| \(access !== "idle" \? ACCESS_LABELS\[access\] : ""\);/, "konkretny komunikat (np. rejestracji) zastępuje domyślny napis stanu");
+  assert.match(login, /\{!detail && ACCESS_SR_HINTS\[access\] && <span className="sr-only"> — \{ACCESS_SR_HINTS\[access\]\}<\/span>\}/);
   assert.match(login, /\{access === "scanning" && <span className="scan-line" aria-hidden="true" \/>\}/);
-  assert.match(login, /<form onSubmit=\{handleSubmit\} className=\{shake \? "login-shake" : undefined\}>/, "drżenie na formularzu, nie na karcie (ta ma własną animację wejścia)");
+  assert.match(login, /<form onSubmit=\{handleSubmit\} className=\{shake \? "login-form login-shake" : "login-form"\}>/, "drżenie na formularzu, nie na karcie (ta ma własną animację wejścia)");
   assert.doesNotMatch(login, /className="error"|setError/, "bez osobnego czerwonego komunikatu i stanu błędu");
 });
 

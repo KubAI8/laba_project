@@ -44,12 +44,13 @@ test("proxy zapamiętuje cel, strona logowania i formularz go używają, a przyc
   const form = await readFile("app/login/login-form.tsx", "utf8");
   assert.match(form, /router\.replace\(safeNextPath\(next\)/, "formularz sam też sprawdza adres");
   assert.match(form, /disabled=\{isBusy \|\| email === "" \|\| password === ""\}/);
-  assert.match(form, /isBusy \? "Chwileczkę…"/);
+  assert.match(form, /isBusy \? "Sprawdzam…"/, "ten sam napis co na ekranie logowania w main");
   assert.match(form, /if \(!leaving\) setIsBusy\(false\)/, "po sukcesie przycisk zostaje zablokowany do zmiany strony");
 });
 
 test("wylogowanie: twarde przejście na /login, a powrót z pamięci stron i wylogowanie w innej karcie odświeżają widok", async () => {
-  const nav = await readFile("app/site-nav.tsx", "utf8");
+  // Wylogowanie jest w jednej wspólnej funkcji (menu ⚙ i paleta poleceń wołają ją z app/actions.ts).
+  const nav = await readFile("app/actions.ts", "utf8");
   assert.match(nav, /auth\.signOut\(\)/);
   assert.match(nav, /goToLogin\(\)/);
   const watcher = await readFile("app/auth-watcher.tsx", "utf8");

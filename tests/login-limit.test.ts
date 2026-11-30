@@ -69,13 +69,15 @@ test("po długiej ciszy kary są zapominane, ale w trakcie blokady i krótko po 
 });
 
 test("trasa: korzysta z modułu limitu, piąty błąd zwraca 429 z Retry-After, a poprawne hasło zeruje licznik", () => {
-  const route = read("app/api/login/route.ts");
-  assert.match(route, /from "\.\.\/\.\.\/\.\.\/lib\/login-limit"/);
+  const route = read("app/api/auth/login/route.ts");
+  assert.match(route, /from "\.\.\/\.\.\/\.\.\/\.\.\/lib\/login-limit"/);
+  assert.match(route, /await supabase\.auth\.signInWithPassword\(\{ email, password \}\)/, "hasło sprawdza Supabase, nie wspólny sekret");
+  assert.match(route, /if \(error\.code === "invalid_credentials"\) \{\s*const failure = registerFailure\(entry, now\);/, "do blokady liczą się tylko złe dane, nie awarie ani niepotwierdzony e-mail");
   assert.match(route, /const entry = refresh\(attempts\.get\(ip\), now\);/);
   assert.match(route, /const wait = lockedFor\(entry, now\);\s*if \(wait > 0\) return tooMany\(wait\);/);
   assert.match(route, /headers: \{ "Retry-After": String\(seconds\) \}/);
   assert.match(route, /const failure = registerFailure\(entry, now\);\s*attempts\.set\(ip, failure\.entry\);/);
-  assert.match(route, /return failure\.lockSeconds > 0 \? tooMany\(failure\.lockSeconds\) : new Response\("Nieprawidłowe hasło\.", \{ status: 401 \}\);/);
+  assert.match(route, /return failure\.lockSeconds > 0\s*\? tooMany\(failure\.lockSeconds\)\s*: Response\.json\(\{ ok: false, message: authErrorMessage\(error\) \}, \{ status: 401 \}\);/);
   assert.match(route, /attempts\.delete\(ip\);/);
   assert.doesNotMatch(route, /15 \* 60 \* 1000/, "stała 15-minutowa blokada nie wróciła");
 });
