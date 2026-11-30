@@ -1402,6 +1402,16 @@ html[data-motion="off"] .composer::after {
   color: var(--muted);
 }
 
+/* Wyloguj w menu ⚙ to pigułka jak Motyw i Ruch (wiersz „Sesja”), z czerwonym obrysem i tekstem w kolorze błędu (kontrast sprawdza test). */
+.account-logout {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+.account-logout:hover:not(:disabled) {
+  border-color: var(--danger);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,

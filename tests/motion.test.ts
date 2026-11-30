@@ -47,7 +47,7 @@ test("ekran logowania: to samo kółko ustawień co na innych stronach (Motyw i 
   assert.match(login, /import \{ AccountMenu \} from "\.\/site-nav";/);
   const nav = read("app/site-nav.tsx");
   assert.match(nav, /export function AccountMenu\(\{ withLogout = true \}: \{ withLogout\?: boolean \}\)/, "domyślnie z wylogowaniem, jak w doku");
-  assert.match(nav, /\{withLogout && \(\s*<button type="button" role="menuitem" onClick=\{logout\}/, "na logowaniu nie ma „Wyloguj”");
+  assert.match(nav, /\{withLogout && \(\s*<div className="account-menu-row" role="none">\s*<span className="profile-hint">Sesja<\/span>\s*<button type="button" role="menuitem" onClick=\{logout\}/, "na logowaniu nie ma „Wyloguj”");
   assert.match(nav, /<AccountMenu \/>/, "dok używa menu z wylogowaniem");
   // Skrypt ruchu jest w <head> layoutu, więc atrybut data-motion działa na każdej stronie, także na logowaniu.
   assert.match(read("app/layout.tsx"), /<InlineScript html=\{MOTION_SCRIPT\} \/>/);
