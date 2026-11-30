@@ -51,6 +51,7 @@ test("powitanie: jedno zdanie o tym, w czym agent pomaga, imię gdy jest, i zapo
   for (const topic of ["wyceny", "regulaminy", "pogodę", "kursy", "obrazy"]) assert.ok(named.includes(topic), topic);
   assert.match(named, /Dwa szybkie pytania/);
   assert.equal((named.match(/\?/g) ?? []).length, 0, "pytania zadaje karta, nie samo powitanie");
+  assert.doesNotMatch(named, /Studio Nova/, "bez nazwy firmy: to była pozostałość, o którą pytał użytkownik");
 });
 
 test("odpowiedzi do kliknięcia: cztery role i pięć poziomów absurdu z opisami", () => {

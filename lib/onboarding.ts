@@ -18,7 +18,7 @@ export function onboardingFor(profile: Profile): OnboardingKey[] | null {
 // Jedno zdanie o tym, w czym agent pomaga, plus zapowiedź dwóch pytań. Powstaje w aplikacji (nie w modelu): jest natychmiast i nic nie kosztuje.
 export function onboardingGreeting(name: string | null): string {
   const hello = name ? `Cześć, ${name}!` : "Cześć!";
-  return `${hello} Jestem agentem Studio Nova: liczę wyceny, tłumaczę regulaminy, sprawdzam pogodę i kursy oraz rysuję obrazy, a wszystko z kosmicznym humorem. Dwa szybkie pytania i ustawiam się pod Ciebie.`;
+  return `${hello} Jestem Twoim agentem: liczę wyceny, tłumaczę regulaminy, sprawdzam pogodę i kursy oraz rysuję obrazy, a wszystko z kosmicznym humorem. Dwa szybkie pytania i ustawiam się pod Ciebie.`;
 }
 
 export type PersonaOption = { value: string; sigil: string; sample: string };
