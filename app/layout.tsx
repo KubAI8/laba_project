@@ -18,7 +18,7 @@ const sans = Space_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-nexus-mono", display: "swap" });
 
 export const metadata = {
-  title: "Studio Nova · Agent",
+  title: "Agent",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
