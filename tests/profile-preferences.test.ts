@@ -11,6 +11,7 @@ import {
   saveProfile,
 } from "../lib/profile.ts";
 import { createFakeDb } from "./fake-db.ts";
+import { onboardingFor } from "../lib/onboarding.ts";
 
 const full = { persona_agenta: "zblazowany doradca", poziom_absurdu: 4, nietykalne: ["rodzina", "zdrowie"] };
 
@@ -18,26 +19,23 @@ test("preferencje agenta: trzy, z ustalonymi nazwami", () => {
   assert.deepEqual(CORE_PREFERENCES.map((p) => p.key), ["persona_agenta", "poziom_absurdu", "nietykalne"]);
 });
 
-test("dopytywanie: pusty profil — instrukcja każe zapytać o wszystkie trzy, ale dopiero po odpowiedzi na pytanie", () => {
+// Agent nie dopytuje już o brakujące preferencje w odpowiedziach (dawniej na końcu pierwszej odpowiedzi w każdej rozmowie): pytają o nie
+// dwa pytania „odprawy załogi” na pierwszym wejściu, raz (lib/onboarding.ts, tests/onboarding.test.ts).
+test("bez dopytywania: pusty profil nie dopisuje do instrukcji żadnych pytań o preferencje", () => {
   const text = profileInstructions({ name: null, preferences: {} });
-  assert.match(text, /Brakujące preferencje użytkownika/);
-  for (const core of CORE_PREFERENCES) assert.ok(text.includes(core.question), core.key);
-  assert.match(text, /Najpierw odpowiedz na to, o co użytkownik pyta/);
-  assert.match(text, /jedno krótkie pytanie/);
-  assert.match(text, /Nie pytaj ponownie, jeśli już pytałeś w tej rozmowie albo użytkownik nie chce odpowiadać/);
-  assert.match(text, /zapiszProfil/);
+  assert.equal(text, "", "pusty profil = nic do dodania");
+  assert.doesNotMatch(text, /Brakujące preferencje|dopisz jedno krótkie pytanie/);
 });
 
-test("dopytywanie: pytamy tylko o to, czego brakuje", () => {
+test("bez dopytywania: częściowy profil stosuje to, co jest, i nie pyta o resztę", () => {
   const text = profileInstructions({ name: "Kuba", preferences: { persona_agenta: "coach", poziom_absurdu: 2 } });
-  assert.ok(text.includes(CORE_PREFERENCES[2].question));
-  assert.ok(!text.includes(CORE_PREFERENCES[0].question));
-  assert.ok(!text.includes(CORE_PREFERENCES[1].question));
+  assert.match(text, /Persona: mów w roli „coach”/);
+  assert.match(text, /Poziom absurdu żartów: 2/);
+  for (const core of CORE_PREFERENCES) assert.ok(!text.includes(core.question), core.key);
 });
 
-test("dopytywanie: komplet preferencji — żadnych pytań", () => {
-  const text = profileInstructions({ name: "Kuba", preferences: full });
-  assert.doesNotMatch(text, /Brakujące preferencje/);
+test("brakujące preferencje: lista nadal istnieje (karta profilu i odprawa z niej korzystają), komplet to pusta lista", () => {
+  assert.deepEqual(missingCorePreferences({}).map((p) => p.key), ["persona_agenta", "poziom_absurdu", "nietykalne"]);
   assert.deepEqual(missingCorePreferences(full), []);
 });
 
@@ -45,7 +43,7 @@ test("dopytywanie: zepsuta wartość (np. poziom absurdu jako tekst) liczy się 
   assert.deepEqual(missingCorePreferences({ ...full, poziom_absurdu: "wysoki" }).map((p) => p.key), ["poziom_absurdu"]);
 });
 
-test("dopytywanie: gdy profilu nie udało się wczytać, agent nie pyta o rzeczy, których nie zapisze", () => {
+test("niedostępny profil: instrukcja jest pusta (agent nie udaje, że coś wie)", () => {
   assert.equal(profileInstructions({ name: null, preferences: {}, unavailable: true }), "");
 });
 
@@ -58,9 +56,9 @@ test("używanie: preferencje trafiają do instrukcji jako dane i mają być stos
   assert.match(text, /bez przypominania użytkownikowi, że je znasz/);
 });
 
-test("zapis odpowiedzi: jedno wywołanie zapiszProfil uzupełnia wszystkie trzy, a potem agent już nie pyta", async () => {
+test("zapis odpowiedzi: jedno wywołanie zapiszProfil uzupełnia wszystkie trzy, a agent je od razu stosuje", async () => {
   const { db, tables } = createFakeDb();
-  assert.match(profileInstructions(await loadProfile(db)), /Brakujące preferencje/);
+  assert.equal(profileInstructions(await loadProfile(db)), "", "pusty profil: nic w instrukcji");
 
   const tool = createProfileTool(db);
   const result = await tool.execute!(
@@ -75,17 +73,16 @@ test("zapis odpowiedzi: jedno wywołanie zapiszProfil uzupełnia wszystkie trzy,
   assert.equal(tables.user_profiles.length, 1);
 
   const text = profileInstructions(await loadProfile(db));
-  assert.doesNotMatch(text, /Brakujące preferencje/);
   assert.match(text, /przesadnie entuzjastyczny coach/);
 });
 
-test("zapis odpowiedzi: częściowa odpowiedź zostawia pytanie tylko o resztę", async () => {
+test("zapis odpowiedzi: częściowa odpowiedź jest stosowana od razu, a odprawa pyta tylko o resztę", async () => {
   const { db } = createFakeDb();
   await saveProfile(db, { fakty: { persona_agenta: "coach" } });
-  const text = profileInstructions(await loadProfile(db));
-  assert.ok(!text.includes(CORE_PREFERENCES[0].question));
-  assert.ok(text.includes(CORE_PREFERENCES[1].question));
-  assert.ok(text.includes(CORE_PREFERENCES[2].question));
+  const profile = await loadProfile(db);
+  assert.match(profileInstructions(profile), /Persona: mów w roli „coach”/);
+  for (const core of CORE_PREFERENCES) assert.ok(!profileInstructions(profile).includes(core.question), core.key);
+  assert.deepEqual(onboardingFor(profile), ["poziom_absurdu"]);
 });
 
 test("opis narzędzia podaje nazwy preferencji agenta, żeby model nie wymyślał własnych", () => {

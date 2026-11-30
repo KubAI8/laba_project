@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parsePreferences, profileInstructions } from "../lib/profile.ts";
+import { onboardingFor } from "../lib/onboarding.ts";
 
 test("profil: poprawne preferencje przechodzą bez zmian", () => {
   const prefs = {
@@ -34,10 +35,12 @@ test("profil: poziom absurdu w złym kształcie nie znika — widać go jako tek
   for (const bad of ["wysoki", 9, "0", "2.5"]) {
     const preferences = parsePreferences({ poziom_absurdu: bad, miasto: "Gdańsk" });
     assert.equal(preferences.poziom_absurdu, String(bad), `${bad} ma być widoczne do poprawienia`);
-    // Zepsuta wartość nie jest stosowana (brak linii z poziomem), a agent ma o poziom zapytać od nowa.
+    // Zepsuta wartość nie jest stosowana (brak linii z poziomem). Agent w odpowiedziach już o nic nie dopytuje; o poziom zapyta
+    // „odprawa załogi” (pytanie 2 z 2), bo zepsuta wartość liczy się jako brak odpowiedzi.
     const text = profileInstructions({ name: null, preferences });
     assert.doesNotMatch(text, /Poziom absurdu żartów: /);
-    assert.match(text, /poziom absurdu żartów w skali 1–5/);
+    assert.doesNotMatch(text, /poziom absurdu żartów w skali 1–5/);
+    assert.ok(onboardingFor({ name: null, preferences })?.includes("poziom_absurdu"), `${bad}: odprawa pyta o poziom`);
   }
   // Poprawna liczba nadal trafia do instrukcji.
   assert.match(profileInstructions({ name: null, preferences: { poziom_absurdu: 4 } }), /absurdu żartów: 4/);

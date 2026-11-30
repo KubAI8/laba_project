@@ -7,6 +7,7 @@ import { tomorrowWarsaw } from "../lib/travel";
 import { isConversationId, loadConversationView, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
 import { loadProfile } from "../lib/profile";
+import { answersFrom, onboardingFor } from "../lib/onboarding";
 import { countDocuments as countStoredDocuments } from "../lib/knowledge";
 import { bootLines, profileState } from "../lib/boot";
 import Chat from "./chat";
@@ -62,6 +63,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
   const profile = await profilePromise;
   const profileName = profile.name;
   const lines = bootLines({ documents: await documentsPromise, profile: profileState(profile), name: profileName });
+  // Odprawa załogi: dwa pytania na pierwsze wejście. Pokazują się, dopóki profil TEJ osoby nie ma odpowiedzi (i tylko wtedy), więc po
+  // odpowiedzi agent już nie pyta. Decyduje serwer z profilu zalogowanej osoby, a nie przeglądarka.
+  const onboardingSteps = onboardingFor(profile);
+  const onboarding = onboardingSteps ? { steps: onboardingSteps, answers: answersFrom(profile.preferences) } : null;
 
   // Domyślna data podróży z serwera — bez rozjazdu dat przy hydratacji.
   // key: przejście na inną rozmowę montuje czat od nowa, więc nic ze starej nie zostaje w stanie.
@@ -75,6 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
       pendingText={pendingText}
       loadFailed={loadFailed}
       profileName={profileName}
+      onboarding={onboarding}
       bootLines={lines}
     />
   );

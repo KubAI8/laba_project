@@ -20,7 +20,8 @@ test("karty: cztery polecenia ze świata Studio Nova, unikalne, z sigilem i tytu
 
 test("czat: karty tylko w pustej rozmowie (po powitaniu), kliknięcie wstawia tekst do pola i ustawia kursor, niczego nie wysyła", () => {
   const chat = read("app/chat.tsx");
-  assert.match(chat, /\{messages\.length === 0 && \(\s*<div className="empty-state">\s*<p className="empty">\{greetingText\(profileName\)\}<\/p>\s*<StarterCards onPick=\{pickStarter\} disabled=\{isBusy\} \/>/);
+  // Powitanie (zwykłe albo „odprawa załogi” dla nowej osoby), a pod nim holo-karty.
+  assert.match(chat, /\{messages\.length === 0 && \(\s*<div className="empty-state">\s*\{onboarding \? \([\s\S]*?\) : \(\s*<p className="empty">\{greetingText\(profileName\)\}<\/p>\s*\)\}\s*<StarterCards onPick=\{pickStarter\} disabled=\{isBusy\} \/>/);
   const handler = chat.slice(chat.indexOf("function pickStarter"), chat.indexOf("function handleSubmit"));
   assert.match(handler, /setInput\(prompt\);\s*textInputRef\.current\?\.focus\(\);/);
   assert.doesNotMatch(handler, /sendMessage|handleSubmit|fetch/, "wysyła dopiero użytkownik");

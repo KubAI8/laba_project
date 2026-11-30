@@ -131,16 +131,9 @@ export function profileInstructions(profile: Profile): string {
         "Stosuj je w odpowiedziach od razu, bez przypominania użytkownikowi, że je znasz (nie pisz „zgodnie z Twoim profilem…”).",
     );
   }
-  const missing = profile.unavailable ? [] : missingCorePreferences(profile.preferences);
-  if (missing.length > 0) {
-    parts.push(
-      `\n\nBrakujące preferencje użytkownika:\n${missing.map((core) => `- ${core.question}`).join("\n")}\n` +
-        "Najpierw odpowiedz na to, o co użytkownik pyta. Na końcu pierwszej odpowiedzi w tej rozmowie dopisz jedno krótkie pytanie " +
-        "o wszystkie brakujące naraz. Nie pytaj ponownie, jeśli już pytałeś w tej rozmowie albo użytkownik nie chce odpowiadać. " +
-        "Odpowiedź zapisz jednym wywołaniem zapiszProfil (persona_agenta, poziom_absurdu jako liczbę 1–5, nietykalne po przecinku) " +
-        "i potwierdź jednym zdaniem. Od następnej wiadomości stosuj je bez przypominania.",
-    );
-  }
+  // Agent NIE dopytuje już o brakujące preferencje w odpowiedziach (dawniej dopisywał pytanie na końcu pierwszej odpowiedzi w każdej
+  // rozmowie). Pytają o nie dwa pytania „odprawy załogi” na pierwszym wejściu (lib/onboarding.ts), raz; „nietykalne” zostają do
+  // uzupełnienia na stronie /profile albo gdy użytkownik sam o nich napisze (wtedy zapiszProfil).
   return parts.join("");
 }
 

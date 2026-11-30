@@ -14,8 +14,11 @@ test("powitanie: po imieniu albo z pytaniem o zwracanie się", () => {
 test("powitanie: wyśrodkowany napis w pustym czacie (znika, gdy są wiadomości), a nie dymek na górze", () => {
   const start = chat.indexOf("{messages.length === 0 && (");
   assert.ok(start > 0, "powitanie jest pokazywane tylko, gdy czat jest pusty");
-  const block = chat.slice(start, start + 200);
+  // Nowa osoba (profil bez odpowiedzi) dostaje w tym miejscu „odprawę załogi” z własnym powitaniem (tests/onboarding.test.ts);
+  // każdy inny wchodzi na zwykłe powitanie.
+  const block = chat.slice(start, start + 420);
   assert.match(block, /className="empty"/);
   assert.match(block, /greetingText\(profileName\)/);
+  assert.match(block, /<OnboardingCard /);
   assert.doesNotMatch(block, /msg-ai/);
 });

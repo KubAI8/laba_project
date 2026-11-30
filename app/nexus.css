@@ -1669,3 +1669,71 @@ html[data-motion="off"] .composer::after {
     animation: tg-flow 0.8s linear infinite;
   }
 }
+
+/* Odprawa załogi (app/onboarding-card.tsx): pierwsze wejście nowej osoby. Wyśrodkowany blok w pustym oknie czatu, jak powitanie i holo-karty.
+   Pytania mają odpowiedzi do kliknięcia (przyciski jak w reszcie interfejsu), a stan zapisu to ta sama pigułka co na ekranie logowania.
+   Tekst w kolorach --text / --muted z tokenów. */
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+  text-align: center;
+}
+.onboarding .empty {
+  margin: 0;
+}
+.onboarding-step {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.onboarding-question {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+.onboarding-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.onboarding-custom {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+.onboarding-custom .input {
+  flex: 1;
+  min-width: 0;
+}
+.onboarding-sample {
+  margin: 0;
+  font-style: italic;
+  color: var(--muted);
+}
+.onboarding-skip {
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.onboarding-skip:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.login-status a {
+  color: inherit;
+  text-decoration: underline;
+}

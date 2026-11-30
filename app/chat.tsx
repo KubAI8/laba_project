@@ -28,6 +28,8 @@ import AnswerText from "./answer-text";
 import RowMenu from "./row-menu";
 import BootSequence from "./boot-sequence";
 import StarterCards from "./starter-cards";
+import OnboardingCard from "./onboarding-card";
+import type { OnboardingKey } from "../lib/onboarding";
 import type { BootLine } from "../lib/boot";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
@@ -189,6 +191,7 @@ export default function Chat({
   pendingText,
   loadFailed,
   profileName,
+  onboarding,
   bootLines,
 }: {
   travelDate: string;
@@ -202,6 +205,8 @@ export default function Chat({
   loadFailed: boolean;
   // Imię z profilu do powitania w pustej rozmowie (null = nie podano).
   profileName: string | null;
+  // „Odprawa załogi” na pierwsze wejście: pytania bez odpowiedzi w profilu i dotychczasowe odpowiedzi (null = nie pytamy).
+  onboarding: { steps: OnboardingKey[]; answers: { persona: string | null; level: number | null } } | null;
   // Linie sekwencji startu (NEXUS 2100) z prawdziwymi danymi z serwera.
   bootLines: BootLine[];
 }) {
@@ -630,7 +635,11 @@ export default function Chat({
               ani wysyłane do modelu. */}
           {messages.length === 0 && (
             <div className="empty-state">
-              <p className="empty">{greetingText(profileName)}</p>
+              {onboarding ? (
+                <OnboardingCard steps={onboarding.steps} name={profileName} initial={onboarding.answers} />
+              ) : (
+                <p className="empty">{greetingText(profileName)}</p>
+              )}
               <StarterCards onPick={pickStarter} disabled={isBusy} />
             </div>
           )}
