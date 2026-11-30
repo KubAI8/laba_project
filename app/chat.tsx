@@ -8,6 +8,7 @@ import { DONE_GLOW_MS, hasRunningTool, phaseFor, type AgentPhase } from "../lib/
 import PhasePill from "./phase-pill";
 import PaletteHint from "./palette-hint";
 import ChatMap from "./chat-map";
+import { messageSelector } from "../lib/chat-map";
 import { stepInfos } from "../lib/tool-detail";
 import { distanceFromBottom, pinPlan, scrollState } from "../lib/pin-scroll";
 import { motionDisabled } from "../lib/motion";
@@ -305,7 +306,7 @@ export default function Chat({
       pinnedIdRef.current = lastUserId;
       justPinned = true;
     }
-    const pinned = pinnedIdRef.current ? box.querySelector<HTMLElement>(`[data-message-id="${pinnedIdRef.current}"]`) : null;
+    const pinned = pinnedIdRef.current ? box.querySelector<HTMLElement>(messageSelector(pinnedIdRef.current)) : null;
     const spacer = spacerRef.current;
     if (pinned && spacer) {
       // offsetTop (nie getBoundingClientRect), bo wiadomość w chwili pojawienia się jest jeszcze w animacji z przesunięciem i obrotem.
@@ -377,6 +378,10 @@ export default function Chat({
     ? toolSteps(lastAssistant).map((tools) =>
         tools.map(({ name, count }) => `${TOOL_LABELS[name] ?? ""} ${toolDisplayName(name)}${count > 1 ? ` ×${count}` : ""}`),
       )
+    : [];
+  // Kroki w postaci surowej (nazwa, podpis, liczba wywołań) do grafu przebiegu w prawej kolumnie.
+  const panelGraphSteps = lastAssistant
+    ? toolSteps(lastAssistant).map((tools) => tools.map(({ name, count }) => ({ name, label: toolDisplayName(name), count })))
     : [];
   // Szczegóły kroków (np. zapytanie do bazy) i znacznik „w toku”; i-ty element opisuje i-ty krok z panelSteps (ten sam podział).
   const panelStepInfos = lastAssistant ? stepInfos(lastAssistant.parts) : [];
@@ -872,7 +877,7 @@ export default function Chat({
             </div>
           )}
         </div>
-        <ChatMap boxRef={chatBoxRef} messages={messages} />
+        <ChatMap boxRef={chatBoxRef} spacerRef={spacerRef} messages={messages} />
         </div>
 
         {error && (
@@ -986,6 +991,8 @@ export default function Chat({
         {mode === "chat" && (
           <AnswerPanel
             steps={panelSteps}
+            graphSteps={panelGraphSteps}
+            answering={working}
             stepInfos={panelStepInfos}
             queries={panelQueries}
             knowledgeSources={panelKnowledge}

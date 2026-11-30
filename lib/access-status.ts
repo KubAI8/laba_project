@@ -1,7 +1,7 @@
 // Skaner dostępu na ekranie logowania (NEXUS 2100): stany formularza zamiast samego „Sprawdzam…” i czerwonego akapitu — skanowanie
 // hasła (żądanie leci), odrzucenie (401), przyznanie (sukces, tuż przed wejściem) oraz blokada po zbyt wielu próbach (429, z
 // odliczaniem), niedostępne logowanie (503) i błąd połączenia. Wszystko w jednej pigułce pod formularzem. Czysta logika.
-export type Access = "idle" | "scanning" | "denied" | "granted" | "locked" | "unavailable" | "failed";
+export type Access = "idle" | "scanning" | "denied" | "granted" | "locked" | "unavailable" | "failed" | "loggedout";
 export type Shown = Exclude<Access, "idle">;
 
 // Widoczny napis pigułki (przy blokadzie dochodzi odliczanie).
@@ -12,12 +12,16 @@ export const ACCESS_LABELS: Record<Shown, string> = {
   locked: "Za dużo prób · odczekaj",
   unavailable: "Logowanie niedostępne · brak konfiguracji serwera",
   failed: "Nie udało się zalogować · spróbuj ponownie",
+  loggedout: "Wylogowano · do zobaczenia",
 };
 
-export const ACCESS_GLYPHS: Record<Shown, string> = { scanning: "◉", denied: "△", granted: "✓", locked: "⊘", unavailable: "⊘", failed: "△" };
+export const ACCESS_GLYPHS: Record<Shown, string> = { scanning: "◉", denied: "△", granted: "✓", locked: "⊘", unavailable: "⊘", failed: "△", loggedout: "○" };
 
 // Powód ogłaszany tylko czytnikom ekranu, gdy widoczny napis go nie zawiera (widocznie mówi o nim sama pigułka).
 export const ACCESS_SR_HINTS: Partial<Record<Shown, string>> = { denied: "nieprawidłowe hasło" };
+
+// Wylogowanie przeładowuje stronę, więc znacznik w sessionStorage przenosi informację na ekran logowania, który pokazuje ją w pigułce.
+export const LOGOUT_FLAG = "nexus:logged-out";
 
 // Jak długo widać „Dostęp przyznany”, zanim strona przejdzie dalej (przy wyłączonym ruchu przechodzimy od razu).
 export const GRANTED_MS = 700;

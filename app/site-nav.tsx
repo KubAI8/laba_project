@@ -84,9 +84,12 @@ export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
             <MotionToggle />
           </div>
           {withLogout && (
-            <button type="button" role="menuitem" onClick={logout} className="row-menu-item row-menu-danger" title="Wyloguj">
-              Wyloguj
-            </button>
+            <div className="account-menu-row" role="none">
+              <span className="profile-hint">Sesja</span>
+              <button type="button" role="menuitem" onClick={logout} className="btn btn-ghost btn-small account-logout" title="Wyloguj">
+                ⊘ Wyloguj
+              </button>
+            </div>
           )}
         </div>
       )}

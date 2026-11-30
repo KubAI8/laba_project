@@ -77,7 +77,7 @@ test("lista kroków po prawej: szczegóły pod nazwą kroku, znacznik „w toku�
   assert.match(panel, /stepInfos = \[\],/, "bez opisów lista działa jak dotąd");
   const chat = read("app/chat.tsx");
   assert.match(chat, /const panelStepInfos = lastAssistant \? stepInfos\(lastAssistant\.parts\) : \[\];/);
-  assert.match(chat, /steps=\{panelSteps\}\s*stepInfos=\{panelStepInfos\}/);
+  assert.match(chat, /steps=\{panelSteps\}[\s\S]*?stepInfos=\{panelStepInfos\}/);
   const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /\.step-detail \{[^}]*font-family: var\(--mono\);[^}]*color: var\(--muted\);/);
   const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));

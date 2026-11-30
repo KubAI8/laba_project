@@ -8,17 +8,25 @@ import {
   SYNAPSE_MS,
   agentState,
   createNodes,
+  NEAR_DEPTH,
+  depthAlpha,
   easeEnergy,
+  easeLook,
+  idleLook,
   linkAlpha,
   links,
   nodeCount,
   pointAlong,
+  pointerLook,
+  project,
   seededRandom,
   speedFor,
   stepNodes,
   synapsePath,
+  type Look,
   type Node,
   type Point,
+  type Projected,
   type SynapseTone,
 } from "../lib/neural-field";
 
@@ -46,7 +54,8 @@ function anchor(selector: string, fallback: Point): Point {
   return rect && rect.width > 0 ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : fallback;
 }
 
-// Żywe tło „NEXUS 2100”: sieć neuronowa pod całą aplikacją. Spokojnie dryfuje, a gdy agent pracuje (czat ustawia
+// Żywe tło „NEXUS 2100”: sieć neuronowa pod całą aplikacją, ułożona w głębi (bliskie węzły większe i jaśniejsze, dalekie drobne i
+// blade, a kursor przesuwa warstwy z paralaksą). Spokojnie dryfuje, a gdy agent pracuje (czat ustawia
 // data-agent="working" na <html>), rozpędza się i rozświetla. Kursor „łączy się” z najbliższymi węzłami.
 // Bez ruchu przy prefers-reduced-motion (jedna statyczna klatka), pauza w ukrytej karcie, gęstość pikseli ≤ 2.
 export default function NeuralField() {
@@ -71,6 +80,9 @@ export default function NeuralField() {
     let width = 0;
     let height = 0;
     let nodes: Node[] = [];
+    // Węzły rzutowane na ekran (głębia + paralaksa kursora): rysujemy je, a nie pozycje fizyczne.
+    let view: Projected[] = [];
+    let look: Look = { x: 0, y: 0 };
     let energy = IDLE_SPEED;
     let last = performance.now();
     let frame = 0;
@@ -90,7 +102,7 @@ export default function NeuralField() {
       const tone = (event as CustomEvent<{ tone?: SynapseTone }>).detail?.tone ?? "ion";
       const from = anchor(".composer", { x: width / 2, y: height - 60 });
       const to = anchor(".side-right", { x: width - 40, y: height * 0.35 });
-      pulses = [...pulses.slice(-5), { from, to, path: synapsePath(nodes, from, to), tone, start: performance.now() }];
+      pulses = [...pulses.slice(-5), { from, to, path: synapsePath(view, from, to), tone, start: performance.now() }];
     }
 
     // Świetlny ślad do miejsca, gdzie jest głowa impulsu, i jasna głowa; po dotarciu ślad gaśnie przez 40% czasu przelotu.
@@ -99,7 +111,7 @@ export default function NeuralField() {
       for (const pulse of pulses) {
         const t = (now - pulse.start) / SYNAPSE_MS;
         const fade = t <= 1 ? 1 : 1 - (t - 1) / 0.4;
-        const points = [pulse.from, ...pulse.path.map((i) => nodes[i]).filter(Boolean), pulse.to];
+        const points = [pulse.from, ...pulse.path.map((i) => view[i]).filter(Boolean), pulse.to];
         const color = tones[pulse.tone];
         const steps = 24;
         g.lineWidth = 2;
@@ -142,20 +154,23 @@ export default function NeuralField() {
       // 0 przy spokoju, 1 przy pełnej pracy agenta — steruje jasnością i „oddechem” sieci.
       const heat = staticMode ? STATIC_HEAT : Math.min(1, Math.max(0, (energy - IDLE_SPEED) / 2.6));
       g.clearRect(0, 0, width, height);
+      view = nodes.map((n) => project(n, look));
 
       // Bez ruchu tło to spokojne „gwiazdy” (same węzły z poświatą): przy rzadkich węzłach urwane skrawki linii wyglądałyby jak przypadek.
       if (!staticMode) {
         g.lineWidth = 1;
-        for (const { a, b, alpha } of links(nodes)) {
-          g.strokeStyle = `rgba(${line}, ${alpha * (0.2 + 0.4 * heat) * gain})`;
+        for (const { a, b, alpha } of links(view)) {
+          // Linia jest tak jasna jak jej dalszy koniec: sieć w głębi blednie.
+          const depth = depthAlpha(Math.min(view[a].z, view[b].z));
+          g.strokeStyle = `rgba(${line}, ${alpha * depth * (0.2 + 0.4 * heat) * gain})`;
           g.beginPath();
-          g.moveTo(nodes[a].x, nodes[a].y);
-          g.lineTo(nodes[b].x, nodes[b].y);
+          g.moveTo(view[a].x, view[a].y);
+          g.lineTo(view[b].x, view[b].y);
           g.stroke();
         }
       }
 
-      for (const n of nodes) {
+      for (const n of view) {
         const distance = Math.hypot(n.x - pointer.x, n.y - pointer.y);
         const near = linkAlpha(distance, POINTER_DISTANCE);
         if (near > 0) {
@@ -166,10 +181,17 @@ export default function NeuralField() {
           g.stroke();
         }
         const radius = n.r * (1 + 0.5 * heat + near);
-        g.fillStyle = `rgba(${node}, ${(0.45 + 0.4 * heat + near * 0.3) * gain})`;
+        g.fillStyle = `rgba(${node}, ${(0.45 + 0.4 * heat + near * 0.3) * depthAlpha(n.z) * gain})`;
         g.beginPath();
         g.arc(n.x, n.y, radius, 0, Math.PI * 2);
         g.fill();
+        if (n.z > NEAR_DEPTH) {
+          // Pierwszy plan: miękka poświata nieostrego węzła, tym większa i jaśniejsza, im bliżej.
+          g.fillStyle = `rgba(${node}, ${0.1 * depthAlpha(n.z) * gain})`;
+          g.beginPath();
+          g.arc(n.x, n.y, radius * 3.2, 0, Math.PI * 2);
+          g.fill();
+        }
         if (heat > 0.15) {
           g.fillStyle = `rgba(${line}, ${0.08 * heat * gain})`;
           g.beginPath();
@@ -190,6 +212,8 @@ export default function NeuralField() {
       last = now;
       energy = easeEnergy(energy, speedFor(state), dt);
       stepNodes(nodes, dt, energy, width, height);
+      const onPage = pointer.x >= 0 && pointer.y >= 0 && pointer.x <= width && pointer.y <= height;
+      look = easeLook(look, onPage ? pointerLook(pointer, width, height) : idleLook(now), dt);
       draw();
     }
 
@@ -212,7 +236,10 @@ export default function NeuralField() {
     // bez linii), a włączenie wznawia ją od tego samego miejsca (wracają linie) — układ nie powstaje od nowa, więc nic nie „skacze”.
     function applyMode() {
       staticMode = motionOff();
-      if (staticMode) pulses = [];
+      if (staticMode) {
+        pulses = [];
+        look = { x: 0, y: 0 }; // bez ruchu nie ma paralaksy — zostaje sama różnica rozmiaru i jasności warstw
+      }
       start();
       draw();
     }

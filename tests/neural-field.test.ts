@@ -67,14 +67,14 @@ test("krok: węzły się poruszają, szybciej przy pracy agenta, i odbijają od 
   const travelled = (nodes: typeof calm) => nodes.reduce((sum, node, i) => sum + Math.hypot(node.x - start[i].x, node.y - start[i].y), 0);
   assert.ok(travelled(busy) > travelled(calm) * 3, "w trybie pracy sieć przesuwa się wyraźnie dalej");
 
-  const bounce = [{ x: 1, y: 399, vx: -50, vy: 50, r: 1 }];
+  const bounce = [{ x: 1, y: 399, vx: -50, vy: 50, r: 1, z: 0.5 }];
   for (let i = 0; i < 20; i++) stepNodes(bounce, 0.05, 1, 500, 400);
   assert.ok(bounce[0].x >= 0 && bounce[0].x <= 500 && bounce[0].y >= 0 && bounce[0].y <= 400, "pozostaje w oknie");
   assert.ok(bounce[0].vx > 0 && bounce[0].vy < 0, "kierunki odwrócone po odbiciu");
 });
 
 test("krok: długa przerwa (karta w tle) nie powoduje skoku — dt obcięte do 50 ms", () => {
-  const node = [{ x: 100, y: 100, vx: 20, vy: 0, r: 1 }];
+  const node = [{ x: 100, y: 100, vx: 20, vy: 0, r: 1, z: 0.5 }];
   stepNodes(node, 30, 1, 500, 400);
   assert.ok(Math.abs(node[0].x - 101) < 1e-9, `przesunięcie ${node[0].x - 100}`);
 });

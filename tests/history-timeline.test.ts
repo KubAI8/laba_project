@@ -94,13 +94,13 @@ test("wpis: godzina po lewej, węzeł z rozmiarem w zmiennej CSS, stan „w toku
 
 test("style: linia i węzły na osi, etykieta dnia w kolorze jonu, godzina szara, węzeł w toku bursztynowy, pulsowanie tylko w bloku ruchu, wąski ekran węższa kolumna", () => {
   const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.match(css, /\.timeline-day \{\s*position: relative;\s*padding-left: 92px;/);
-  assert.match(css, /\.timeline-day::before \{[^}]*left: 74px;[^}]*width: 2px;/);
+  assert.match(css, /\.timeline-day \{\s*--tl-gutter: 92px;\s*--tl-line: 74px;\s*position: relative;\s*padding-left: var\(--tl-gutter\);/);
+  assert.match(css, /\.timeline-day::before \{[^}]*left: var\(--tl-line\);[^}]*width: 2px;/);
   assert.match(css, /\.timeline-day-label \{[^}]*text-transform: uppercase;[^}]*color: var\(--ion\);/);
-  assert.match(css, /\.timeline-item::before \{[^}]*left: calc\(-18px - var\(--node, 8px\) \/ 2\);[^}]*width: var\(--node, 8px\);[^}]*border-radius: 50%;/);
+  assert.match(css, /\.timeline-item::before \{[^}]*left: calc\(var\(--tl-line\) - var\(--tl-gutter\) - var\(--node, 8px\) \/ 2\);[^}]*width: var\(--node, 8px\);[^}]*border-radius: 50%;/);
   assert.match(css, /\.timeline-item\[data-running="true"\]::before \{\s*background: var\(--solar\);/);
-  assert.match(css, /\.history-time \{[^}]*left: -92px;[^}]*color: var\(--muted\);/);
-  assert.match(css, /@media \(max-width: 560px\) \{\s*\.timeline-day \{\s*padding-left: 70px;\s*\}\s*\.timeline-day::before \{\s*left: 54px;/);
+  assert.match(css, /\.history-time \{[^}]*left: calc\(var\(--tl-gutter\) \* -1\);[^}]*color: var\(--muted\);/);
+  assert.match(css, /@media \(max-width: 560px\) \{\s*\.timeline-day \{\s*--tl-gutter: 70px;\s*--tl-line: 54px;/);
   const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.match(css.slice(motionAt), /\.timeline-item\[data-running="true"\]::before \{\s*animation: node-pulse 1s ease-in-out infinite;/);
   assert.ok(!/\.timeline[^{]*\{[^}]*animation/.test(css.slice(0, motionAt)), "poza blokiem ruchu brak animacji osi");

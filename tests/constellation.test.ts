@@ -55,7 +55,7 @@ test("style: linie rysują się tylko bez prefers-reduced-motion, a bez ruchu s�
   const css = read("app/nexus.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.match(css.slice(motionAt), /\.kb-link \{\s*stroke-dasharray: 1;\s*animation: kb-draw 0\.9s ease-out both;/);
-  assert.ok(!/stroke-dasharray/.test(css.slice(0, motionAt)), "bez ruchu brak kreskowania (linie pełne)");
+  assert.ok(!/\.kb-link[^{]*\{[^}]*stroke-dasharray/.test(css.slice(0, motionAt)), "bez ruchu brak kreskowania linii konstelacji (linie pełne)");
   assert.match(css, /\.kb-link \{\s*stroke: var\(--ion\);/);
   assert.match(css, /\.kb-core \{\s*fill: var\(--solar\);/);
   assert.match(css, /\.kb-node circle \{\s*fill: var\(--surface-strong\);\s*stroke: var\(--plasma\);/);

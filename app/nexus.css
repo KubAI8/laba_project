@@ -34,7 +34,7 @@
   --aura-a: rgba(94, 242, 255, 0.1);
   --aura-b: rgba(184, 107, 255, 0.12);
   --bg: #04050c;
-  --surface: rgba(9, 14, 32, 0.6);
+  --surface: rgba(9, 14, 32, 0.4);
   --surface-strong: rgba(12, 18, 40, 0.94);
   --border: rgba(110, 200, 255, 0.2);
   --muted: #93a8cc;
@@ -130,6 +130,7 @@ html::before {
   background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 100% 100%;
   background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0;
   border-color: rgba(94, 242, 255, 0.16);
+  backdrop-filter: none; /* bez rozmycia: tło widać pod panelem, a karta graficzna nie przelicza rozmycia pod animowanym tłem w każdej klatce */
   box-shadow: var(--bevel), var(--elev-3), 0 0 0 1px rgba(94, 242, 255, 0.05), 0 0 46px rgba(94, 242, 255, 0.07);
 }
 
@@ -815,6 +816,9 @@ html[data-motion="off"] .composer::after {
   border-color: var(--warn);
   box-shadow: 0 0 14px color-mix(in srgb, var(--warn) 40%, transparent);
 }
+.login-status[data-access="loggedout"] {
+  border-color: var(--muted);
+}
 .login-status[data-access="granted"] {
   box-shadow: 0 0 14px color-mix(in srgb, var(--ion) 45%, transparent);
 }
@@ -966,15 +970,17 @@ html[data-motion="off"] .composer::after {
    obrazów. Ramka pokazuje aktualny widok. Treść okna dostaje z prawej strony zapas, żeby nic nie wchodziło pod pasek; na wąskim
    ekranie mapy nie ma (zabierałaby miejsce). Same elementy nie niosą informacji tylko kolorem — rozróżnia je też obrys i kształt. */
 .chat-wrap {
+  --map-gutter: 26px; /* zapas po prawej stronie okna rozmowy na pasek mapy */
+  --map-right: 22px; /* odległość paska od krawędzi okna */
   position: relative;
 }
 .chat-wrap .chat-box {
-  padding-right: 26px;
+  padding-right: var(--map-gutter);
 }
 .chat-map {
   position: absolute;
   top: 14px;
-  right: 22px;
+  right: var(--map-right);
   bottom: 22px;
   z-index: 4;
   width: 8px;
@@ -1104,8 +1110,10 @@ html[data-motion="off"] .composer::after {
   list-style: none;
 }
 .timeline-day {
+  --tl-gutter: 92px; /* kolumna na godzinę po lewej */
+  --tl-line: 74px; /* położenie pionowej linii osi (od lewej krawędzi dnia) */
   position: relative;
-  padding-left: 92px;
+  padding-left: var(--tl-gutter);
 }
 .timeline-day + .timeline-day {
   margin-top: 18px;
@@ -1115,7 +1123,7 @@ html[data-motion="off"] .composer::after {
   position: absolute;
   top: 6px;
   bottom: -18px;
-  left: 74px;
+  left: var(--tl-line);
   width: 2px;
   background: linear-gradient(180deg, var(--ion), color-mix(in srgb, var(--plasma) 55%, transparent));
 }
@@ -1152,7 +1160,7 @@ html[data-motion="off"] .composer::after {
   content: "";
   position: absolute;
   top: 50%;
-  left: calc(-18px - var(--node, 8px) / 2);
+  left: calc(var(--tl-line) - var(--tl-gutter) - var(--node, 8px) / 2);
   width: var(--node, 8px);
   height: var(--node, 8px);
   margin-top: calc(var(--node, 8px) / -2);
@@ -1167,7 +1175,7 @@ html[data-motion="off"] .composer::after {
 .history-time {
   position: absolute;
   top: 50%;
-  left: -92px;
+  left: calc(var(--tl-gutter) * -1);
   width: 52px;
   margin-top: -0.7em;
   font-family: var(--mono);
@@ -1178,13 +1186,10 @@ html[data-motion="off"] .composer::after {
 }
 @media (max-width: 560px) {
   .timeline-day {
-    padding-left: 70px;
-  }
-  .timeline-day::before {
-    left: 54px;
+    --tl-gutter: 70px;
+    --tl-line: 54px;
   }
   .history-time {
-    left: -70px;
     width: 40px;
     font-size: 10px;
   }
@@ -1316,6 +1321,97 @@ html[data-motion="off"] .composer::after {
   box-shadow: 0 0 8px color-mix(in srgb, var(--ion) 50%, transparent);
 }
 
+/* Rdzeń (app/core-orb.tsx, lib/core-particles.ts): kula z cząstek i pierścieni narysowana na canvasie za całą aplikacją, widoczna przez
+   przezroczyste panele. Leży pod siecią w tle (wcześniej w DOM), nie przechwytuje myszy; rozmiar ustawia skrypt (do 720 px). Ruch rysuje
+   skrypt, więc CSS nie ma animacji — przy wyłączonym ruchu skrypt rysuje jedną statyczną klatkę. */
+.core-orb {
+  position: fixed;
+  top: 46%;
+  left: 50%;
+  z-index: -1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Graf myślenia w prawej kolumnie (app/thought-graph.tsx, lib/thought-graph.ts): PYTANIE → kroki z narzędziami → ODPOWIEDŹ jako schemat SVG.
+   Barwa węzła to rodzaj narzędzia (jon / plazma / słońce jak impulsy sieci w tle), a STAN niesie też kształt: gotowy jest pełny, w toku
+   pulsuje (animacja w bloku ruchu), oczekujący ma tylko przerywany obrys. Podpisy w kolorze szarego tekstu z tokenu (kontrast). */
+.thought-graph {
+  margin: 0 0 12px;
+}
+.thought-graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tg-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ion) 45%, transparent);
+  stroke-width: 1.4;
+}
+.tg-edge[data-state="running"] {
+  stroke: var(--solar);
+  stroke-dasharray: 4 4;
+}
+.tg-edge[data-state="pending"] {
+  stroke: color-mix(in srgb, var(--muted) 55%, transparent);
+  stroke-dasharray: 2 5;
+}
+.tg-node circle {
+  fill: var(--ion);
+  stroke: var(--ion);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tg-node[data-tone="plasma"] circle {
+  fill: var(--plasma);
+  stroke: var(--plasma);
+}
+.tg-node[data-tone="solar"] circle {
+  fill: var(--solar);
+  stroke: var(--solar);
+}
+.tg-node[data-state="running"] circle {
+  filter: drop-shadow(0 0 5px var(--solar));
+}
+.tg-node[data-state="pending"] circle {
+  fill: transparent;
+  stroke-dasharray: 3 3;
+  stroke: var(--muted);
+}
+.tg-node[data-kind="question"] circle,
+.tg-node[data-kind="answer"] circle {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ion) 70%, transparent));
+}
+.tg-node[data-kind="answer"][data-state="pending"] circle {
+  filter: none;
+}
+.tg-node text {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  fill: var(--muted);
+}
+.tg-hidden {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Wyloguj w menu ⚙ to pigułka jak Motyw i Ruch (wiersz „Sesja”), z czerwonym obrysem i tekstem w kolorze błędu (kontrast sprawdza test). */
+.account-logout {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+.account-logout:hover:not(:disabled) {
+  border-color: var(--danger);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
 /* Sigile zamiast emoji: jeden monochromatyczny alfabet znaków geometrycznych w kolorze jonu (emoji to kolorowe obrazki z innej epoki).
    Wymuszony wariant tekstowy, żeby system nie podmienił znaku na kolorowe emoji. W wypełnionym przycisku sigil przyjmuje kolor tekstu. */
 .sigil,
@@ -1373,6 +1469,22 @@ html[data-motion="off"] .composer::after {
   opacity: 0.3;
 }
 
+@keyframes tg-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.65;
+  }
+}
+@keyframes tg-flow {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
 @keyframes spin-angle {
   to {
     --angle: 360deg;
@@ -1543,5 +1655,12 @@ html[data-motion="off"] .composer::after {
   }
   .panel-steps li[data-running="true"]::before {
     animation: node-pulse 1s ease-in-out infinite;
+  }
+  /* Graf myślenia: węzeł kroku w toku pulsuje, a krawędź do niego „płynie” (kreski przesuwają się w stronę węzła). */
+  .tg-node[data-state="running"] circle {
+    animation: tg-pulse 1s ease-in-out infinite;
+  }
+  .tg-edge[data-state="running"] {
+    animation: tg-flow 0.8s linear infinite;
   }
 }

@@ -1,4 +1,5 @@
 import { createClient, goToLogin } from "../lib/auth/client";
+import { LOGOUT_FLAG } from "../lib/access-status";
 import { PALETTE_EVENT } from "../lib/palette";
 
 // Akcje wspólne dla menu ⚙, przycisku „Nowa rozmowa” i palety poleceń.
@@ -10,7 +11,11 @@ export function openCommandPalette(): void {
 
 // Wylogowanie: signOut kasuje sesję (ciasteczka) i unieważnia ją w Supabase. Twarde przejście na /login (goToLogin) wyrzuca z pamięci
 // przeglądarki rozmowę, historię i profil, a replace usuwa chronioną stronę z listy „Wstecz”.
+// Znacznik w sessionStorage mówi ekranowi logowania, że wylogowanie było świadome („Wylogowano”).
 export async function logout(): Promise<void> {
+  try {
+    sessionStorage.setItem(LOGOUT_FLAG, "1");
+  } catch {}
   try {
     await createClient().auth.signOut();
   } finally {

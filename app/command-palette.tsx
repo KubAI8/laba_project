@@ -22,6 +22,8 @@ export default function CommandPalette() {
   const [conversations, setConversations] = useState<SidebarItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const openRef = useRef(false); // aktualny stan okna dla nasłuchu skrótu, który dzięki temu jest podpięty raz
+  openRef.current = open;
 
   const openPalette = useCallback(() => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -34,15 +36,15 @@ export default function CommandPalette() {
     returnFocus.current?.focus();
   }, []);
 
-  // Skrót klawiaturowy: Cmd/Ctrl + K otwiera i zamyka paletę na każdej stronie z dokiem.
+  // Skrót klawiaturowy: Cmd/Ctrl + K otwiera i zamyka paletę na każdej stronie z dokiem (jeden nasłuch na cały czas życia komponentu).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (open) closePalette();
+        if (openRef.current) closePalette();
         else openPalette();
       } else if (
-        !open &&
+        !openRef.current &&
         isSlashShortcut({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, target: event.target as HTMLElement | null })
       ) {
         event.preventDefault();
@@ -51,7 +53,7 @@ export default function CommandPalette() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, openPalette, closePalette]);
+  }, [openPalette, closePalette]);
 
   // Menu ⚙ i wskazówka pod polem wpisywania proszą o otwarcie zdarzeniem (openCommandPalette w app/actions.ts).
   useEffect(() => {

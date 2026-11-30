@@ -9,6 +9,7 @@ import { BOOT_SCRIPT } from "../lib/boot";
 import { MOTION_SCRIPT } from "../lib/motion";
 import AuthWatcher from "./auth-watcher";
 import InlineScript from "./inline-script";
+import CoreOrb from "./core-orb";
 import NeuralField from "./neural-field";
 
 // Kroje NEXUS 2100: Space Grotesk (geometryczny, „techniczny” tekst) i JetBrains Mono (znaczniki systemu). next/font pobiera je przy
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <InlineScript html={BOOT_SCRIPT} />
       </head>
       <body>
+        <CoreOrb />
         <NeuralField />
         <AuthWatcher />
         {children}

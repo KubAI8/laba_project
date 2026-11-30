@@ -9,8 +9,15 @@ export const MIN_MESSAGES = 4;
 export const MIN_OVERFLOW = 1.5;
 const MAX_LABEL = 60;
 
+// Znacznik wiadomości w oknie czatu i selektory do niego — jedno miejsce, bo używają go chat.tsx (przypinanie pytania) i mapa rozmowy.
+// W JSX atrybut jest wpisany wprost (data-message-id), a ten sam napis pilnuje test.
+export const MESSAGE_ID_ATTRIBUTE = "data-message-id";
+export const ALL_MESSAGES_SELECTOR = `[${MESSAGE_ID_ATTRIBUTE}]`;
+export const messageSelector = (id: string): string => `[${MESSAGE_ID_ATTRIBUTE}="${id}"]`;
+
 // Pomiar jednej wiadomości w pikselach (odległość góry od początku treści i wysokość) wraz z tym, co o niej wiemy.
-export type MapItem = { id: string; role: "user" | "assistant"; top: number; height: number; tools: number; image: boolean; text: string };
+// `label` to gotowa podpowiedź (markLabel) — liczy ją komponent z pamięcią podręczną, bo parsowanie odpowiedzi jest najdroższe.
+export type MapItem = { id: string; role: "user" | "assistant"; top: number; height: number; tools: number; image: boolean; label: string };
 
 // Znacznik do narysowania: pozycja i wysokość jako ułamki całej treści (0–1).
 export type Mark = { id: string; role: "user" | "assistant"; top: number; height: number; tools: boolean; image: boolean; label: string };
@@ -38,9 +45,28 @@ export function buildMarks(items: MapItem[], contentHeight: number): Mark[] {
       height: Math.min(clamp01(item.height / contentHeight), 1 - top),
       tools: item.tools > 0,
       image: item.image,
-      label: markLabel(item.role, item.text, item.image),
+      label: item.label,
     };
   });
+}
+
+// Czy nowe znaczniki są takie same jak poprzednie — wtedy komponent zostawia stary stan i nie renderuje przycisków od nowa.
+export function sameMarks(a: Mark[], b: Mark[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((mark, i) => {
+      const other = b[i];
+      return (
+        mark.id === other.id &&
+        mark.role === other.role &&
+        mark.top === other.top &&
+        mark.height === other.height &&
+        mark.tools === other.tools &&
+        mark.image === other.image &&
+        mark.label === other.label
+      );
+    })
+  );
 }
 
 // Ramka widoku: gdzie w całej rozmowie jest teraz okno (ułamki 0–1; poza treścią, np. w odstępie, jest przycięta do niej).
