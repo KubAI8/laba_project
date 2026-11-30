@@ -1463,10 +1463,15 @@ html[data-motion="off"] .composer::after {
   text-decoration: none;
 }
 
+/* Logowanie: karta przezroczysta jak panele w czacie (.panel): bez rozmycia tło widać pod kartą, a słabsza poświata nie zamalowuje
+   jej wnętrza na fioletowo. */
+.login {
+  backdrop-filter: none;
+}
 /* Logowanie: poświata w kolorach jon–plazma–słońce. */
 .login::before {
   background: linear-gradient(135deg, var(--ion), var(--plasma), var(--solar));
-  opacity: 0.3;
+  opacity: 0.14;
 }
 
 @keyframes tg-pulse {
