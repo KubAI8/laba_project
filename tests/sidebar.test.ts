@@ -36,7 +36,7 @@ test("pasek boczny: rozmowa bez wiadomości ma tylko datę, a lista jest ucięta
 test("endpoint listy rozmów: sesja przed bazą, brak bazy to 503, błąd odczytu to 502 bez szczegółów, odpowiedź bez cache", () => {
   const route = readFileSync(new URL("../app/api/conversations/route.ts", import.meta.url), "utf8");
   const session = route.indexOf("await requireSession()");
-  assert.ok(session > 0 && session < route.indexOf("getSupabase()"), "sesja sprawdzana przed dotknięciem bazy");
+  assert.ok(session > 0 && session < route.indexOf("getUserDb()"), "sesja sprawdzana przed dotknięciem bazy");
   assert.match(route, /status: 503/);
   assert.match(route, /status: 502/);
   assert.match(route, /"Cache-Control": "no-store"/);

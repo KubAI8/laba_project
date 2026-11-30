@@ -13,7 +13,7 @@ test("logowanie: po sukcesie powrót na stronę, na którą szedłeś (?next=, t
 test("strona: ?c=<rozmowa> otwiera wskazaną rozmowę, a bez niego wraca ostatnia (tam, gdzie skończyła się sesja)", () => {
   const page = read("app/page.tsx");
   assert.match(page, /if \(isConversationId\(requested\)\) \{[\s\S]*conversationId = requested;/);
-  assert.match(page, /\} else if \(supabase\) \{\s*const last = await loadLastConversation\(supabase\);\s*conversationId = last\?\.id;\s*messages = last\?\.messages \?\? \[\];/);
+  assert.match(page, /\} else if \(userDb\) \{\s*const last = await loadLastConversation\(userDb\);\s*conversationId = last\?\.id;\s*messages = last\?\.messages \?\? \[\];/);
 });
 
 test("nowa, pusta rozmowa (z holo-kartami) nadal jest pod ręką: przycisk „Nowa rozmowa” i paleta poleceń", () => {

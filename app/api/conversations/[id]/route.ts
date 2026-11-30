@@ -1,4 +1,5 @@
 import { requireSession } from "../../../../lib/auth/user";
+import { getUserDb } from "../../../../lib/auth/user-db";
 import {
   RENAME_MAX,
   deleteConversation,
@@ -7,7 +8,6 @@ import {
   normalizeTitle,
   renameConversation,
 } from "../../../../lib/conversations";
-import { getSupabase } from "../../../../lib/supabase";
 
 // PATCH (zmiana nazwy) i DELETE (usunięcie z wiadomościami) mają ten sam początek: sesja, poprawne id, baza.
 async function guard(params: Promise<{ id: string }>) {
@@ -17,7 +17,7 @@ async function guard(params: Promise<{ id: string }>) {
   if (!isConversationId(id)) {
     return { response: Response.json({ ok: false, message: "Niepoprawny identyfikator rozmowy." }, { status: 400 }) };
   }
-  const supabase = getSupabase();
+  const supabase = await getUserDb();
   if (!supabase) return { response: Response.json({ ok: false, message: "Brak połączenia z bazą." }, { status: 503 }) };
   return { id, supabase };
 }
@@ -66,7 +66,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params;
   if (!isConversationId(id)) return Response.json({ ok: false, message: "Niepoprawny identyfikator rozmowy." }, { status: 400 });
-  const supabase = getSupabase();
+  const supabase = await getUserDb();
   if (!supabase) return Response.json({ ok: false, message: "Brak połączenia z bazą." }, { status: 503 });
 
   try {

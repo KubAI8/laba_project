@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { UIMessage } from "ai";
 import { redirect } from "next/navigation";
 import { getUser } from "../lib/auth/user";
+import { getUserDb } from "../lib/auth/user-db";
 import { tomorrowWarsaw } from "../lib/travel";
 import { isConversationId, loadConversationView, loadLastConversation } from "../lib/conversations";
 import { getSupabase } from "../lib/supabase";
@@ -34,18 +35,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ [
   let loadFailed = false;
 
   // Odczyt z bazy dopiero po sprawdzeniu sesji. Brak bazy albo błąd = pusty czat, bez wywrotki strony.
+  // Dwa klienty: rozmowy i profil czyta klient ZALOGOWANEJ OSOBY (userDb: baza oddaje tylko jej wiersze, RLS), a bazę wiedzy, wspólną
+  // dla wszystkich, klient serwera z kluczem secret (supabase).
+  const userDb = await getUserDb();
   const supabase = getSupabase();
   // Imię z profilu do powitania — czytane równolegle z rozmową, a błąd odczytu to po prostu brak imienia.
-  const profilePromise = loadProfile(supabase);
+  const profilePromise = loadProfile(userDb);
   // Liczba dokumentów do sekwencji startu: brak bazy albo błąd = null („NIEDOSTĘPNA”), nigdy wywrotka strony.
   const documentsPromise = countDocuments(supabase);
   try {
     if (isConversationId(requested)) {
-      // Id spoza bazy to po prostu nowa rozmowa (tak działa „Nowa rozmowa”): pusta, dopóki nic nie wyślesz.
+      // Id spoza bazy (albo cudze id) to po prostu nowa rozmowa (tak działa „Nowa rozmowa”): pusta, dopóki nic nie wyślesz.
       conversationId = requested;
-      if (supabase) ({ messages, running, pendingText } = await loadConversationView(supabase, requested));
-    } else if (supabase) {
-      const last = await loadLastConversation(supabase);
+      if (userDb) ({ messages, running, pendingText } = await loadConversationView(userDb, requested));
+    } else if (userDb) {
+      const last = await loadLastConversation(userDb);
       conversationId = last?.id;
       messages = last?.messages ?? [];
     }

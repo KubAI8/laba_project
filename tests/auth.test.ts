@@ -67,7 +67,7 @@ test("endpointy: każdy handler najpierw sprawdza zalogowanego użytkownika, zan
         ...["await requireSession()", "await guard("].map((marker) => (body.includes(marker) ? body.indexOf(marker) : Infinity)),
       );
       assert.ok(Number.isFinite(gate), `${file}: handler sprawdza sesję`);
-      for (const touch of ["getSupabase(", "req.json(", "req.formData(", "streamText(", "generateText(", "generateObject(", "fetch(", "await params"]) {
+      for (const touch of ["getSupabase(", "getUserDb(", "req.json(", "req.formData(", "streamText(", "generateText(", "generateObject(", "fetch(", "await params"]) {
         const at = body.indexOf(touch);
         assert.ok(at === -1 || at > gate, `${file}: ${touch} dopiero po sprawdzeniu sesji`);
       }

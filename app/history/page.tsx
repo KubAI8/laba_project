@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
+import { getUserDb } from "../../lib/auth/user-db";
 import { formatMessageCount, listConversations, type ConversationSummary } from "../../lib/conversations";
 import { groupByDay, nodeSize, timeLabel } from "../../lib/history-timeline";
-import { getSupabase } from "../../lib/supabase";
 import NewConversationButton from "../new-conversation-button";
 import SiteNav from "../site-nav";
 import AutoRefresh from "./auto-refresh";
@@ -17,7 +17,7 @@ export default async function HistoryPage() {
 
   let conversations: ConversationSummary[] = [];
   let failed = false;
-  const supabase = getSupabase();
+  const supabase = await getUserDb();
   if (supabase) {
     try {
       conversations = await listConversations(supabase);

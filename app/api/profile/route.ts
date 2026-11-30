@@ -1,12 +1,12 @@
 import { requireSession } from "../../../lib/auth/user";
+import { getUserDb } from "../../../lib/auth/user-db";
 import { clearProfile, removeProfileEntry, saveProfile } from "../../../lib/profile";
-import { getSupabase } from "../../../lib/supabase";
 
 // Strona /profile: poprawianie i usuwanie pozycji profilu. Każde żądanie zaczyna się od sprawdzenia sesji.
 async function guard() {
   const denied = await requireSession();
   if (denied) return { response: denied };
-  const supabase = getSupabase();
+  const supabase = await getUserDb();
   if (!supabase) return { response: Response.json({ ok: false, message: "Brak połączenia z bazą." }, { status: 503 }) };
   return { supabase };
 }

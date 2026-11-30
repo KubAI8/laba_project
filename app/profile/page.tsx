@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
+import { getUserDb } from "../../lib/auth/user-db";
 import { profileRows, readProfile, type Profile } from "../../lib/profile";
-import { getSupabase } from "../../lib/supabase";
 import SiteNav from "../site-nav";
 import { identityCard } from "../../lib/profile-card";
 import ProfileCard from "../profile-card";
@@ -13,7 +13,7 @@ export default async function ProfilePage() {
 
   let profile: Profile = { name: null, preferences: {} };
   let failed = false;
-  const supabase = getSupabase();
+  const supabase = await getUserDb();
   if (supabase) {
     try {
       profile = await readProfile(supabase);

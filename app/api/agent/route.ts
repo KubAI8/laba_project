@@ -8,7 +8,9 @@ import {
   toUIMessageStream,
 } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSession } from "../../../lib/auth/user";
+import { getUserDb } from "../../../lib/auth/user-db";
 import { MAX_MESSAGE_LENGTH, hasOnlyConversationRoles, readAnalyzeMessage } from "../../../lib/request-guards";
 import { describeModelError, findInvalidImagePart, IMAGE_MODEL_ID } from "../../../lib/images";
 import { LAST_STEP_INSTRUCTIONS, MAX_STEPS, STUDIO_NOVA_INSTRUCTIONS } from "../../../lib/chat-instructions";
@@ -110,18 +112,24 @@ async function chat(
   // Praca w tle: od teraz odpowiedź kończy się na serwerze nawet po zmianie rozmowy, F5 albo zamknięciu karty.
   // Bez bazy (albo gdy zapis stanu się nie uda) wracamy do dawnego trybu: zerwane połączenie przerywa odpowiedź.
   let run: ReturnType<typeof watchRun> | null = null;
-  const supabase = getSupabase();
+  // Rozmowy, wiadomości i profil zapisuje klient ZALOGOWANEJ OSOBY (baza pilnuje, żeby widziała i zmieniała tylko swoje wiersze).
+  // Tworzony raz, zaraz po bramce sesji: nie czyta ciasteczek, więc działa też po wysłaniu odpowiedzi (praca w tle, zapis na końcu).
+  const userDb = await getUserDb();
   const question = messages.at(-1);
   const questionText = question?.role === "user" ? messageContent(question) : "";
-  if (supabase && conversationId && questionText) {
+  if (userDb && conversationId && questionText) {
     try {
-      const started = await startRun(supabase, { conversationId, title: titleFromText(questionText), pendingText: questionText });
+      const started = await startRun(userDb, { conversationId, title: titleFromText(questionText), pendingText: questionText });
+      if (started === "foreign") {
+        // Id rozmowy wymyśla przeglądarka; to należy do kogoś innego. 404, żeby nie zdradzać, że taka rozmowa istnieje.
+        return new Response("Nie znaleziono tej rozmowy.", { status: 404 });
+      }
       if (started === "busy") {
         return new Response("Agent nadal odpowiada na poprzednią wiadomość w tej rozmowie. Poczekaj na odpowiedź albo kliknij Stop.", {
           status: 409,
         });
       }
-      const watcher = watchRun(supabase, conversationId, MAX_TASK_MS + RUN_GUARD_EXTRA_MS);
+      const watcher = watchRun(userDb, conversationId, MAX_TASK_MS + RUN_GUARD_EXTRA_MS);
       run = watcher;
       // Funkcja nie może zasnąć, zanim odpowiedź zostanie zapisana, także gdy przeglądarka już się rozłączyła.
       after(() => watcher.done);
@@ -131,7 +139,7 @@ async function chat(
   }
 
   try {
-    return await streamChat({ req, messages, conversationId, run, apiKey, model });
+    return await streamChat({ req, messages, conversationId, run, apiKey, model, userDb });
   } catch (error) {
     await run?.end(); // błąd przed startem strumienia nie może zostawić rozmowy „w toku”
     throw error;
@@ -145,6 +153,7 @@ async function streamChat({
   run,
   apiKey,
   model,
+  userDb,
 }: {
   req: Request;
   messages: UIMessage[];
@@ -152,11 +161,13 @@ async function streamChat({
   run: ReturnType<typeof watchRun> | null;
   apiKey: string;
   model: string;
+  userDb: SupabaseClient | null;
 }) {
-  // Profil użytkownika z bazy, wczytywany przed każdą odpowiedzią (sesja już sprawdzona wyżej).
+  // Profil ZALOGOWANEJ OSOBY z bazy (jeden wiersz na użytkownika; klient userDb widzi tylko jej wiersz), wczytywany przed każdą odpowiedzią.
   // Brak bazy lub wiersza = pusty profil. Trafia do instrukcji jako dane, nie polecenia.
+  const profileNote = profileInstructions(await loadProfile(userDb));
+  // Baza wiedzy jest na razie wspólna dla wszystkich i czytana kluczem secret (tabele documents i chunks nie mają polityk dla użytkowników).
   const db = getSupabase();
-  const profileNote = profileInstructions(await loadProfile(db));
 
   const openrouter = createOpenRouter({ apiKey });
   // Kurs USD/PLN do pokazania kosztu w złotówkach (z pamięci — NBP odpytywany raz dziennie).
@@ -189,7 +200,7 @@ async function streamChat({
     kalkulator,
     czas,
     notatki,
-    zapiszProfil: createProfileTool(db),
+    zapiszProfil: createProfileTool(userDb),
     searchKnowledge: createKnowledgeTool(db, getQueryEmbedder()),
     zacheta: createZachetaTool(db),
     diagnostyka: createDiagnosticsTool({ modelId: model, maxSteps: MAX_STEPS, toolNames: () => Object.keys(tools) }),
@@ -241,14 +252,13 @@ async function streamChat({
       // Błąd bazy nie psuje czatu — odpowiedź i tak już dotarła do przeglądarki. Na końcu zawsze zamykamy pracę w tle.
       onEnd: async ({ responseMessage }) => {
         try {
-          const supabase = getSupabase();
           const question = messages.at(-1);
-          if (supabase && conversationId && question?.role === "user") {
-            const saved = await saveExchange(supabase, { conversationId, user: question, assistant: responseMessage });
+          if (userDb && conversationId && question?.role === "user") {
+            const saved = await saveExchange(userDb, { conversationId, user: question, assistant: responseMessage });
             // Tytuł z modelu dopiero po pierwszej odpowiedzi i bez opóźniania odpowiedzi: dokańcza się już po jej wysłaniu.
             if (saved.firstExchange && run) {
               run.track(
-                nameConversation(supabase, {
+                nameConversation(userDb, {
                   model: openrouter(model),
                   conversationId,
                   question: messageContent(question),

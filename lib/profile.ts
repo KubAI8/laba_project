@@ -348,6 +348,7 @@ function objectOrEmpty(value: unknown): Record<string, unknown> {
 async function saveNow(
   supabase: SupabaseClient,
   update: { imie?: string; fakty?: Record<string, string> },
+  retried = false,
 ): Promise<SaveResult> {
   const { name, rejection: nameRejection } = screenName(update.imie);
   const { accepted, rejected } = screenFacts(update.fakty);
@@ -378,8 +379,13 @@ async function saveNow(
     if (updated.error) throw updated.error;
   } else {
     // name bywa kolumną „not null” — bez imienia zapisujemy pusty tekst, który przy odczycie liczy się jako brak.
+    // user_id (wypełniany przez bazę) jest unikalny: dwa pierwsze zapisy naraz (np. dwie karty) dają błąd 23505 u drugiego. Wtedy wiersz
+    // już jest, więc powtarzamy całość raz — tym razem odczyt go znajdzie i zapis będzie aktualizacją.
     const inserted = await supabase.from("user_profiles").insert({ name: name ?? "", preferences: merged });
-    if (inserted.error) throw inserted.error;
+    if (inserted.error) {
+      if (inserted.error.code === "23505" && !retried) return saveNow(supabase, update, true);
+      throw inserted.error;
+    }
   }
   return {
     ...(name !== undefined ? { imie: name } : {}),

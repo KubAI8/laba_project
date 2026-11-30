@@ -1,5 +1,5 @@
 import { requireSession } from "../../../lib/auth/user";
-import { getSupabase } from "../../../lib/supabase";
+import { getUserDb } from "../../../lib/auth/user-db";
 import { listConversations } from "../../../lib/conversations";
 import { toSidebarItems } from "../../../lib/sidebar";
 
@@ -9,7 +9,7 @@ export async function GET() {
   const denied = await requireSession();
   if (denied) return denied;
 
-  const db = getSupabase();
+  const db = await getUserDb();
   if (!db) return Response.json({ ok: false, message: "Brak połączenia z bazą." }, { status: 503 });
 
   try {

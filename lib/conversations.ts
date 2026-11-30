@@ -88,6 +88,11 @@ export async function saveExchange(
     .from("conversations")
     .upsert({ id: conversationId, title: titleFromText(userContent) }, { onConflict: "id", ignoreDuplicates: true });
   if (created.error) throw created.error;
+  // Id rozmowy wymyśla przeglądarka. Gdy należy do kogoś innego, upsert z ignoreDuplicates nic nie robi i nie zgłasza błędu, a wiadomość
+  // (z naszym user_id) trafiłaby do cudzej rozmowy. Baza zwraca nam tylko własne wiersze, więc brak wiersza = cudze id: nie zapisujemy.
+  const owned = await supabase.from("conversations").select("id").eq("id", conversationId).maybeSingle();
+  if (owned.error) throw owned.error;
+  if (!owned.data) throw new Error("Rozmowa nie należy do zalogowanej osoby — nic nie zapisano.");
 
   for (let attempt = 1; ; attempt++) {
     const last = await supabase

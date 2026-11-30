@@ -18,10 +18,12 @@ export function isFreshRun(runningSince: unknown, now: number = Date.now()): boo
 
 // Oznacza początek pracy nad pytaniem. „busy” = w tej rozmowie agent jeszcze odpowiada na poprzednie pytanie —
 // dwie odpowiedzi naraz pomieszałyby kolejność wiadomości. (Odczyt i zapis to dwa zapytania; przy jednym użytkowniku wystarcza.)
+// „foreign” = rozmowa o tym id należy do kogoś innego (id wymyśla przeglądarka): baza pokazuje nam tylko własne wiersze, więc jej
+// nie widać, a upsert z ignoreDuplicates niczego nie zgłasza. Wtedy nic nie zaczynamy.
 export async function startRun(
   supabase: SupabaseClient,
   { conversationId, title, pendingText }: { conversationId: string; title: string; pendingText: string },
-): Promise<"started" | "busy"> {
+): Promise<"started" | "busy" | "foreign"> {
   const created = await supabase
     .from("conversations")
     .upsert({ id: conversationId, title }, { onConflict: "id", ignoreDuplicates: true });
@@ -29,7 +31,8 @@ export async function startRun(
 
   const state = await supabase.from("conversations").select("running_since").eq("id", conversationId).maybeSingle();
   if (state.error) throw state.error;
-  if (isFreshRun(state.data?.running_since)) return "busy";
+  if (!state.data) return "foreign";
+  if (isFreshRun(state.data.running_since)) return "busy";
 
   const marked = await supabase
     .from("conversations")
