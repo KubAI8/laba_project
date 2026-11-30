@@ -1,4 +1,4 @@
-import { requireSession } from "../../../lib/session";
+import { requireSession } from "../../../lib/auth/user";
 import { clearProfile, removeProfileEntry, saveProfile } from "../../../lib/profile";
 import { getSupabase } from "../../../lib/supabase";
 

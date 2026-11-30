@@ -102,14 +102,14 @@ test("logowanie: pływająca karta ze szkła z poświatą, wynurzaniem tylko bez
   assert.match(login, /\.login \.btn:disabled \{\s*opacity: 0\.62;/);
   assert.match(login, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.login \{[^}]*animation: login-in/);
   assert.equal([...login.matchAll(/animation:\s*login-in/g)].length, 1, "animacja logowania tylko w bloku z zabezpieczeniem");
-  const component = readFileSync(new URL("../app/login.tsx", import.meta.url), "utf8");
+  const component = readFileSync(new URL("../app/login/login-form.tsx", import.meta.url), "utf8");
   assert.match(component, /<main className="login">/);
   // Przełącznik motywu (i ruchu) siedzi w kółku ustawień AccountMenu, tym samym co na innych stronach, tylko bez „Wyloguj”.
   assert.match(component, /<AccountMenu withLogout=\{false\} \/>/);
 });
 
 test("logowanie: podgląd hasła to klasyczna ikona oka (SVG), a nie emoji, z etykietą i stanem dla czytników ekranu", () => {
-  const component = readFileSync(new URL("../app/login.tsx", import.meta.url), "utf8");
+  const component = readFileSync(new URL("../app/login/login-form.tsx", import.meta.url), "utf8");
   assert.ok(!component.includes("👁") && !component.includes("🙈"), "bez emoji");
   assert.match(component, /className="password-toggle"/);
   assert.match(component, /aria-label=\{showPassword \? "Ukryj hasło" : "Pokaż hasło"\}/);

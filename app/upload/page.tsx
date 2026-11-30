@@ -1,15 +1,13 @@
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, isValidSession } from "../../lib/session";
+import { redirect } from "next/navigation";
+import { getUser } from "../../lib/auth/user";
 import { getSupabase } from "../../lib/supabase";
 import { formatAddedAt, listDocuments } from "../../lib/knowledge";
-import Login from "../login";
 import SiteNav from "../site-nav";
 import UploadForm, { type ListedDocument } from "./upload-form";
 
 // Wklejanie dokumentów do bazy wiedzy — tylko po zalogowaniu (lista dokumentów też). Zapis i usuwanie idą przez /api/knowledge.
 export default async function UploadPage() {
-  const cookieStore = await cookies();
-  if (!isValidSession(cookieStore.get(SESSION_COOKIE)?.value)) return <Login />;
+  if (!(await getUser())) redirect("/login");
 
   let documents: ListedDocument[] = [];
   let failed = false;

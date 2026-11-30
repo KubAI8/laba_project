@@ -7,6 +7,7 @@ import "./nexus.css";
 import { THEME_SCRIPT } from "../lib/theme";
 import { BOOT_SCRIPT } from "../lib/boot";
 import { MOTION_SCRIPT } from "../lib/motion";
+import AuthWatcher from "./auth-watcher";
 import InlineScript from "./inline-script";
 import NeuralField from "./neural-field";
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <NeuralField />
+        <AuthWatcher />
         {children}
       </body>
     </html>

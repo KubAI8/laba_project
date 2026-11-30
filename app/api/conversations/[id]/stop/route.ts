@@ -1,4 +1,4 @@
-import { requireSession } from "../../../../../lib/session";
+import { requireSession } from "../../../../../lib/auth/user";
 import { isConversationId } from "../../../../../lib/conversations";
 import { requestStop } from "../../../../../lib/conversation-runs";
 import { getSupabase } from "../../../../../lib/supabase";

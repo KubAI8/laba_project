@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE, isValidSession } from "../../lib/session";
+import { redirect } from "next/navigation";
+import { getUser } from "../../lib/auth/user";
 import { formatMessageCount, listConversations, type ConversationSummary } from "../../lib/conversations";
 import { groupByDay, nodeSize, timeLabel } from "../../lib/history-timeline";
 import { getSupabase } from "../../lib/supabase";
-import Login from "../login";
 import NewConversationButton from "../new-conversation-button";
 import SiteNav from "../site-nav";
 import AutoRefresh from "./auto-refresh";
@@ -14,8 +13,7 @@ import HistoryItem from "./history-item";
 // Historia jako oś czasu: rozmowy pogrupowane po dniach (lib/history-timeline.ts), z godziną po lewej i węzłem na pionowej linii.
 // Lista zapisanych rozmów — tylko po zalogowaniu. Dane czyta serwer, przeglądarka dostaje gotowy HTML.
 export default async function HistoryPage() {
-  const cookieStore = await cookies();
-  if (!isValidSession(cookieStore.get(SESSION_COOKIE)?.value)) return <Login />;
+  if (!(await getUser())) redirect("/login");
 
   let conversations: ConversationSummary[] = [];
   let failed = false;

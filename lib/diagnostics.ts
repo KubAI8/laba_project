@@ -3,7 +3,7 @@ import { z } from "zod";
 import { fetchedAt } from "./current-time.ts";
 
 // Zmienne, bez których aplikacja nie działa. Narzędzie mówi tylko „tak”/„nie” — nigdy nie zwraca wartości.
-export const REQUIRED_ENV = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL", "CHAT_PASSWORD", "SESSION_SECRET"] as const;
+export const REQUIRED_ENV = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] as const;
 
 export function envStatus(env: Record<string, string | undefined> = process.env) {
   return Object.fromEntries(REQUIRED_ENV.map((name) => [name, env[name]?.trim() ? "tak" : "nie"]));

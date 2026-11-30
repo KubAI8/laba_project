@@ -1,4 +1,4 @@
-import { requireSession } from "../../../lib/session";
+import { requireSession } from "../../../lib/auth/user";
 import { findPlace } from "../../../lib/weather";
 import { placeSummary, travelCardTasks } from "../../../lib/travel";
 

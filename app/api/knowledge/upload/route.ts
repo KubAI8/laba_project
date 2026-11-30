@@ -1,5 +1,5 @@
 import { embedMany } from "ai";
-import { requireSession } from "../../../../lib/session";
+import { requireSession } from "../../../../lib/auth/user";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
 import { findDocumentsByTitle, saveDocumentText, validateUpload } from "../../../../lib/knowledge";

@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { requireSession } from "../../../lib/session";
+import { requireSession } from "../../../lib/auth/user";
 import { validateImageDataUrl } from "../../../lib/images";
 import { extractDocument } from "../../../lib/extract-document";
 import { getUsdPlnRate } from "../../../lib/cost";

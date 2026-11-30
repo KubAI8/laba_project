@@ -1,4 +1,4 @@
-import { requireSession } from "../../../../../lib/session";
+import { requireSession } from "../../../../../lib/auth/user";
 import { getSupabase } from "../../../../../lib/supabase";
 import { deleteDocument } from "../../../../../lib/knowledge";
 

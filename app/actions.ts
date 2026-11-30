@@ -1,3 +1,4 @@
+import { createClient, goToLogin } from "../lib/auth/client";
 import { PALETTE_EVENT } from "../lib/palette";
 
 // Akcje wspólne dla menu ⚙, przycisku „Nowa rozmowa” i palety poleceń.
@@ -7,10 +8,14 @@ export function openCommandPalette(): void {
   window.dispatchEvent(new Event(PALETTE_EVENT));
 }
 
-// Wylogowanie: serwer kasuje sesję, a przeładowanie pokazuje ekran logowania.
+// Wylogowanie: signOut kasuje sesję (ciasteczka) i unieważnia ją w Supabase. Twarde przejście na /login (goToLogin) wyrzuca z pamięci
+// przeglądarki rozmowę, historię i profil, a replace usuwa chronioną stronę z listy „Wstecz”.
 export async function logout(): Promise<void> {
-  await fetch("/api/logout", { method: "POST" });
-  window.location.reload();
+  try {
+    await createClient().auth.signOut();
+  } finally {
+    goToLogin();
+  }
 }
 
 // Nowa rozmowa = adres z nowym identyfikatorem: czat montuje się od nowa, a stara rozmowa zostaje w bazie.
