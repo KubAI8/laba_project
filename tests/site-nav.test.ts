@@ -21,11 +21,14 @@ test("nawigacja: czat, historia, profil i podróże używają wspólnego SiteNav
 
 test("nawigacja: dok ma tylko strony w stałej kolejności, a motyw i wylogowanie są w menu konta", () => {
   const nav = read("app/site-nav.tsx");
-  const order = ['label: "Czat"', 'label: "Historia"', 'label: "Baza wiedzy"', 'label: "Profil"', "<ThemeToggle />", "Wyloguj"].map((text) => nav.indexOf(text));
+  const order = ['label: "Czat"', 'label: "Historia"', 'label: "Baza wiedzy"', "<ThemeToggle />", "Wyloguj"].map((text) => nav.indexOf(text));
   assert.ok(order.every((index) => index >= 0), "wszystkie pozycje są w pasku");
-  assert.deepEqual([...order].sort((a, b) => a - b), order, "kolejność: Czat, Historia, Baza wiedzy, Profil, a dalej motyw i wylogowanie w menu konta");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "kolejność: Czat, Historia, Baza wiedzy, a dalej motyw i wylogowanie w menu konta");
+  assert.ok(!nav.includes('label: "Profil"'), "profil nie jest zwykłą pozycją doku — prowadzi do niego chip z avatarem i imieniem");
   const links = nav.slice(nav.indexOf("export default function SiteNav"));
-  assert.ok(links.indexOf("LINKS.map") < links.indexOf("<AccountMenu />"), "menu konta jest po linkach stron, na końcu doku");
+  const chip = links.indexOf('<ProfileChip active={current === "profile"} />');
+  assert.ok(links.indexOf("LINKS.map") < chip && chip < links.indexOf("<AccountMenu />"), "strony, potem chip profilu, a menu konta na końcu doku");
+  assert.match(nav, /function ProfileChip[\s\S]*?href="\/profile"[\s\S]*?aria-current=\{active \? "page" : undefined\}/, "chip prowadzi do profilu i świeci jak bieżąca strona");
   // Motyw i wylogowanie nie są linkami w doku — siedzą w menu „⚙” (komponent AccountMenu).
   const account = nav.slice(nav.indexOf("function AccountMenu("), nav.indexOf("export default function SiteNav"));
   assert.ok(account.includes("<ThemeToggle />") && account.includes('title="Wyloguj"'), "AccountMenu zawiera motyw i wylogowanie");

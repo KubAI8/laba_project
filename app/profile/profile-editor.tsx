@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import RowMenu from "../row-menu";
+import { PROFILE_UPDATED_EVENT } from "../../lib/auth/display";
 
 type Entry = { key: string; label: string; hint?: string; value: string | null };
 
@@ -115,6 +116,8 @@ export default function ProfileEditor({ name, core, other }: { name: string | nu
         return false;
       }
       router.refresh();
+      // Dok (chip z imieniem) czyta profil od nowa — nowe imię widać od razu, bez przeładowania strony.
+      window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT));
       return true;
     } catch {
       setError("Brak połączenia z serwerem. Spróbuj ponownie.");

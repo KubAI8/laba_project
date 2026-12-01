@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "../lib/auth/client";
-import { accountDisplay, type AccountDisplay } from "../lib/auth/display";
+import { PROFILE_UPDATED_EVENT, accountDisplay, type AccountDisplay } from "../lib/auth/display";
 import ThemeToggle from "./theme-toggle";
 import MotionToggle from "./motion-toggle";
 import CommandPalette from "./command-palette";
@@ -18,8 +18,8 @@ const LINKS: { page: NavPage; href: string; label: string; icon: string; title: 
   { page: "chat", href: "/", label: "Czat", icon: "◈", title: "Czat z agentem (ostatnia rozmowa)" },
   { page: "history", href: "/history", label: "Historia", icon: "◷", title: "Zapisane rozmowy" },
   { page: "upload", href: "/upload", label: "Baza wiedzy", icon: "▤", title: "Dodaj dokument do bazy wiedzy" },
-  { page: "profile", href: "/profile", label: "Profil", icon: "◎", title: "Co agent o Tobie pamięta" },
 ];
+// Profil nie jest zwykłą pozycją doku: prowadzi do niego chip z avatarem i imieniem zalogowanej osoby (ProfileChip niżej).
 
 // Menu „⚙”: narzędzia konta, a nie nawigacja — motyw i wylogowanie. Zamyka się po kliknięciu poza menu i klawiszem Escape.
 // withLogout = false na ekranie logowania: to samo kółko ustawień (Motyw, Ruch), tylko bez przycisku wylogowania.
@@ -98,30 +98,63 @@ export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
   );
 }
 
-// Zalogowana osoba do nagłówka: imię i avatar z konta Google, a przy koncie e-mail sam adres (lib/auth/display.ts).
-// To wyłącznie podpis w interfejsie — o dostępie decyduje serwer, więc wystarczy lokalny odczyt sesji (getSession),
-// bez zapytania do sieci. Przed odczytem pole jest puste.
+// Zalogowana osoba do doku: avatar z konta Google i samo imię — z profilu, a bez niego z Google albo z adresu e-mail (lib/auth/display.ts).
+// To wyłącznie podpis w interfejsie: sesję czytamy lokalnie (getSession), a imię z własnego wiersza profilu klientem przeglądarki
+// zalogowanej osoby (baza oddaje tylko jej wiersz, RLS). Po zmianie profilu (zdarzenie PROFILE_UPDATED_EVENT) czytamy od nowa.
 function useSignedInAccount() {
   const [account, setAccount] = useState<AccountDisplay | null>(null);
   useEffect(() => {
     let cancelled = false;
-    createClient()
-      .auth.getSession()
-      .then(({ data }) => {
-        if (!cancelled) setAccount(accountDisplay(data.session?.user));
-      })
-      .catch(() => {});
+    const load = async () => {
+      try {
+        const supabase = createClient();
+        const [{ data }, profile] = await Promise.all([
+          supabase.auth.getSession(),
+          supabase.from("user_profiles").select("name").maybeSingle(),
+        ]);
+        const name = typeof profile.data?.name === "string" ? profile.data.name : null;
+        if (!cancelled) setAccount(accountDisplay(data.session?.user, name));
+      } catch {
+        // brak sieci albo bazy: dok zostaje z napisem „Profil”
+      }
+    };
+    void load();
+    window.addEventListener(PROFILE_UPDATED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(PROFILE_UPDATED_EVENT, load);
     };
   }, []);
   return account;
 }
 
+// Chip profilu w doku: avatar (albo inicjał w pierścieniu) i imię; prowadzi do strony profilu i jego edycji.
+function ProfileChip({ active }: { active: boolean }) {
+  const account = useSignedInAccount();
+  return (
+    <Link
+      href="/profile"
+      prefetch={false}
+      title={account?.title ?? "Profil i konto"}
+      aria-current={active ? "page" : undefined}
+      className={`btn btn-ghost btn-small nav-profile${active ? " nav-current" : ""}`}
+    >
+      {/* Zwykły znacznik img (adres z konta Google, tylko https). no-referrer: Google nie dostaje adresu naszej strony. */}
+      {account?.avatar ? (
+        <img className="nav-avatar" src={account.avatar} alt="" width={24} height={24} referrerPolicy="no-referrer" />
+      ) : (
+        <span className="nav-avatar nav-avatar-initial" aria-hidden="true">
+          {account?.initial ?? "◎"}
+        </span>
+      )}
+      <span className="nav-label">{account?.label ?? "Profil"}</span>
+    </Link>
+  );
+}
+
 // Jedna nawigacja dla wszystkich stron: te same przyciski w tej samej kolejności, a bieżąca strona jest podświetlona.
 // Strony bez własnej pozycji w menu (np. asystent podróży) nie podświetlają nic.
 export default function SiteNav({ current }: { current?: NavPage }) {
-  const account = useSignedInAccount();
   return (
     <nav className="header-actions" aria-label="Nawigacja">
       {LINKS.map((link) => (
@@ -139,16 +172,8 @@ export default function SiteNav({ current }: { current?: NavPage }) {
           <span className="nav-label">{link.label}</span>
         </Link>
       ))}
+      <ProfileChip active={current === "profile"} />
       <CommandPalette />
-      {account && (
-        <span className="nav-user" title={account.title}>
-          {/* Zwykły znacznik img (adres z konta Google, tylko https). no-referrer: Google nie dostaje adresu naszej strony. */}
-          {account.avatar && (
-            <img className="nav-avatar" src={account.avatar} alt="" width={24} height={24} referrerPolicy="no-referrer" />
-          )}
-          <span className="nav-email">{account.label}</span>
-        </span>
-      )}
       <AccountMenu />
     </nav>
   );

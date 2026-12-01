@@ -49,7 +49,8 @@ test("wspólne hasło: lib/session.ts nie istnieje i nikt go nie importuje", asy
 test("endpointy: każdy handler najpierw sprawdza zalogowanego użytkownika, zanim dotknie bazy, modelu albo treści żądania", async () => {
   // Jedyny publiczny endpoint to logowanie (zakłada sesję, więc nie może jej wymagać); ma osobny test niżej.
   const routes = (await listFiles("app/api", /^route\.ts$/)).filter((file) => file !== PUBLIC_LOGIN_ROUTE);
-  assert.equal(routes.length, 14, "znaleziono wszystkie endpointy (nowy endpoint wymaga świadomej decyzji i sprawdzenia sesji)");
+  // 15 = 14 dotychczasowych + /api/profile/password (ustawianie hasła, także dla kont Google).
+  assert.equal(routes.length, 15, "znaleziono wszystkie endpointy (nowy endpoint wymaga świadomej decyzji i sprawdzenia sesji)");
   for (const file of routes) {
     const source = await readFile(file, "utf8");
     assert.match(source, /import \{ requireSession \} from ".*lib\/auth\/user"/, `${file} używa bramki z lib/auth/user`);
@@ -96,9 +97,13 @@ test("strony są dynamiczne: cookies() czytane pierwsze i poza try/catch, żeby 
 test("strony: każda poza /login przekierowuje niezalogowanego, zanim przeczyta dane", async () => {
   for (const file of ["app/page.tsx", "app/dashboard/page.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx"]) {
     const source = await readFile(file, "utf8");
-    const gate = source.indexOf('if (!(await getUser())) redirect("/login");');
+    // Dwie równoważne formy: samo sprawdzenie albo zapamiętanie użytkownika (strona profilu potrzebuje jego e-maila do sekcji hasła).
+    const gate = Math.max(
+      source.indexOf('if (!(await getUser())) redirect("/login");'),
+      source.indexOf('const user = await getUser();\n  if (!user) redirect("/login");'),
+    );
     assert.ok(gate > 0, `${file} przekierowuje na /login`);
-    for (const touch of ["getSupabase()", "loadProfile(", "listDocuments(", "listConversations("]) {
+    for (const touch of ["getSupabase()", "getUserDb()", "loadProfile(", "readProfile(", "listDocuments(", "listConversations("]) {
       const at = source.indexOf(touch);
       assert.ok(at === -1 || at > gate, `${file}: ${touch} dopiero po sprawdzeniu użytkownika`);
     }

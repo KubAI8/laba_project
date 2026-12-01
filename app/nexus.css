@@ -1776,19 +1776,39 @@ html[data-motion="off"] .composer::after {
   display: inline-flex;
 }
 
-/* Zalogowana osoba w doku: avatar z konta Google w okrągłej ramce w kolorze jonu (jak pierścienie HUD) i imię (albo e-mail). */
-.nav-user {
-  display: inline-flex;
-  align-items: center;
+/* Chip profilu w doku (zamiast pozycji „Profil”): avatar z konta Google albo inicjał w okrągłej ramce w kolorze jonu (jak pierścienie HUD)
+   i imię w tej samej typografii co reszta doku. Na telefonie imię znika jak etykiety innych stron (zostaje avatar), chyba że to bieżąca strona. */
+.header-actions .nav-profile {
   gap: 8px;
-  min-width: 0;
+  padding-left: 4px;
 }
 .nav-avatar {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   object-fit: cover;
   border: 1px solid var(--ion);
   box-shadow: 0 0 10px color-mix(in srgb, var(--ion) 35%, transparent);
+}
+/* Hasło w profilu (app/profile/password-form.tsx): dwa pola jak na logowaniu, przyciski w jednym rzędzie, wynik w pigułce statusu. */
+.password-form {
+  display: grid;
+  gap: 8px;
+  max-width: 440px;
+}
+.password-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.nav-avatar-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ion);
+  background: color-mix(in srgb, var(--ion) 10%, transparent);
 }

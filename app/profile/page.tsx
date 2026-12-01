@@ -6,10 +6,12 @@ import SiteNav from "../site-nav";
 import { identityCard } from "../../lib/profile-card";
 import ProfileCard from "../profile-card";
 import ProfileEditor from "./profile-editor";
+import PasswordForm from "./password-form";
 
 // Profil użytkownika, który agent zapamiętał — tylko po zalogowaniu. Dane czyta serwer, edycja idzie przez /api/profile.
 export default async function ProfilePage() {
-  if (!(await getUser())) redirect("/login");
+  const user = await getUser();
+  if (!user) redirect("/login");
 
   let profile: Profile = { name: null, preferences: {} };
   let failed = false;
@@ -44,6 +46,8 @@ export default async function ProfilePage() {
             <ProfileEditor name={profile.name} core={core} other={other} />
           </>
         )}
+        {/* Hasło nie zależy od bazy profilu (zmienia je Supabase Auth), więc sekcja jest także przy błędzie odczytu profilu. */}
+        <PasswordForm email={user.email} />
       </div>
     </main>
   );

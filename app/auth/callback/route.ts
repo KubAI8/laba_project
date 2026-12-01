@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "../../../lib/auth/server";
 import { DEFAULT_AFTER_LOGIN, safeNextPath } from "../../../lib/auth/redirect";
 import type { OAuthErrorCode } from "../../../lib/auth/errors";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { googleFirstName } from "../../../lib/auth/display";
+import { loadProfile, saveProfile } from "../../../lib/profile";
 
 // Powrót od Google (wzorzec z dokumentacji Supabase dla Next.js): wymiana jednorazowego kodu na sesję i przejście do czatu (albo tam,
 // dokąd ktoś szedł). Dwie zmiany względem przykładu z dokumentacji:
@@ -34,10 +37,25 @@ export async function GET(request: NextRequest) {
   try {
     // sb_flow_id przychodzi tylko przy włączonym appendPkceFlowIdToRedirects; bez niego biblioteka bierze ostatni zapisany weryfikator.
     const flowId = searchParams.get("sb_flow_id");
-    const { error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
     if (error) return backToLogin("google");
+    await fillFirstName(supabase, googleFirstName(data.user?.user_metadata));
   } catch {
     return backToLogin("google");
   }
   return NextResponse.redirect(new URL(next, origin));
+}
+
+// Samo imię z konta Google trafia do profilu tej osoby, ale tylko gdy profil nie ma jeszcze imienia (to, co ktoś ustawił sam, ma
+// pierwszeństwo). Klient ma już sesję z wymiany kodu, więc zapis idzie jako zalogowana osoba (RLS: tylko własny wiersz, user_id wpisuje baza).
+// Błąd zapisu nie psuje logowania — imię można ustawić na stronie /profile.
+async function fillFirstName(supabase: SupabaseClient, name: string | null) {
+  if (!name) return;
+  try {
+    const profile = await loadProfile(supabase);
+    if (profile.unavailable || profile.name) return;
+    await saveProfile(supabase, { imie: name });
+  } catch (error) {
+    console.warn("Nie udało się zapisać imienia z konta Google:", error);
+  }
 }

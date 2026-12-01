@@ -17,6 +17,11 @@ export function authErrorMessage(error: AuthErrorLike): string {
       return "Konto z tym adresem e-mail już istnieje. Przejdź do zakładki „Zaloguj się”.";
     case "weak_password":
       return `Hasło jest za słabe lub za krótkie. Użyj co najmniej ${MIN_PASSWORD_LENGTH} znaków.`;
+    case "same_password":
+      return "To jest Twoje obecne hasło. Wpisz inne.";
+    case "reauthentication_needed":
+    case "reauthentication_not_valid":
+      return "Ze względów bezpieczeństwa wyloguj się, zaloguj ponownie i od razu ustaw hasło.";
     case "email_not_confirmed":
       return "Adres e-mail nie jest jeszcze potwierdzony. Kliknij link z wiadomości, którą wysłaliśmy.";
   }
