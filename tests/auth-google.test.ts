@@ -5,6 +5,65 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { OAUTH_ERRORS, oauthErrorMessage } from "../lib/auth/errors.ts";
 import { safeNextPath } from "../lib/auth/redirect.ts";
+import { accountDisplay } from "../lib/auth/display.ts";
+
+// Pola z prawdziwego konta Google (auth.users.raw_user_meta_data, odczyt nazw pól 01.12.2026):
+// iss, sub, name, email, picture, full_name, avatar_url, provider_id, email_verified, phone_verified.
+const googleUser = {
+  email: "jan@example.com",
+  user_metadata: {
+    iss: "https://accounts.google.com",
+    sub: "123",
+    name: "Jan Kowalski",
+    email: "jan@example.com",
+    picture: "https://lh3.googleusercontent.com/a/obrazek-picture",
+    full_name: "Jan Kowalski",
+    avatar_url: "https://lh3.googleusercontent.com/a/obrazek",
+    provider_id: "123",
+    email_verified: true,
+    phone_verified: false,
+  },
+};
+
+test("nagłówek: konto Google pokazuje imię (full_name) i avatar (avatar_url), a w podpowiedzi e-mail", () => {
+  assert.deepEqual(accountDisplay(googleUser), {
+    label: "Jan Kowalski",
+    avatar: "https://lh3.googleusercontent.com/a/obrazek",
+    title: "Zalogowano jako jan@example.com",
+  });
+});
+
+test("nagłówek: zapas na drugie nazwy pól od Google (name, picture), gdy pierwszych brakuje", () => {
+  const meta = { ...googleUser.user_metadata, full_name: undefined, avatar_url: undefined };
+  assert.deepEqual(accountDisplay({ ...googleUser, user_metadata: meta }), {
+    label: "Jan Kowalski",
+    avatar: "https://lh3.googleusercontent.com/a/obrazek-picture",
+    title: "Zalogowano jako jan@example.com",
+  });
+});
+
+test("nagłówek: konto e-mail (bez danych Google) pokazuje sam e-mail, bez avatara", () => {
+  assert.deepEqual(accountDisplay({ email: "kuba@pm.me", user_metadata: {} }), {
+    label: "kuba@pm.me",
+    avatar: null,
+    title: "Zalogowano jako kuba@pm.me",
+  });
+  assert.equal(accountDisplay(null), null);
+});
+
+test("nagłówek: avatar tylko z adresu https (pola metadanych użytkownik może zmienić sam)", () => {
+  for (const bad of ["javascript:alert(1)", "data:image/png;base64,AAAA", "http://example.com/a.png", "nie-adres", 42]) {
+    const user = { ...googleUser, user_metadata: { ...googleUser.user_metadata, avatar_url: bad, picture: bad } };
+    assert.equal(accountDisplay(user)?.avatar, null, String(bad));
+  }
+});
+
+test("nagłówek: zwykły znacznik img z avatarem, bez wysyłania adresu naszej strony do Google", async () => {
+  const nav = await readFile("app/site-nav.tsx", "utf8");
+  assert.match(nav, /<img className="nav-avatar" src=\{account\.avatar\} alt="" width=\{24\} height=\{24\} referrerPolicy="no-referrer" \/>/);
+  assert.match(nav, /setAccount\(accountDisplay\(data\.session\?\.user\)\)/);
+  assert.doesNotMatch(nav, /next\/image/, "zwykły img, nie komponent Image");
+});
 
 const code = async (file: string) =>
   (await readFile(file, "utf8"))

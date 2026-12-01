@@ -1775,3 +1775,20 @@ html[data-motion="off"] .composer::after {
 .login .login-google .sigil {
   display: inline-flex;
 }
+
+/* Zalogowana osoba w doku: avatar z konta Google w okrągłej ramce w kolorze jonu (jak pierścienie HUD) i imię (albo e-mail). */
+.nav-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.nav-avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--ion);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ion) 35%, transparent);
+}

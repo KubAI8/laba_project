@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "../lib/auth/client";
+import { accountDisplay, type AccountDisplay } from "../lib/auth/display";
 import ThemeToggle from "./theme-toggle";
 import MotionToggle from "./motion-toggle";
 import CommandPalette from "./command-palette";
@@ -97,29 +98,30 @@ export function AccountMenu({ withLogout = true }: { withLogout?: boolean }) {
   );
 }
 
-// E-mail zalogowanej osoby do nagłówka. To wyłącznie podpis w interfejsie — o dostępie decyduje serwer,
-// więc wystarczy lokalny odczyt sesji (getSession), bez zapytania do sieci. Przed odczytem pole jest puste.
-function useSignedInEmail() {
-  const [email, setEmail] = useState("");
+// Zalogowana osoba do nagłówka: imię i avatar z konta Google, a przy koncie e-mail sam adres (lib/auth/display.ts).
+// To wyłącznie podpis w interfejsie — o dostępie decyduje serwer, więc wystarczy lokalny odczyt sesji (getSession),
+// bez zapytania do sieci. Przed odczytem pole jest puste.
+function useSignedInAccount() {
+  const [account, setAccount] = useState<AccountDisplay | null>(null);
   useEffect(() => {
     let cancelled = false;
     createClient()
       .auth.getSession()
       .then(({ data }) => {
-        if (!cancelled) setEmail(data.session?.user.email ?? "");
+        if (!cancelled) setAccount(accountDisplay(data.session?.user));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, []);
-  return email;
+  return account;
 }
 
 // Jedna nawigacja dla wszystkich stron: te same przyciski w tej samej kolejności, a bieżąca strona jest podświetlona.
 // Strony bez własnej pozycji w menu (np. asystent podróży) nie podświetlają nic.
 export default function SiteNav({ current }: { current?: NavPage }) {
-  const email = useSignedInEmail();
+  const account = useSignedInAccount();
   return (
     <nav className="header-actions" aria-label="Nawigacja">
       {LINKS.map((link) => (
@@ -138,9 +140,13 @@ export default function SiteNav({ current }: { current?: NavPage }) {
         </Link>
       ))}
       <CommandPalette />
-      {email && (
-        <span className="nav-email" title={`Zalogowano jako ${email}`}>
-          {email}
+      {account && (
+        <span className="nav-user" title={account.title}>
+          {/* Zwykły znacznik img (adres z konta Google, tylko https). no-referrer: Google nie dostaje adresu naszej strony. */}
+          {account.avatar && (
+            <img className="nav-avatar" src={account.avatar} alt="" width={24} height={24} referrerPolicy="no-referrer" />
+          )}
+          <span className="nav-email">{account.label}</span>
         </span>
       )}
       <AccountMenu />
