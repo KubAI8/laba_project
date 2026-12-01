@@ -13,17 +13,19 @@ import { motionDisabled } from "../../lib/motion";
 
 type Mode = "login" | "signup";
 
-export default function LoginForm({ next = DEFAULT_AFTER_LOGIN }: { next?: string }) {
+export default function LoginForm({ next = DEFAULT_AFTER_LOGIN, oauthError = null }: { next?: string; oauthError?: string | null }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   // Skaner dostępu: stan formularza (skanuję / odrzucony / przyznany / blokada / błąd), drżenie pola po złych danych i odliczanie blokady.
   // detail = konkretny komunikat po polsku (np. „Konto z tym adresem już istnieje”), który zastępuje domyślny napis pigułki.
-  const [access, setAccess] = useState<Access>("idle");
-  const [detail, setDetail] = useState("");
+  // Powrót z nieudanego albo anulowanego logowania przez Google: od razu pigułka błędu z komunikatem po polsku (lib/auth/errors.ts).
+  const [access, setAccess] = useState<Access>(oauthError ? "failed" : "idle");
+  const [detail, setDetail] = useState(oauthError ?? "");
   const [shake, setShake] = useState(false);
   const [lockUntil, setLockUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -299,6 +301,32 @@ export default function LoginForm({ next = DEFAULT_AFTER_LOGIN }: { next?: strin
         </div>
         <button type="submit" disabled={isBusy || email === "" || password === ""} className="btn">
           {isBusy ? "Sprawdzam…" : isSignup ? "Załóż konto" : "Zaloguj się"}
+        </button>
+      </form>
+
+      {/* Logowanie przez Google: zwykły formularz POST do /auth/google (start na serwerze, PKCE). Działa i dla istniejących kont,
+          i dla nowych (pierwsze logowanie zakłada konto). „next” przechodzi dalej i jest ponownie sprawdzany na serwerze. */}
+      <div className="login-divider" aria-hidden="true">
+        albo
+      </div>
+      <form
+        action="/auth/google"
+        method="post"
+        className="login-oauth"
+        onSubmit={() => {
+          setGoogleBusy(true);
+          show("scanning", "Przekierowuję do Google…");
+        }}
+      >
+        <input type="hidden" name="next" value={next} />
+        <button type="submit" className="btn btn-ghost login-google" disabled={isBusy || googleBusy}>
+          {/* Znak „G” jednobarwny, w kolorze jonu jak sigile w doku (nie kolorowe logo), a napis w typografii HUD (mono, wersaliki). */}
+          <span className="sigil" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="14" height="14" fill="currentColor">
+              <path d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+            </svg>
+          </span>
+          {googleBusy ? "Przekierowuję…" : "Zaloguj przez Google"}
         </button>
       </form>
       {/* Stałe miejsce na komunikat: karta ma tę samą wysokość przed i po pojawieniu się pigułki (nic nie „wyłania się znikąd”). */}

@@ -18,9 +18,11 @@ export function safeNextPath(raw: unknown): string | null {
   }
   if (url.origin !== INTERNAL_BASE) return null;
 
-  // Nie wracamy na /login (pętla) ani do endpointów API (to nie są strony).
+  // Nie wracamy na /login (pętla), do endpointów API ani do tras logowania przez dostawcę (/auth/google, /auth/callback):
+  // to nie są strony, a powrót na /auth/* zapętliłby logowanie.
   const path = url.pathname;
-  if (path === "/login" || path.startsWith("/login/") || path === "/api" || path.startsWith("/api/")) return null;
+  const isAuthRoute = path === "/auth" || path.startsWith("/auth/");
+  if (path === "/login" || path.startsWith("/login/") || path === "/api" || path.startsWith("/api/") || isAuthRoute) return null;
 
   return path + url.search + url.hash;
 }

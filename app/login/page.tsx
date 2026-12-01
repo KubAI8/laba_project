@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
 import { DEFAULT_AFTER_LOGIN, safeNextPath } from "../../lib/auth/redirect";
+import { oauthErrorMessage } from "../../lib/auth/errors";
 import LoginForm from "./login-form";
 
 export const metadata = { title: "Logowanie · Agent" };
@@ -8,7 +9,9 @@ export const metadata = { title: "Logowanie · Agent" };
 // Jedyna strona dostępna bez konta. Kto jest już zalogowany (sprawdza serwer), od razu trafia tam, dokąd szedł (albo do czatu).
 // ?next= to dane z paska przeglądarki — przechodzą przez safeNextPath, więc prowadzą tylko do stron tej aplikacji.
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
-  const next = safeNextPath((await searchParams).next) ?? DEFAULT_AFTER_LOGIN;
+  const params = await searchParams;
+  const next = safeNextPath(params.next) ?? DEFAULT_AFTER_LOGIN;
   if (await getUser()) redirect(next);
-  return <LoginForm next={next} />;
+  // ?blad= ustawia trasa /auth/callback po nieudanym albo anulowanym logowaniu przez Google. Pokazujemy tylko komunikat z naszej listy.
+  return <LoginForm next={next} oauthError={oauthErrorMessage(params.blad)} />;
 }

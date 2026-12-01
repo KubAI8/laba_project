@@ -38,3 +38,15 @@ export function authErrorMessage(error: AuthErrorLike): string {
   }
   return GENERIC_AUTH_ERROR;
 }
+
+// Logowanie przez Google kończy się powrotem na /login?blad=<kod>. Kod jest z tej listy (ustawia go nasza trasa /auth/callback), a nie tekst
+// z adresu: obcy link z dowolnym ?blad= nie wyświetli własnej treści na stronie logowania. Nieznany kod = brak komunikatu.
+export const OAUTH_ERRORS = {
+  "google-anulowane": "Logowanie przez Google zostało anulowane. Możesz spróbować jeszcze raz albo zalogować się e-mailem.",
+  google: "Nie udało się zalogować przez Google. Spróbuj ponownie albo zaloguj się e-mailem.",
+} as const;
+export type OAuthErrorCode = keyof typeof OAUTH_ERRORS;
+
+export function oauthErrorMessage(code: unknown): string | null {
+  return typeof code === "string" && Object.hasOwn(OAUTH_ERRORS, code) ? OAUTH_ERRORS[code as OAuthErrorCode] : null;
+}

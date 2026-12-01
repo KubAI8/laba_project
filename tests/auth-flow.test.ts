@@ -39,7 +39,7 @@ test("proxy zapamiętuje cel, strona logowania i formularz go używają, a przyc
   const proxy = await readFile("lib/auth/proxy.ts", "utf8");
   assert.match(proxy, /searchParams\.set\("next", next\)/);
   const page = await readFile("app/login/page.tsx", "utf8");
-  assert.match(page, /safeNextPath\(\(await searchParams\)\.next\)/);
+  assert.match(page, /const params = await searchParams;\s*const next = safeNextPath\(params\.next\) \?\? DEFAULT_AFTER_LOGIN;/);
   assert.match(page, /if \(await getUser\(\)\) redirect\(next\)/);
   const form = await readFile("app/login/login-form.tsx", "utf8");
   assert.match(form, /router\.replace\(safeNextPath\(next\)/, "formularz sam też sprawdza adres");

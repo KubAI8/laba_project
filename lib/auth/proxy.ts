@@ -41,8 +41,10 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isApi = path === "/api" || path.startsWith("/api/");
   const isLogin = path === "/login" || path.startsWith("/login/");
+  // Logowanie przez Google (/auth/google, /auth/callback) dzieje się, zanim jest sesja: przekierowanie na /login przerwałoby wymianę kodu.
+  const isAuthFlow = path === "/auth" || path.startsWith("/auth/");
 
-  if (!signedIn && !isApi && !isLogin) {
+  if (!signedIn && !isApi && !isLogin && !isAuthFlow) {
     // Zapamiętujemy, dokąd chciał wejść; po zalogowaniu strona /login odesła go tam (tylko ścieżki wewnątrz aplikacji).
     const loginUrl = new URL("/login", request.url);
     const next = safeNextPath(path + request.nextUrl.search);
