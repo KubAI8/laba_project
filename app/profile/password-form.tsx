@@ -1,12 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { MIN_PASSWORD_LENGTH } from "../../lib/auth/errors";
 
-// Hasło do logowania e-mailem: przy koncie Google pozwala logować się także adresem e-mail i tym hasłem (to samo konto, te same dane),
-// a przy koncie e-mail zmienia hasło. Zapis przez POST /api/profile/password (serwer sprawdza sesję; czyje hasło — wynika tylko z sesji).
-// Wynik w tej samej pigułce co komunikaty logowania.
-export default function PasswordForm({ email }: { email: string | null }) {
+// Hasło do logowania e-mailem. Dwa warianty, zależnie od konta (decyduje serwer z danych Supabase):
+//  - konto ma już hasło (e-mail albo Google z ustawionym hasłem): „Zmień hasło” — obecne hasło, nowe i powtórzenie;
+//  - konto tylko z Google: „Ustaw hasło” z wyjaśnieniem, że to drugi sposób logowania do tego samego konta.
+// Zapis przez POST /api/profile/password (serwer sprawdza sesję; czyje hasło — wynika tylko z sesji). Wynik w pigułce jak na logowaniu.
+export default function PasswordForm({ email, hasPassword }: { email: string | null; hasPassword: boolean }) {
+  const router = useRouter();
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [show, setShow] = useState(false);
@@ -22,7 +26,7 @@ export default function PasswordForm({ email }: { email: string | null }) {
       const res = await fetch("/api/profile/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ haslo: password, powtorz: repeat }),
+        body: JSON.stringify({ obecne: current, haslo: password, powtorz: repeat }),
       });
       if (res.status === 401) {
         window.location.reload(); // sesja wygasła — wracamy do logowania
@@ -30,11 +34,16 @@ export default function PasswordForm({ email }: { email: string | null }) {
       }
       const data = await res.json().catch(() => null);
       if (res.ok) {
+        setCurrent("");
         setPassword("");
         setRepeat("");
-        setStatus({ ok: true, text: email ? `Hasło ustawione · logujesz się też e-mailem ${email}` : "Hasło ustawione" });
+        setStatus({
+          ok: true,
+          text: hasPassword ? "Hasło zmienione" : email ? `Hasło ustawione · logujesz się też e-mailem ${email}` : "Hasło ustawione",
+        });
+        router.refresh(); // po ustawieniu hasła sekcja przechodzi w „Zmień hasło”
       } else {
-        setStatus({ ok: false, text: typeof data?.message === "string" ? data.message : "Nie udało się ustawić hasła. Spróbuj ponownie." });
+        setStatus({ ok: false, text: typeof data?.message === "string" ? data.message : "Nie udało się zapisać hasła. Spróbuj ponownie." });
       }
     } catch {
       setStatus({ ok: false, text: "Brak połączenia z serwerem. Spróbuj ponownie." });
@@ -43,18 +52,34 @@ export default function PasswordForm({ email }: { email: string | null }) {
     }
   }
 
+  const type = show ? "text" : "password";
   return (
     <section aria-labelledby="password-title">
       <h2 className="profile-section-title" id="password-title">
-        Hasło do logowania e-mailem
+        {hasPassword ? "Zmiana hasła" : "Hasło do logowania e-mailem"}
       </h2>
-      <p className="subtle">
-        Konto z Google nie ma hasła w tej aplikacji. Ustaw je, żeby logować się też e-mailem{email ? ` ${email}` : ""} (to samo konto i te
-        same dane). Hasło do Google się nie zmienia.
-      </p>
+      {!hasPassword && (
+        <p className="subtle">
+          Konto z Google nie ma hasła w tej aplikacji. Ustaw je, żeby logować się też e-mailem{email ? ` ${email}` : ""} (to samo konto i
+          te same dane). Hasło do Google się nie zmienia.
+        </p>
+      )}
       <form className="password-form" onSubmit={handleSubmit}>
+        {hasPassword && (
+          <input
+            type={type}
+            className="input"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            placeholder="Obecne hasło"
+            autoComplete="current-password"
+            aria-label="Obecne hasło"
+            maxLength={72}
+            required
+          />
+        )}
         <input
-          type={show ? "text" : "password"}
+          type={type}
           className="input"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -66,13 +91,13 @@ export default function PasswordForm({ email }: { email: string | null }) {
           required
         />
         <input
-          type={show ? "text" : "password"}
+          type={type}
           className="input"
           value={repeat}
           onChange={(e) => setRepeat(e.target.value)}
-          placeholder="Powtórz hasło"
+          placeholder="Powtórz nowe hasło"
           autoComplete="new-password"
-          aria-label="Powtórz hasło"
+          aria-label="Powtórz nowe hasło"
           maxLength={72}
           required
         />
@@ -80,8 +105,12 @@ export default function PasswordForm({ email }: { email: string | null }) {
           <button type="button" className="btn btn-ghost btn-small" onClick={() => setShow(!show)} aria-pressed={show}>
             {show ? "Ukryj" : "Pokaż"}
           </button>
-          <button type="submit" className="btn btn-small" disabled={busy || password === "" || repeat === ""}>
-            {busy ? "Zapisuję…" : "Ustaw hasło"}
+          <button
+            type="submit"
+            className="btn btn-small"
+            disabled={busy || password === "" || repeat === "" || (hasPassword && current === "")}
+          >
+            {busy ? "Zapisuję…" : hasPassword ? "Zmień hasło" : "Ustaw hasło"}
           </button>
         </div>
       </form>

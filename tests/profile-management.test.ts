@@ -156,3 +156,13 @@ test("instrukcja agenta: imię tylko w polu imie, jedna wersja, odpowiedź na py
   assert.match(AGENT_INSTRUCTIONS, /poprzednieImie/);
   assert.match(AGENT_INSTRUCTIONS, /pyta, jak ma się do niego zwracać/);
 });
+
+test("imię: podkreślenia są dozwolone (np. „kuba_test”), ale imię nadal zaczyna się od litery", async () => {
+  const { db } = createFakeDb();
+  const saved = await saveProfile(db, { imie: "kuba_test" });
+  assert.equal(saved.imie, "kuba_test");
+  assert.equal((await loadProfile(db)).name, "kuba_test");
+  const rejected = await saveProfile(db, { imie: "_kuba" });
+  assert.equal(rejected.imie, undefined, "na początku musi być litera");
+  assert.match(rejected.odrzucone[0]?.powod ?? "", /nie wygląda na imię/);
+});

@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { OAUTH_ERRORS, oauthErrorMessage } from "../lib/auth/errors.ts";
 import { safeNextPath } from "../lib/auth/redirect.ts";
-import { accountDisplay, firstName, googleFirstName } from "../lib/auth/display.ts";
+import { accountDisplay, accountInfo, firstName, googleFirstName } from "../lib/auth/display.ts";
+import { AVATAR_MAX_BYTES, imageType } from "../lib/avatar-image.ts";
 
 // Pola z prawdziwego konta Google (auth.users.raw_user_meta_data, odczyt nazw pól 01.12.2026):
 // iss, sub, name, email, picture, full_name, avatar_url, provider_id, email_verified, phone_verified.
@@ -80,19 +81,75 @@ test("chip profilu: imię z własnego wiersza profilu (RLS), odświeżane po zmi
   assert.match(await readFile("app/profile/profile-editor.tsx", "utf8"), /window\.dispatchEvent\(new Event\(PROFILE_UPDATED_EVENT\)\)/);
 });
 
-test("hasło w profilu: endpoint sprawdza sesję najpierw, waliduje i zmienia hasło tylko osobie z sesji", async () => {
+test("hasło w profilu: endpoint sprawdza sesję najpierw, przy zmianie wymaga obecnego hasła, zmienia hasło tylko osobie z sesji", async () => {
   const route = await code("app/api/profile/password/route.ts");
   const gate = route.indexOf("await requireSession()");
   assert.ok(gate > 0 && gate < route.indexOf("req.json("), "sesja przed odczytem treści");
   assert.match(route, /haslo\.length < MIN_PASSWORD_LENGTH/);
   assert.match(route, /if \(haslo !== powtorz\) return failure\("Hasła się różnią/);
-  assert.match(route, /supabase\.auth\.updateUser\(\{ password: haslo \}\)/);
-  assert.doesNotMatch(route, /user_id|userId|email/, "czyje hasło — wynika tylko z sesji");
+  assert.match(route, /const \{ data: current, error: userError \} = await supabase\.auth\.getUser\(\);/, "dane konta z serwera Supabase, nie z przeglądarki");
+  assert.match(route, /if \(account\.hasPassword\) \{\s*if \(!obecne\) return failure\("Podaj obecne hasło\."\);/);
+  assert.match(route, /signInWithPassword\(\{ email: account\.email, password: obecne \}\)/, "obecne hasło sprawdza Supabase");
+  assert.match(route, /Obecne hasło jest nieprawidłowe\./);
+  assert.match(route, /supabase\.auth\.updateUser\(\{ password: haslo, data: \{ password_set: true \} \}\)/);
+  assert.doesNotMatch(route, /body\?\.(email|user_id|userId)/, "czyje hasło — wynika tylko z sesji");
   const page = await code("app/profile/page.tsx");
-  assert.match(page, /<PasswordForm email=\{user\.email\} \/>/);
+  assert.match(page, /<PasswordForm email=\{account\?\.email \?\? user\.email\} hasPassword=\{account\?\.hasPassword \?\? true\} \/>/);
   const form = await code("app/profile/password-form.tsx");
   assert.match(form, /fetch\("\/api\/profile\/password"/);
+  assert.match(form, /\{!hasPassword && \(\s*<p className="subtle">\s*Konto z Google nie ma hasła/, "wyjaśnienie o Google tylko dla kont bez hasła");
+  assert.match(form, /\{hasPassword && \(\s*<input[\s\S]*?placeholder="Obecne hasło"/, "przy zmianie pole na obecne hasło");
   assert.match(form, /className="login-status" data-access=\{status\.ok \? "granted" : "failed"\}/, "wynik w tej samej pigułce co logowanie");
+});
+
+test("konto: hasło ma konto e-mail albo Google z ustawionym hasłem; samo Google — bez hasła (pokazujemy „Ustaw hasło”)", () => {
+  assert.equal(accountInfo({ email: "kuba@pm.me", app_metadata: { providers: ["email"] } })?.hasPassword, true);
+  assert.equal(accountInfo({ ...googleUser, app_metadata: { providers: ["google"] } })?.hasPassword, false);
+  assert.equal(accountInfo({ ...googleUser, identities: [{ provider: "google" }, { provider: "email" }] })?.hasPassword, true);
+  const withPassword = { ...googleUser, app_metadata: { providers: ["google"] }, user_metadata: { ...googleUser.user_metadata, password_set: true } };
+  assert.equal(accountInfo(withPassword)?.hasPassword, true);
+  assert.deepEqual(accountInfo({ ...googleUser, app_metadata: { providers: ["google", "email"] } })?.providers, ["email", "google"]);
+});
+
+test("avatar: własne zdjęcie ma pierwszeństwo przed zdjęciem z Google; bez niego zdjęcie z Google; bez obu inicjał", () => {
+  const own = "https://abc.supabase.co/storage/v1/object/public/avatars/u1/1.webp";
+  const withOwn = { ...googleUser, user_metadata: { ...googleUser.user_metadata, avatar_custom: own } };
+  assert.equal(accountDisplay(withOwn)?.avatar, own);
+  assert.equal(accountDisplay(googleUser)?.avatar, "https://lh3.googleusercontent.com/a/obrazek");
+  assert.equal(accountDisplay({ email: "kuba@pm.me", user_metadata: {} })?.avatar, null);
+  assert.equal(accountInfo(withOwn)?.customAvatar, own);
+  const bad = { ...googleUser, user_metadata: { ...googleUser.user_metadata, avatar_custom: "javascript:alert(1)" } };
+  assert.equal(accountDisplay(bad)?.avatar, "https://lh3.googleusercontent.com/a/obrazek", "zły adres własnego zdjęcia = zdjęcie z Google");
+});
+
+test("avatar: typ zdjęcia rozpoznawany po bajtach (PNG, JPG, WebP), nie po nazwie", () => {
+  assert.deepEqual(imageType(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])), { type: "image/png", ext: "png" });
+  assert.deepEqual(imageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), { type: "image/jpeg", ext: "jpg" });
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]);
+  assert.deepEqual(imageType(webp), { type: "image/webp", ext: "webp" });
+  assert.equal(imageType(new TextEncoder().encode("<svg onload=alert(1)>")), null, "SVG i inne pliki odrzucone");
+  assert.equal(imageType(new Uint8Array([])), null);
+  assert.equal(AVATAR_MAX_BYTES, 1_000_000);
+});
+
+test("avatar: endpoint sprawdza sesję najpierw, folder pliku z sesji na serwerze, zapis klientem zalogowanej osoby, usuwanie wraca do Google", async () => {
+  const route = await code("app/api/profile/avatar/route.ts");
+  for (const handler of ["POST", "DELETE"]) {
+    const body = route.slice(route.indexOf(`export async function ${handler}`));
+    assert.ok(body.indexOf("await requireSession()") >= 0 && body.indexOf("await requireSession()") < body.indexOf("await getUser()"), `${handler}: sesja najpierw`);
+  }
+  assert.ok(route.indexOf("await requireSession()") < route.indexOf("req.formData("), "sesja przed odczytem pliku");
+  assert.match(route, /const path = `\$\{user\.id\}\/\$\{Date\.now\(\)\}\.\$\{image\.ext\}`;/, "folder = identyfikator z sesji (getClaims)");
+  assert.match(route, /const image = imageType\(bytes\);\s*if \(!image\) return failure/);
+  assert.match(route, /upsert: false/);
+  assert.match(route, /updateUser\(\{ data: \{ avatar_custom: url \} \}\)/);
+  assert.match(route, /updateUser\(\{ data: \{ avatar_custom: null \} \}\)/);
+  assert.doesNotMatch(route, /form\?\.get\("(user|folder|path|id)"\)|getSupabase\(/, "ani folderu, ani klucza secret z przeglądarki");
+  const picker = await code("app/profile/avatar-picker.tsx");
+  assert.match(picker, /fetch\("\/api\/profile\/avatar", \{ method: "POST", body: form \}\)/);
+  assert.match(picker, /fetch\("\/api\/profile\/avatar", \{ method: "DELETE" \}\)/);
+  assert.match(picker, /Wróć do zdjęcia z Google/);
+  assert.match(picker, /window\.dispatchEvent\(new Event\(PROFILE_UPDATED_EVENT\)\)/);
 });
 
 test("nagłówek: avatar tylko z adresu https (pola metadanych użytkownik może zmienić sam)", () => {

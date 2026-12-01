@@ -7,6 +7,9 @@ import { identityCard } from "../../lib/profile-card";
 import ProfileCard from "../profile-card";
 import ProfileEditor from "./profile-editor";
 import PasswordForm from "./password-form";
+import AvatarPicker from "./avatar-picker";
+import { getAccountInfo } from "../../lib/auth/account";
+import { firstName } from "../../lib/auth/display";
 
 // Profil użytkownika, który agent zapamiętał — tylko po zalogowaniu. Dane czyta serwer, edycja idzie przez /api/profile.
 export default async function ProfilePage() {
@@ -28,6 +31,9 @@ export default async function ProfilePage() {
   }
 
   const { core, other } = profileRows(profile);
+  // Dane konta z serwera Supabase (zweryfikowane): czy ma hasło (zmiana czy ustawienie) i jaki avatar.
+  const account = await getAccountInfo();
+  const initial = (firstName(profile.name) ?? account?.email ?? user.email ?? "?").charAt(0).toLocaleUpperCase("pl-PL");
 
   return (
     <main className="app">
@@ -46,8 +52,9 @@ export default async function ProfilePage() {
             <ProfileEditor name={profile.name} core={core} other={other} />
           </>
         )}
-        {/* Hasło nie zależy od bazy profilu (zmienia je Supabase Auth), więc sekcja jest także przy błędzie odczytu profilu. */}
-        <PasswordForm email={user.email} />
+        {/* Avatar i hasło nie zależą od bazy profilu (zmienia je Supabase Auth), więc sekcje są także przy błędzie odczytu profilu. */}
+        <AvatarPicker googleAvatar={account?.googleAvatar ?? null} customAvatar={account?.customAvatar ?? null} initial={initial} />
+        <PasswordForm email={account?.email ?? user.email} hasPassword={account?.hasPassword ?? true} />
       </div>
     </main>
   );

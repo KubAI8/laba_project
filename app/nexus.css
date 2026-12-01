@@ -1812,3 +1812,28 @@ html[data-motion="off"] .composer::after {
   color: var(--ion);
   background: color-mix(in srgb, var(--ion) 10%, transparent);
 }
+
+/* Avatar w profilu (app/profile/avatar-picker.tsx): podgląd w pierścieniu w kolorze jonu (jak w doku), obok opis i przyciski. */
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.avatar-actions {
+  display: grid;
+  gap: 6px;
+}
+.avatar-actions .subtle {
+  margin: 0;
+}
+.avatar-big {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--ion);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ion) 35%, transparent);
+  font-size: 26px;
+}

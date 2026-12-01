@@ -53,7 +53,8 @@ const LIST_MAX = 10;
 const LIST_ITEM_MAX = 60;
 const NAME_MAX = 60;
 const KEY_PATTERN = /^[\p{L}\p{N}_-]{1,40}$/u;
-const NAME_PATTERN = /^\p{L}[\p{L} '’.-]*$/u;
+// Imię zaczyna się od litery; dalej litery, spacje, apostrof, kropka, łącznik i podkreślenie (np. „kuba_test”).
+const NAME_PATTERN = /^\p{L}[\p{L} '’._-]*$/u;
 
 // Kolumna jsonb może zawierać cokolwiek — przepuszczamy tylko pary nazwa–wartość o sensownym kształcie.
 // Jedna linia i limit długości: profil trafia do instrukcji agenta jako dane, nie polecenia.

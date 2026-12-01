@@ -49,8 +49,8 @@ test("wspólne hasło: lib/session.ts nie istnieje i nikt go nie importuje", asy
 test("endpointy: każdy handler najpierw sprawdza zalogowanego użytkownika, zanim dotknie bazy, modelu albo treści żądania", async () => {
   // Jedyny publiczny endpoint to logowanie (zakłada sesję, więc nie może jej wymagać); ma osobny test niżej.
   const routes = (await listFiles("app/api", /^route\.ts$/)).filter((file) => file !== PUBLIC_LOGIN_ROUTE);
-  // 15 = 14 dotychczasowych + /api/profile/password (ustawianie hasła, także dla kont Google).
-  assert.equal(routes.length, 15, "znaleziono wszystkie endpointy (nowy endpoint wymaga świadomej decyzji i sprawdzenia sesji)");
+  // 16 = 14 dotychczasowych + /api/profile/password (ustawianie i zmiana hasła) + /api/profile/avatar (własne zdjęcie profilowe).
+  assert.equal(routes.length, 16, "znaleziono wszystkie endpointy (nowy endpoint wymaga świadomej decyzji i sprawdzenia sesji)");
   for (const file of routes) {
     const source = await readFile(file, "utf8");
     assert.match(source, /import \{ requireSession \} from ".*lib\/auth\/user"/, `${file} używa bramki z lib/auth/user`);
