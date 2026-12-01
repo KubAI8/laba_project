@@ -40,7 +40,10 @@ export default function AvatarPicker({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const shown = custom ?? googleAvatar;
+  // Zdjęcie, które się nie wczyta, zamieniamy na kółko z inicjałem (nigdy pusty, zepsuty obrazek).
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const candidate = custom ?? googleAvatar;
+  const shown = candidate && candidate !== brokenSrc ? candidate : null;
 
   function done(ok: boolean, text: string) {
     setStatus({ ok, text });
@@ -102,7 +105,15 @@ export default function AvatarPicker({
       </h2>
       <div className="avatar-row">
         {shown ? (
-          <img className="avatar-big" src={shown} alt="Twój avatar" width={64} height={64} referrerPolicy="no-referrer" />
+          <img
+            className="avatar-big"
+            src={shown}
+            alt="Twój avatar"
+            width={64}
+            height={64}
+            referrerPolicy="no-referrer"
+            onError={() => setBrokenSrc(shown)}
+          />
         ) : (
           <span className="avatar-big nav-avatar-initial" aria-hidden="true">
             {initial}

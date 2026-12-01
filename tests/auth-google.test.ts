@@ -161,8 +161,19 @@ test("nagłówek: avatar tylko z adresu https (pola metadanych użytkownik może
 
 test("nagłówek: zwykły znacznik img z avatarem, bez wysyłania adresu naszej strony do Google", async () => {
   const nav = await readFile("app/site-nav.tsx", "utf8");
-  assert.match(nav, /<img className="nav-avatar" src=\{account\.avatar\} alt="" width=\{24\} height=\{24\} referrerPolicy="no-referrer" \/>/);
+  assert.match(nav, /<img\s+className="nav-avatar"\s+src=\{avatar\}\s+alt=""\s+width=\{24\}\s+height=\{24\}\s+referrerPolicy="no-referrer"/);
   assert.doesNotMatch(nav, /next\/image/, "zwykły img, nie komponent Image");
+});
+
+test("brak albo zepsute zdjęcie: kółko z pierwszą literą imienia, nigdy pusty obrazek (dok i profil)", async () => {
+  assert.equal(accountDisplay({ ...googleUser, user_metadata: { full_name: "jakub pieśniak" } })?.avatar, null, "konto Google bez zdjęcia");
+  assert.equal(accountDisplay({ ...googleUser, user_metadata: { full_name: "jakub pieśniak" } })?.initial, "J");
+  const nav = await readFile("app/site-nav.tsx", "utf8");
+  assert.match(nav, /onError=\{\(\) => setBrokenSrc\(avatar\)\}/, "obrazek, który się nie wczyta, znika");
+  assert.match(nav, /<span className="nav-avatar nav-avatar-initial" aria-hidden="true">\s*\{account\?\.initial \?\? "◎"\}/);
+  const picker = await readFile("app/profile/avatar-picker.tsx", "utf8");
+  assert.match(picker, /onError=\{\(\) => setBrokenSrc\(shown\)\}/);
+  assert.match(picker, /<span className="avatar-big nav-avatar-initial" aria-hidden="true">\s*\{initial\}/);
 });
 
 const code = async (file: string) =>

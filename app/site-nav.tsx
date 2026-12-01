@@ -131,6 +131,9 @@ function useSignedInAccount() {
 // Chip profilu w doku: avatar (albo inicjał w pierścieniu) i imię; prowadzi do strony profilu i jego edycji.
 function ProfileChip({ active }: { active: boolean }) {
   const account = useSignedInAccount();
+  // Zdjęcie, które się nie wczyta (wygasły adres, błąd Google), zamieniamy na kółko z inicjałem — nigdy pusty, zepsuty obrazek.
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const avatar = account?.avatar && account.avatar !== brokenSrc ? account.avatar : null;
   return (
     <Link
       href="/profile"
@@ -140,8 +143,16 @@ function ProfileChip({ active }: { active: boolean }) {
       className={`btn btn-ghost btn-small nav-profile${active ? " nav-current" : ""}`}
     >
       {/* Zwykły znacznik img (adres z konta Google, tylko https). no-referrer: Google nie dostaje adresu naszej strony. */}
-      {account?.avatar ? (
-        <img className="nav-avatar" src={account.avatar} alt="" width={24} height={24} referrerPolicy="no-referrer" />
+      {avatar ? (
+        <img
+          className="nav-avatar"
+          src={avatar}
+          alt=""
+          width={24}
+          height={24}
+          referrerPolicy="no-referrer"
+          onError={() => setBrokenSrc(avatar)}
+        />
       ) : (
         <span className="nav-avatar nav-avatar-initial" aria-hidden="true">
           {account?.initial ?? "◎"}
