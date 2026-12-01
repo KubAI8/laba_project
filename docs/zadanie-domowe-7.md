@@ -61,6 +61,7 @@ się z Supabase samym kluczem publishable (tym, który ma każda przeglądarka).
 | 13 | Agent mówi wybraną rolą | 4 | ✅ „Ahoy, Test Dwa! 🏴‍☠️ Twój kosmiczny kasjer…”, liczby dokładne (1000 USD = 4103,10 PLN = 917,26 EUR) |
 | 14 | Logowanie przez Google (C) | 2 | ✅ chip „JAKUB” z avatarem z Google, powitanie „Cześć, Jakub!” (imię z Google zapisane w profilu), wylogowanie → „Wylogowano” |
 | 15 | Google na produkcji (sprawdzenie z zewnątrz) | 2 | ✅ start → Supabase z adresem powrotu `https://laba-project-gamma.vercel.app/auth/callback?next=…`, anulowanie → `/login?blad=google-anulowane` |
+| 16 | Czat po dodaniu polityk dla `messages` | 3 | ✅ nowa rozmowa zapisana („Gwiezdne testy polityki · 2 wiadomości”, tytuł nadany przez model) — nowa polityka nie blokuje normalnego zapisu |
 
 ### Dowód RLS skryptem (z pominięciem aplikacji, sam klucz publishable)
 
