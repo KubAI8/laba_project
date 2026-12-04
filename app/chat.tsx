@@ -14,6 +14,7 @@ import { distanceFromBottom, pinPlan, scrollState } from "../lib/pin-scroll";
 import { motionDisabled } from "../lib/motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Analysis from "./analysis";
+import { CostLine, DailyCostCounter, addDailyCost } from "./cost";
 import TravelAssistant from "./travel-assistant";
 import ImageLightbox, { type ZoomedImage } from "./image-lightbox";
 import NewConversationButton from "./new-conversation-button";
@@ -33,7 +34,7 @@ import type { OnboardingKey } from "../lib/onboarding";
 import type { BootLine } from "../lib/boot";
 import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
-import { ENERGY_REFERENCE_USD, energyPercent, formatCost, formatTokens, type Cost } from "../lib/cost-format";
+import type { Cost } from "../lib/cost-format";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_PROMPT_LENGTH } from "../lib/images";
 
 type ChatMetadata = {
@@ -121,30 +122,6 @@ function downloadJson(data: unknown, typ: string) {
   URL.revokeObjectURL(url);
 }
 
-// Suma kosztów za dziś — wygoda jednej przeglądarki, więc localStorage (z try/catch: tryb prywatny itp.).
-const COST_KEY = "agent-koszt-dzis";
-type DailyCost = { date: string; costUsd: number; usdPln?: number };
-const todayKey = () => new Date().toLocaleDateString("sv-SE"); // RRRR-MM-DD w lokalnej strefie
-
-function readDailyCost(): DailyCost {
-  try {
-    const saved = JSON.parse(localStorage.getItem(COST_KEY) ?? "null") as DailyCost | null;
-    if (saved?.date === todayKey()) return saved;
-  } catch {}
-  return { date: todayKey(), costUsd: 0 };
-}
-
-function CostLine({ cost }: { cost: Cost }) {
-  return (
-    <div
-      className="msg-meta"
-      title={`Koszt OpenRouter: $${cost.costUsd.toFixed(6)}${cost.usdPln ? ` · kurs NBP USD ${cost.usdPln}` : ""}`}
-    >
-      ≈ {formatCost(cost.costUsd)} · {formatTokens(cost.tokens)}
-    </div>
-  );
-}
-
 const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
 // Miniatura jako przycisk: klik powiększa obraz w czacie zamiast otwierać nową kartę.
@@ -222,23 +199,9 @@ export default function Chat({
   const [isGenerating, setIsGenerating] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
   const [zoomed, setZoomed] = useState<ZoomedImage | null>(null);
-  const [dailyCost, setDailyCost] = useState<DailyCost>({ date: todayKey(), costUsd: 0 });
-  useEffect(() => setDailyCost(readDailyCost()), []); // dopiero w przeglądarce — serwer nie zna localStorage
-
-  const addCost = useCallback((cost: Cost | undefined) => {
-    if (!cost || cost.costUsd <= 0) return;
-    setDailyCost(() => {
-      const current = readDailyCost(); // świeży odczyt: nowy dzień albo druga karta
-      const next = { date: current.date, costUsd: current.costUsd + cost.costUsd, usdPln: cost.usdPln ?? current.usdPln };
-      try {
-        localStorage.setItem(COST_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  }, []);
   const closeZoom = useCallback(() => setZoomed(null), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const textInputRef = useRef<HTMLInputElement>(null);
+  const textInputRef = useRef<HTMLTextAreaElement>(null);
   // Stan Reacta zmienia się dopiero po renderze — ref blokuje szybkie podwójne kliknięcie od razu.
   const generatingRef = useRef(false);
   const { messages, sendMessage, setMessages, status, error, stop } = useChat<ChatMessage>({
@@ -251,7 +214,7 @@ export default function Chat({
         : []),
     ],
     onFinish: ({ message, isAbort }) => {
-      addCost(message.metadata?.cost);
+      addDailyCost(message.metadata?.cost);
       if (!isAbort) return;
       // Stop przed pierwszym fragmentem odpowiedzi = w rozmowie nie ma jeszcze dymka agenta, więc go dodajemy.
       const stopped = { ...message, metadata: { ...message.metadata, stoppedByUser: true } };
@@ -467,7 +430,7 @@ export default function Chat({
         body: JSON.stringify({ image: sentPhoto.url, mediaType: sentPhoto.mediaType }),
       });
       const data = await response.json().catch(() => ({}));
-      if (data.ok) addCost(data.cost);
+      if (data.ok) addDailyCost(data.cost);
       setMessages((prev) => [
         ...prev,
         {
@@ -505,7 +468,7 @@ export default function Chat({
         body: JSON.stringify({ prompt }),
       });
       const data = await response.json().catch(() => ({}));
-      if (response.ok) addCost(data.cost);
+      if (response.ok) addDailyCost(data.cost);
       const parts: ChatMessage["parts"] = response.ok
         ? [{ type: "file", mediaType: data.mediaType, url: data.url }]
         : [{ type: "text", text: data.error ?? "Nie udało się wygenerować obrazu." }];
@@ -562,20 +525,7 @@ export default function Chat({
       <div className="header">
         <div>
           <h1 className="title">Agent</h1>
-          <div
-            className="subtle"
-            title={`Suma kosztów OpenRouter z tej przeglądarki za ${dailyCost.date}: $${dailyCost.costUsd.toFixed(6)}`}
-          >
-            Koszt dziś: ≈ {formatCost(dailyCost.costUsd)}
-            {/* Wskaźnik energii: wizualizacja kosztu dnia względem ${ENERGY_REFERENCE_USD}, bez żadnego limitu. */}
-            <span
-              className="energy"
-              role="img"
-              aria-label={`Wskaźnik energii: ${energyPercent(dailyCost.costUsd)}% skali ${ENERGY_REFERENCE_USD} dolarów dziennie`}
-            >
-              <i style={{ width: `${energyPercent(dailyCost.costUsd)}%` }} />
-            </span>
-          </div>
+          <DailyCostCounter />
           {phase && <PhasePill phase={phase} steps={panelSteps.length} durationMs={lastAssistant?.metadata?.durationMs} />}
         </div>
         <SiteNav current="chat" />
@@ -923,11 +873,19 @@ export default function Chat({
         )}
 
         <form onSubmit={handleSubmit} className="composer">
-          <input
+          {/* Pole wielowierszowe: Enter wysyła, Shift+Enter przechodzi do nowej linijki. */}
+          <textarea
             ref={textInputRef}
-            type="text"
+            rows={Math.min(input.split("\n").length, 8)}
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              // isComposing: Enter zatwierdza wtedy znak z klawiatury (IME), a nie wiadomość.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              // requestSubmit() omija wyłączony przycisk „Wyślij”, więc blokadę sprawdzamy tutaj.
+              if (!isBusy) e.currentTarget.form?.requestSubmit();
+            }}
             placeholder="Napisz wiadomość albo opisz obraz do wygenerowania…"
             className="input"
           />

@@ -18,7 +18,8 @@ export function createChatMetadata(
     now = Date.now,
     usdPln,
     stopReason = () => undefined,
-  }: { now?: () => number; usdPln?: number; stopReason?: () => StopReason | undefined } = {},
+    extra = () => ({ costUsd: 0, tokens: 0 }),
+  }: { now?: () => number; usdPln?: number; stopReason?: () => StopReason | undefined; extra?: () => { costUsd: number; tokens: number } } = {},
 ) {
   const startedAt = now();
   let finishedSteps = 0;
@@ -45,7 +46,7 @@ export function createChatMetadata(
         steps: finishedSteps,
         durationMs: now() - startedAt,
         stopReason: stopReason() ?? (finishedSteps >= maxSteps ? "steps" : undefined),
-        cost: { costUsd, tokens, usdPln },
+        cost: { costUsd: costUsd + extra().costUsd, tokens: tokens + extra().tokens, usdPln },
       };
     }
     return undefined;

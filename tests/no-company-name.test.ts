@@ -32,6 +32,6 @@ test("tytuł karty to „Agent”, a klucze zapisane w przeglądarce i nazwy pob
   assert.match(await readFile("app/login/page.tsx", "utf8"), /title: "Logowanie · Agent"/);
   assert.match(await readFile("lib/theme.ts", "utf8"), /THEME_KEY = "agent-theme"/);
   const chat = await readFile("app/chat.tsx", "utf8");
-  assert.match(chat, /COST_KEY = "agent-koszt-dzis"/);
+  assert.match(await readFile("app/cost.tsx", "utf8"), /COST_KEY = "agent-koszt-dzis"/);
   assert.match(chat, /agent-obraz\./);
 });

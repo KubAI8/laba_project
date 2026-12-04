@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
 import { getUserDb } from "../../lib/auth/user-db";
 import { profileRows, readProfile, type Profile } from "../../lib/profile";
+import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
 import { identityCard } from "../../lib/profile-card";
 import ProfileCard from "../profile-card";
@@ -38,7 +39,10 @@ export default async function ProfilePage() {
   return (
     <main className="app">
       <div className="header">
-        <h1 className="title">Profil</h1>
+        <div>
+          <h1 className="title">Profil</h1>
+          <DailyCostCounter />
+        </div>
         <SiteNav current="profile" />
       </div>
 

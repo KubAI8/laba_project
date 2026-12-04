@@ -6,6 +6,7 @@ import { getUserDb } from "../../lib/auth/user-db";
 import { formatMessageCount, listConversations, type ConversationSummary } from "../../lib/conversations";
 import { groupByDay, nodeSize, timeLabel } from "../../lib/history-timeline";
 import NewConversationButton from "../new-conversation-button";
+import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
 import AutoRefresh from "./auto-refresh";
 import HistoryItem from "./history-item";
@@ -30,7 +31,10 @@ export default async function HistoryPage() {
   return (
     <main className="app">
       <div className="header">
-        <h1 className="title">Historia rozmów</h1>
+        <div>
+          <h1 className="title">Historia rozmów</h1>
+          <DailyCostCounter />
+        </div>
         <SiteNav current="history" />
       </div>
 

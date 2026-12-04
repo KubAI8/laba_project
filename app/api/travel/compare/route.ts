@@ -2,6 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../../lib/auth/user";
 import { compareRequestSchema, compareTrips } from "../../../../lib/travel-compare";
 import { describeModelError } from "../../../../lib/images";
+import { createCostMeter } from "../../../../lib/cost";
 
 // Rekomendacja w trybie „Porównaj”: agent wybiera jedno z dwóch miast na podstawie kart.
 export async function POST(req: Request) {
@@ -27,13 +28,14 @@ export async function POST(req: Request) {
     );
   }
 
+  const meter = createCostMeter();
   try {
     // require_parameters: tylko dostawcy obsługujący structured output — tak samo jak przy analizie wiadomości.
-    const openrouter = createOpenRouter({ apiKey });
-    const comparison = await compareTrips(openrouter(model, { provider: { require_parameters: true } }), parsed.data);
-    return Response.json({ ok: true, ...comparison });
+    const openrouter = createOpenRouter({ apiKey, fetch: meter.fetch });
+    const comparison = await compareTrips(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }), parsed.data);
+    return Response.json({ ok: true, ...comparison, cost: await meter.cost() });
   } catch (error) {
     console.error("Błąd porównania podróży:", error);
-    return Response.json({ ok: false, message: describeModelError(error, "chat") }, { status: 502 });
+    return Response.json({ ok: false, message: describeModelError(error, "chat"), cost: await meter.cost() }, { status: 502 });
   }
 }

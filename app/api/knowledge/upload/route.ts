@@ -2,6 +2,7 @@ import { embedMany } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
+import { createCostMeter } from "../../../../lib/cost";
 import { findDocumentsByTitle, saveDocumentText, validateUpload } from "../../../../lib/knowledge";
 
 // Zapis wklejonego dokumentu (tytuł + treść) do bazy wiedzy, razem z embeddingami.
@@ -20,7 +21,8 @@ export async function POST(req: Request) {
   if (!db) {
     return Response.json({ ok: false, message: "Brak połączenia z bazą. Sprawdź konfigurację Supabase i spróbuj ponownie." }, { status: 503 });
   }
-  const embedding = getEmbeddingModel();
+  const meter = createCostMeter();
+  const embedding = getEmbeddingModel(meter.fetch);
   if (!embedding) {
     return Response.json(
       { ok: false, message: "Brak konfiguracji modelu embeddingów (OPENROUTER_API_KEY, OPENROUTER_EMBEDDING_MODEL). Dokument nie został zapisany." },
@@ -54,7 +56,8 @@ export async function POST(req: Request) {
           async (values) => (await embedMany({ model: embedding.model, values })).embeddings,
           { replaceIds: existing.ids, chunking: input.chunking, onStage: (stage) => send({ type: "stage", stage }) },
         );
-        send(saved.ok === true ? { type: "done", ok: true, title: input.title, ...saved } : { type: "done", ok: false, ...saved });
+        const cost = await meter.cost();
+        send(saved.ok === true ? { type: "done", ok: true, title: input.title, ...saved, cost } : { type: "done", ok: false, ...saved, cost });
       } catch (error) {
         console.warn("Import dokumentu przerwany niespodziewanym błędem:", error instanceof Error ? error.message : error);
         send({ type: "done", ok: false, stage: "save", message: "Import przerwał niespodziewany błąd. Dokument mógł się nie zapisać." });

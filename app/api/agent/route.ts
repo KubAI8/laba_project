@@ -37,10 +37,10 @@ import { startRun, watchRun } from "../../../lib/conversation-runs";
 import { nameConversation } from "../../../lib/conversation-title";
 import { getSupabase } from "../../../lib/supabase";
 import { createKnowledgeTool, formatKnowledgeContext, lookupKnowledge } from "../../../lib/knowledge-tool";
-import { getQueryEmbedder } from "../../../lib/model";
+import { getQueryEmbedder, webSearchTool } from "../../../lib/model";
 import { createZachetaTool } from "../../../lib/zacheta-tool";
 import { createChatMetadata } from "../../../lib/step-limit";
-import { getUsdPlnRate } from "../../../lib/cost";
+import { createCostMeter, getUsdPlnRate } from "../../../lib/cost";
 import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
 import { after } from "next/server";
 
@@ -84,13 +84,14 @@ async function analyze(body: unknown, apiKey: string, model: string) {
     );
   }
   // require_parameters: tylko dostawcy obsługujący response_format (structured output).
-  const openrouter = createOpenRouter({ apiKey });
+  const meter = createCostMeter();
+  const openrouter = createOpenRouter({ apiKey, fetch: meter.fetch });
   // Ten tryb nie ma narzędzi, więc fakty firmy z bazy wiedzy dostaje z góry (sesja była sprawdzona na początku POST).
   const knowledge = formatKnowledgeContext(
-    await lookupKnowledge(getSupabase(), getQueryEmbedder(), message.slice(0, ANALYSIS_QUERY_MAX)),
+    await lookupKnowledge(getSupabase(), getQueryEmbedder(meter.fetch), message.slice(0, ANALYSIS_QUERY_MAX)),
   );
-  const result = await analyzeMessage(openrouter(model, { provider: { require_parameters: true } }), message, knowledge);
-  return analysisResponse(result);
+  const result = await analyzeMessage(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }), message, knowledge);
+  return analysisResponse(result, await meter.cost());
 }
 
 async function chat(
@@ -187,12 +188,14 @@ async function streamChat({
     },
   });
 
+  // Embeddingi wyszukiwań w bazie wiedzy to osobne płatne zapytania — doliczane do kosztu odpowiedzi.
+  const embeddingMeter = createCostMeter();
+
   // Budżet zadania: kroki, wywołania narzędzi i czas liczone od tej chwili.
   const budget = createTaskBudget({ maxSteps: MAX_STEPS });
 
   const tools = budget.guard({
-    // Wyszukiwanie wykonuje OpenRouter po swojej stronie; "native" = wyszukiwarka dostawcy modelu.
-    web_search: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
+    web_search: webSearchTool(openrouter),
     pogoda,
     waluty,
     swieta,
@@ -201,7 +204,7 @@ async function streamChat({
     czas,
     notatki,
     zapiszProfil: createProfileTool(userDb),
-    searchKnowledge: createKnowledgeTool(db, getQueryEmbedder()),
+    searchKnowledge: createKnowledgeTool(db, getQueryEmbedder(embeddingMeter.fetch)),
     zacheta: createZachetaTool(db),
     diagnostyka: createDiagnosticsTool({ modelId: model, maxSteps: MAX_STEPS, toolNames: () => Object.keys(tools) }),
     dataZaDni,
@@ -247,7 +250,7 @@ async function streamChat({
     stream: toUIMessageStream({
       stream: result.stream,
       sendSources: true,
-      messageMetadata: createChatMetadata(MAX_STEPS, { usdPln, stopReason: budget.stopReason }),
+      messageMetadata: createChatMetadata(MAX_STEPS, { usdPln, stopReason: budget.stopReason, extra: embeddingMeter.spent }),
       // Zapis raz, po zakończeniu odpowiedzi (także po „Stop”): ostatnie pytanie użytkownika + gotowa odpowiedź.
       // Błąd bazy nie psuje czatu — odpowiedź i tak już dotarła do przeglądarki. Na końcu zawsze zamykamy pracę w tle.
       onEnd: async ({ responseMessage }) => {

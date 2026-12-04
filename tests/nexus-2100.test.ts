@@ -105,7 +105,8 @@ test("sigile zamiast emoji: w kodzie interfejsu nie ma kolorowych emoji ani sele
   const hits = files.flatMap((file) =>
     read(file)
       .split("\n")
-      .map((line, index) => ({ line: line.trim(), at: `${file}:${index + 1}` }))
+      // Jedyny wyjątek: spinacz przy źródle w triage maili — znak podany wprost w treści zadania.
+      .map((line, index) => ({ line: line.trim().replace('aria-hidden="true">📎</span> Źródło:', ""), at: `${file}:${index + 1}` }))
       .filter(({ line }) => !line.startsWith("//") && colourEmoji.test(line))
       .map(({ at }) => at),
   );

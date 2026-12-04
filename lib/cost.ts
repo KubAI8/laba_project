@@ -18,3 +18,20 @@ export async function getUsdPlnRate(today = new Date().toISOString().slice(0, 10
   cachedRate = { fetchedOn: today, rate: result.kursSredniPLN };
   return cachedRate.rate;
 }
+
+// Licznik kosztów jednego żądania: podpinany jako `fetch` dostawcy OpenRouter, sumuje to, co OpenRouter sam podaje w każdej
+// odpowiedzi (usage.cost, usage.total_tokens) — także z wielu kroków, embeddingów i odpowiedzi, które potem odrzuciliśmy.
+// Niczego nie szacujemy z cennika. Tylko do zapytań bez strumienia (strumień czatu liczy lib/step-limit.ts).
+export function createCostMeter(baseFetch: typeof fetch = (input, init) => fetch(input, init)) {
+  let costUsd = 0;
+  let tokens = 0;
+  const meter: typeof fetch = async (input, init) => {
+    const response = await baseFetch(input, init);
+    const body = await response.clone().json().catch(() => null);
+    if (typeof body?.usage?.cost === "number") costUsd += body.usage.cost;
+    if (typeof body?.usage?.total_tokens === "number") tokens += body.usage.total_tokens;
+    return response;
+  };
+  const spent = () => ({ costUsd, tokens });
+  return { fetch: meter, spent, cost: async () => ({ ...spent(), usdPln: await getUsdPlnRate() }) };
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Cost } from "../lib/cost-format";
+import { CostLine, addDailyCost } from "./cost";
 import { useRef, useState, type FormEvent } from "react";
 import { CARD_IDS, CARD_META, missingCard, type CardId, type TravelCard } from "../lib/travel-cards";
 
@@ -32,13 +34,16 @@ const hourOf = (fetched: string) => fetched.split(" ")[1] ?? fetched;
 
 const sameCity = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+// Koszt (gdy endpoint go zwraca) od razu trafia do sumy za dziś.
 async function postJson(url: string, body: unknown) {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return { response, data: await response.json().catch(() => null) };
+  const data = await response.json().catch(() => null);
+  addDailyCost(data?.cost);
+  return { response, data };
 }
 
 // Pobieranie kart jednego miasta: strumień z /api/travel, każda karta trafia do stanu, gdy tylko dotrze.
@@ -177,6 +182,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
   const [comparison, setComparison] = useState<Answer<Comparison> | null>(null);
   // Numer całego sprawdzenia (karty + podsumowanie lub rekomendacja) — spóźniona odpowiedź nic nie nadpisze.
   const runRef = useRef(0);
+  const [cost, setCost] = useState<Cost | null>(null);
 
   const compare = mode === "compare";
   const loading = first.loading || second.loading;
@@ -187,6 +193,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
     const id = ++runRef.current;
     setSummary(null);
     setComparison(null);
+    setCost(null);
     if (secondCity === null) {
       const result = await first.load({ city: firstCity, date: day });
       if (result && id === runRef.current) void loadSummary(result, id);
@@ -204,6 +211,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
     try {
       const { response, data } = await postJson("/api/travel/summary", { ...cityForModel(loaded), data: loaded.place.data });
       if (id !== runRef.current) return;
+      setCost(data?.cost ?? null);
       setSummary(
         response.ok && data?.ok
           ? { status: "ok", value: data.summary }
@@ -219,6 +227,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
     try {
       const { response, data } = await postJson("/api/travel/compare", { data: day, miasta: [cityForModel(a), cityForModel(b)] });
       if (id !== runRef.current) return;
+      setCost(data?.cost ?? null);
       setComparison(
         response.ok && data?.ok
           ? { status: "ok", value: { rekomendacja: data.rekomendacja, uwagi: data.uwagi } }
@@ -236,6 +245,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
     second.reset();
     setSummary(null);
     setComparison(null);
+    setCost(null);
     setMode(next);
   }
 
@@ -289,6 +299,7 @@ export default function TravelAssistant({ defaultDate }: { defaultDate: string }
           )}
         </div>
       </form>
+      {cost && <CostLine cost={cost} />}
       {duplicate && <p className="warn" role="alert">Podaj dwa różne miasta.</p>}
 
       {!compare && (

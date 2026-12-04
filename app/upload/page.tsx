@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
 import { getSupabase } from "../../lib/supabase";
 import { formatAddedAt, listDocuments } from "../../lib/knowledge";
+import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
 import UploadForm, { type ListedDocument } from "./upload-form";
 
@@ -27,7 +28,10 @@ export default async function UploadPage() {
   return (
     <main className="app">
       <div className="header">
-        <h1 className="title">Baza wiedzy</h1>
+        <div>
+          <h1 className="title">Baza wiedzy</h1>
+          <DailyCostCounter />
+        </div>
         <SiteNav current="upload" />
       </div>
 

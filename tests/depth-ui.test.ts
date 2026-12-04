@@ -41,7 +41,7 @@ test("scena: dok (nagłówek) jest przypięty, szklany i najwyżej w skali cieni
   assert.match(stage, /\.header \{[^}]*position: sticky;[^}]*top: 14px;[^}]*z-index: 30;/);
   assert.match(stage, /\.header \{[^}]*backdrop-filter: blur\(18px\)[^}]*box-shadow: var\(--bevel\), var\(--elev-3\)/);
   // Każda strona z nagłówkiem używa tego samego bloku `.header` z SiteNav, więc dok wygląda tak samo wszędzie.
-  for (const file of ["app/chat.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx", "app/dashboard/page.tsx"]) {
+  for (const file of ["app/chat.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx", "app/dashboard/page.tsx", "app/email-triage/page.tsx", "app/misje/page.tsx"]) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     assert.match(source, /className="header"/, `${file} używa wspólnego nagłówka`);
   }

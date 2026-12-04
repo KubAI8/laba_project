@@ -1,19 +1,22 @@
 import { embed } from "ai";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { createOpenRouter, type OpenRouterProvider } from "@openrouter/ai-sdk-provider";
 
 // Model embeddingów bazy wiedzy (RAG). Ten sam model służy do zapisu dokumentów i do pytań —
 // wektory z różnych modeli nie nadają się do porównywania.
 // Sprawdzone 2026-11-22: model openai/text-embedding-3-small, długość embeddingu 1536 (= vector(1536) w tabeli chunks).
-export function getEmbeddingModel() {
+export function getEmbeddingModel(meteredFetch?: typeof fetch) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   const modelId = process.env.OPENROUTER_EMBEDDING_MODEL;
   if (!apiKey || !modelId) return null;
-  return { modelId, model: createOpenRouter({ apiKey }).textEmbeddingModel(modelId) };
+  return { modelId, model: createOpenRouter({ apiKey, fetch: meteredFetch }).textEmbeddingModel(modelId) };
 }
 
 // Embedding jednego pytania (tym samym modelem co dokumenty) albo null, gdy model nie jest skonfigurowany.
-export function getQueryEmbedder(): ((text: string) => Promise<number[]>) | null {
-  const embedding = getEmbeddingModel();
+export function getQueryEmbedder(meteredFetch?: typeof fetch): ((text: string) => Promise<number[]>) | null {
+  const embedding = getEmbeddingModel(meteredFetch);
   if (!embedding) return null;
   return async (value) => (await embed({ model: embedding.model, value })).embedding;
 }
+
+// Wyszukiwanie w internecie (czat i misje): wykonuje je OpenRouter po swojej stronie; "native" = wyszukiwarka dostawcy modelu.
+export const webSearchTool = (openrouter: OpenRouterProvider) => openrouter.tools.webSearch({ maxResults: 3, engine: "native" });

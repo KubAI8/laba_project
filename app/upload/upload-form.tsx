@@ -19,6 +19,8 @@ import {
 } from "../../lib/knowledge";
 
 import ImportPipeline from "../import-pipeline";
+import type { Cost } from "../../lib/cost-format";
+import { CostLine, addDailyCost } from "../cost";
 import { pipelineStates } from "../../lib/import-pipeline";
 
 export type ListedDocument ={ id: number; title: string; addedAt: string; chunks: number };
@@ -28,12 +30,13 @@ type Problem = { message: string; stage?: ImportStage; hint?: string };
 
 type ImportEvent =
   | { type: "stage"; stage: ImportStage }
-  | { type: "done"; ok: true; title: string; chunks: number; backfilled: number; replaced: number }
-  | { type: "done"; ok: false; message: string; stage: ImportStage };
+  | { type: "done"; ok: true; title: string; chunks: number; backfilled: number; replaced: number; cost?: Cost }
+  | { type: "done"; ok: false; message: string; stage: ImportStage; cost?: Cost };
 
 export default function UploadForm({ documents, listFailed }: { documents: ListedDocument[]; listFailed: boolean }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
+  const [cost, setCost] = useState<Cost | null>(null);
   const [content, setContent] = useState("");
   const [chunking, setChunking] = useState<ChunkMode>(DEFAULT_CHUNK_MODE);
   const [stage, setStage] = useState<ImportStage | null>(null);
@@ -89,6 +92,9 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
         if (done) break;
       }
 
+      addDailyCost(result?.cost);
+      setCost(result?.cost ?? null);
+
       if (!result) {
         // Połączenie urwało się w trakcie — nie wiemy, czy zapis doszedł do końca, więc odsyłamy do listy.
         setProblem({
@@ -120,6 +126,7 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
     event.preventDefault();
     if (busy) return;
     setSaved(null);
+    setCost(null);
     // Te same reguły co na serwerze — pusty tytuł lub treść dostają komunikat od razu, bez zapytania.
     const input = validateUpload({ title, content, chunking });
     if (input.ok === false) {
@@ -220,6 +227,7 @@ export default function UploadForm({ documents, listFailed }: { documents: Liste
               {problem.hint && <p className="profile-hint">{problem.hint}</p>}
             </div>
           )}
+          {cost && <CostLine cost={cost} />}
           {saved && (
             <p className="upload-saved" role="status">
               {saved}

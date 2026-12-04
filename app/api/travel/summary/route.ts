@@ -2,6 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../../lib/auth/user";
 import { summarizeTrip, summaryRequestSchema } from "../../../../lib/travel-summary";
 import { describeModelError } from "../../../../lib/images";
+import { createCostMeter } from "../../../../lib/cost";
 
 // Podsumowanie od agenta pod kartami podróży: 2–3 zdania, co spakować i na co uważać.
 export async function POST(req: Request) {
@@ -21,11 +22,12 @@ export async function POST(req: Request) {
   const parsed = summaryRequestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ ok: false, message: "Nieprawidłowe dane kart." }, { status: 400 });
 
+  const meter = createCostMeter();
   try {
-    const summary = await summarizeTrip(createOpenRouter({ apiKey })(model), parsed.data);
-    return Response.json({ ok: true, summary });
+    const summary = await summarizeTrip(createOpenRouter({ apiKey, fetch: meter.fetch })(model, { usage: { include: true } }), parsed.data);
+    return Response.json({ ok: true, summary, cost: await meter.cost() });
   } catch (error) {
     console.error("Błąd podsumowania podróży:", error);
-    return Response.json({ ok: false, message: describeModelError(error, "chat") }, { status: 502 });
+    return Response.json({ ok: false, message: describeModelError(error, "chat"), cost: await meter.cost() }, { status: 502 });
   }
 }

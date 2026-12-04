@@ -1,3 +1,4 @@
+import type { Cost } from "./cost-format.ts";
 import { generateText, Output, type LanguageModel } from "ai";
 import { AGENT_RULES } from "./agent-rules.ts";
 import {
@@ -64,8 +65,8 @@ export async function analyzeMessage(model: LanguageModel, message: string, know
 }
 
 // Wynik → odpowiedź HTTP, którą dostaje przeglądarka.
-export function analysisResponse(result: AnalysisResult): Response {
+export function analysisResponse(result: AnalysisResult, cost?: Cost): Response {
   return isFailure(result)
-    ? Response.json(result, { status: result.status })
-    : Response.json(result);
+    ? Response.json({ ...result, cost }, { status: result.status })
+    : Response.json({ ...result, cost });
 }

@@ -10,7 +10,7 @@ import CommandPalette from "./command-palette";
 import { logout, openCommandPalette } from "./actions";
 import { usePaletteShortcut } from "./palette-shortcut";
 
-export type NavPage = "chat" | "history" | "profile" | "upload";
+export type NavPage = "chat" | "history" | "profile" | "upload" | "triage" | "misje";
 
 // Dwa poziomy nawigacji. Poziom 1 to ten dok: wyłącznie STRONY aplikacji. Poziom 2 to tryby pracy wewnątrz czatu
 // (Rozmowa, Analiza wiadomości, Podróż) — zakładki w chat.tsx. Dlatego tryb nazywa się „Rozmowa”, a nie „Czat”.
@@ -18,6 +18,8 @@ const LINKS: { page: NavPage; href: string; label: string; icon: string; title: 
   { page: "chat", href: "/", label: "Czat", icon: "◈", title: "Czat z agentem (ostatnia rozmowa)" },
   { page: "history", href: "/history", label: "Historia", icon: "◷", title: "Zapisane rozmowy" },
   { page: "upload", href: "/upload", label: "Baza wiedzy", icon: "▤", title: "Dodaj dokument do bazy wiedzy" },
+  { page: "triage", href: "/email-triage", label: "Triage", icon: "☰", title: "Posortuj maile i przygotuj szkice odpowiedzi" },
+  { page: "misje", href: "/misje", label: "Misje", icon: "◎", title: "Zadania, które agent wykonuje od początku do końca" },
 ];
 // Profil nie jest zwykłą pozycją doku: prowadzi do niego chip z avatarem i imieniem zalogowanej osoby (ProfileChip niżej).
 

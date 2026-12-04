@@ -50,7 +50,9 @@ test("endpointy: każdy handler najpierw sprawdza zalogowanego użytkownika, zan
   // Jedyny publiczny endpoint to logowanie (zakłada sesję, więc nie może jej wymagać); ma osobny test niżej.
   const routes = (await listFiles("app/api", /^route\.ts$/)).filter((file) => file !== PUBLIC_LOGIN_ROUTE);
   // 16 = 14 dotychczasowych + /api/profile/password (ustawianie i zmiana hasła) + /api/profile/avatar (własne zdjęcie profilowe).
-  assert.equal(routes.length, 16, "znaleziono wszystkie endpointy (nowy endpoint wymaga świadomej decyzji i sprawdzenia sesji)");
+  // 17 = + /api/email-triage (misja „Triage maili”).
+  // 18 = + /api/misje.
+  assert.equal(routes.length, 18, "znaleziono wszystkie endpointy (nowy endpoint wymaga świadomej decyzji i sprawdzenia sesji)");
   for (const file of routes) {
     const source = await readFile(file, "utf8");
     assert.match(source, /import \{ requireSession \} from ".*lib\/auth\/user"/, `${file} używa bramki z lib/auth/user`);
@@ -95,7 +97,7 @@ test("strony są dynamiczne: cookies() czytane pierwsze i poza try/catch, żeby 
 });
 
 test("strony: każda poza /login przekierowuje niezalogowanego, zanim przeczyta dane", async () => {
-  for (const file of ["app/page.tsx", "app/dashboard/page.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx"]) {
+  for (const file of ["app/page.tsx", "app/dashboard/page.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx", "app/email-triage/page.tsx", "app/misje/page.tsx"]) {
     const source = await readFile(file, "utf8");
     // Dwie równoważne formy: samo sprawdzenie albo zapamiętanie użytkownika (strona profilu potrzebuje jego e-maila do sekcji hasła).
     const gate = Math.max(

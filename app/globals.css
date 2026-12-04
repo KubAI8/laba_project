@@ -475,6 +475,13 @@ html::after {
 .composer .input {
   flex-basis: 100%;
 }
+/* Pole rośnie razem z tekstem (także przy zawijaniu), do ok. 8 linijek; dalej się przewija. */
+.composer textarea.input {
+  resize: none;
+  line-height: 1.45;
+  max-height: calc(8 * 1.45em + 22px);
+  field-sizing: content;
+}
 
 /* ---------- logowanie ---------- */
 
@@ -1485,4 +1492,25 @@ html::after {
   .nav-email {
     display: none;
   }
+}
+
+/* Tabela porównawcza w misjach: na wąskim ekranie przewija się w poziomie. */
+.mission-table-scroll {
+  overflow-x: auto;
+}
+.mission-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.mission-table th,
+.mission-table td {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.mission-table thead th {
+  background: var(--surface-strong);
 }

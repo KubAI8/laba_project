@@ -20,9 +20,14 @@ test("energia: procent kosztu względem punktu odniesienia, obcięty do 0–100,
 
 test("nagłówek: pasek obok licznika kosztu, z opisem dla czytników, a koszt nigdzie nic nie blokuje", () => {
   const chat = read("app/chat.tsx");
-  assert.match(chat, /className="energy"\s*role="img"/);
-  assert.match(chat, /aria-label=\{`Wskaźnik energii: \$\{energyPercent\(dailyCost\.costUsd\)\}% skali \$\{ENERGY_REFERENCE_USD\} dolarów dziennie`\}/);
-  assert.match(chat, /<i style=\{\{ width: `\$\{energyPercent\(dailyCost\.costUsd\)\}%` \}\} \/>/);
+  const counter = read("app/cost.tsx");
+  assert.match(counter, /className="energy"\s*role="img"/);
+  assert.match(counter, /aria-label=\{`Wskaźnik energii: \$\{energyPercent\(dailyCost\.costUsd\)\}% skali \$\{ENERGY_REFERENCE_USD\} dolarów dziennie`\}/);
+  assert.match(counter, /<i style=\{\{ width: `\$\{energyPercent\(dailyCost\.costUsd\)\}%` \}\} \/>/);
+  // Ten sam licznik w nagłówku każdej strony po zalogowaniu.
+  for (const page of ["chat", "history/page", "profile/page", "upload/page", "dashboard/page", "email-triage/page", "misje/page"]) {
+    assert.match(read(`app/${page}.tsx`), /<DailyCostCounter \/>/, page);
+  }
   // Czysta wizualizacja: żadnej logiki wyłączającej wysyłanie od kosztu (isBusy nie zależy od dailyCost).
   assert.doesNotMatch(chat, /dailyCost\.costUsd\s*(>|>=)\s*ENERGY_REFERENCE_USD/);
   assert.doesNotMatch(chat, /disabled=\{[^}]*dailyCost/);

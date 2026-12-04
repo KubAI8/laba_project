@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
 import { tomorrowWarsaw } from "../../lib/travel";
+import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
 import TravelAssistant from "../travel-assistant";
 
@@ -11,7 +12,10 @@ export default async function DashboardPage() {
   return (
     <main className="app app-wide">
       <div className="header">
-        <h1 className="title">Asystent podróży</h1>
+        <div>
+          <h1 className="title">Asystent podróży</h1>
+          <DailyCostCounter />
+        </div>
         <SiteNav />
       </div>
       {/* Domyślna data liczona na serwerze — przeglądarka dostaje gotową wartość, bez rozjazdu przy hydratacji. */}

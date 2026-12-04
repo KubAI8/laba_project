@@ -2,6 +2,7 @@ import { embed } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
+import { createCostMeter } from "../../../../lib/cost";
 import { MAX_QUERY_LENGTH, searchKnowledge } from "../../../../lib/knowledge";
 
 // Wyszukiwanie w bazie wiedzy: GET /api/knowledge/search?q=pytanie[&n=3]
@@ -17,7 +18,8 @@ export async function GET(req: Request) {
   }
 
   const db = getSupabase();
-  const embedding = getEmbeddingModel();
+  const meter = createCostMeter();
+  const embedding = getEmbeddingModel(meter.fetch);
   if (!db || !embedding) {
     return Response.json({ ok: false, message: "Brak konfiguracji bazy lub modelu embeddingów." }, { status: 500 });
   }
@@ -26,7 +28,7 @@ export async function GET(req: Request) {
     const { embedding: vector } = await embed({ model: embedding.model, value: query });
     const result = await searchKnowledge(db, vector, Number(url.searchParams.get("n")) || undefined);
     if (result.ok === false) return Response.json({ ok: false, message: result.message }, { status: 502 });
-    return Response.json({ ok: true, query, matches: result.matches });
+    return Response.json({ ok: true, query, matches: result.matches, cost: await meter.cost() });
   } catch (error) {
     return Response.json({ ok: false, message: error instanceof Error ? error.message : "Błąd embeddingu." }, { status: 502 });
   }

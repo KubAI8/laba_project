@@ -11,6 +11,8 @@ test("nawigacja: czat, historia, profil i podróże używają wspólnego SiteNav
     ["app/history/page.tsx", '<SiteNav current="history" />'],
     ["app/profile/page.tsx", '<SiteNav current="profile" />'],
     ["app/dashboard/page.tsx", "<SiteNav />"],
+    ["app/email-triage/page.tsx", '<SiteNav current="triage" />'],
+    ["app/misje/page.tsx", '<SiteNav current="misje" />'],
   ];
   for (const [file, usage] of pages) {
     const source = read(file);

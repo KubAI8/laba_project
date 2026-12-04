@@ -4,6 +4,7 @@ import { embedMany } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
+import { createCostMeter } from "../../../../lib/cost";
 import { KNOWLEDGE_DIR, parseDocument, replaceDocument } from "../../../../lib/knowledge";
 
 // Wczytuje dokumenty z docs/baza-wiedzy do bazy (fragmenty + embeddingi). Można wołać ponownie — stara wersja jest zastępowana.
@@ -13,7 +14,8 @@ export async function POST() {
   if (denied) return denied;
 
   const db = getSupabase();
-  const embedding = getEmbeddingModel();
+  const meter = createCostMeter();
+  const embedding = getEmbeddingModel(meter.fetch);
   if (!db || !embedding) {
     return Response.json(
       { ok: false, message: "Brak konfiguracji: uzupełnij SUPABASE_URL, SUPABASE_SECRET_KEY, OPENROUTER_API_KEY i OPENROUTER_EMBEDDING_MODEL." },
@@ -45,5 +47,5 @@ export async function POST() {
     }
   }
   const ok = report.length > 0 && report.every((item) => !item.error);
-  return Response.json({ ok, model: embedding.modelId, documents: report }, { status: ok ? 200 : 502 });
+  return Response.json({ ok, model: embedding.modelId, documents: report, cost: await meter.cost() }, { status: ok ? 200 : 502 });
 }

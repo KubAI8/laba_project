@@ -2,10 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import type { Analysis as AnalysisData } from "../lib/analysis";
+import type { Cost } from "../lib/cost-format";
+import { CostLine, addDailyCost } from "./cost";
 
 type ApiResponse =
-  | { ok: true; analysis: AnalysisData }
-  | { ok: false; code: string; message: string };
+  | { ok: true; analysis: AnalysisData; cost?: Cost }
+  | { ok: false; code: string; message: string; cost?: Cost };
 
 const CATEGORY_LABELS: Record<AnalysisData["category"], string> = {
   sales: "Sprzedaż (oferta i cena)",
@@ -19,6 +21,7 @@ export default function Analysis() {
   const [isBusy, setIsBusy] = useState(false);
   const [result, setResult] = useState<AnalysisData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cost, setCost] = useState<Cost | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -28,6 +31,7 @@ export default function Analysis() {
     // Stary wynik znika od razu — błąd nigdy nie stoi obok poprzedniej, "poprawnej" analizy.
     setResult(null);
     setError(null);
+    setCost(null);
 
     try {
       const res = await fetch("/api/agent", {
@@ -36,6 +40,9 @@ export default function Analysis() {
         body: JSON.stringify({ mode: "analyze", message }),
       });
       const data: ApiResponse | null = await res.json().catch(() => null);
+
+      addDailyCost(data?.cost);
+      setCost(data?.cost ?? null);
 
       if (!data) {
         setError(`Serwer zwrócił nieoczekiwaną odpowiedź (HTTP ${res.status}).`);
@@ -76,6 +83,8 @@ export default function Analysis() {
       {error && (
         <p className="error" style={{ marginTop: 12 }}>Nie udało się przeanalizować: {error}</p>
       )}
+
+      {cost && <CostLine cost={cost} />}
 
       {result && (
         <dl

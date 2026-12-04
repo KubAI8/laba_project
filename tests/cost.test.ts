@@ -1,7 +1,7 @@
 // Koszt odpowiedzi: odczyt z OpenRouter, przeliczenie na PLN, sumowanie kroków i obrazów.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getUsdPlnRate, readOpenRouterCost } from "../lib/cost.ts";
+import { createCostMeter, getUsdPlnRate, readOpenRouterCost } from "../lib/cost.ts";
 import { formatCost, formatTokens } from "../lib/cost-format.ts";
 import { createChatMetadata } from "../lib/step-limit.ts";
 
@@ -49,4 +49,18 @@ test("kurs USD/PLN: NBP nie odpowiada → zostaje ostatni znany kurs", async (t)
     throw new TypeError("fetch failed");
   });
   assert.equal(await getUsdPlnRate("2099-01-02"), 4.0007);
+});
+
+test("licznik kosztów: sumuje to, co podaje OpenRouter, ze wszystkich zapytań; brak kosztu nie jest zgadywany", async () => {
+  const replies = [{ usage: { cost: 0.001, total_tokens: 100 } }, { usage: { total_tokens: 7 } }, { nic: true }];
+  let i = 0;
+  const meter = createCostMeter(async () => new Response(JSON.stringify(replies[i++])));
+  for (let n = 0; n < 3; n++) await (await meter.fetch("https://x.example")).json();
+  assert.deepEqual(meter.spent(), { costUsd: 0.001, tokens: 107 });
+});
+
+test("czat: embeddingi wyszukiwań doliczają się do kosztu odpowiedzi", () => {
+  const metadata = createChatMetadata(5, { now: () => 1, extra: () => ({ costUsd: 0.002, tokens: 10 }) });
+  const done = metadata({ part: { type: "finish" } }) as { cost: { costUsd: number; tokens: number } };
+  assert.deepEqual([done.cost.costUsd, done.cost.tokens], [0.002, 10]);
 });

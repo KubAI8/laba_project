@@ -25,7 +25,7 @@ test("czat: karty tylko w pustej rozmowie (po powitaniu), kliknięcie wstawia te
   const handler = chat.slice(chat.indexOf("function pickStarter"), chat.indexOf("function handleSubmit"));
   assert.match(handler, /setInput\(prompt\);\s*textInputRef\.current\?\.focus\(\);/);
   assert.doesNotMatch(handler, /sendMessage|handleSubmit|fetch/, "wysyła dopiero użytkownik");
-  assert.match(chat, /<input\s*ref=\{textInputRef\}\s*type="text"/);
+  assert.match(chat, /<textarea\s*ref=\{textInputRef\}/);
   const cards = read("app/starter-cards.tsx");
   assert.match(cards, /onClick=\{\(\) => onPick\(card\.prompt\)\}/);
   assert.match(cards, /disabled=\{disabled\}/);
@@ -41,4 +41,10 @@ test("style: dwie kolumny (jedna na telefonie), poświata po najechaniu i fokus,
   const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.match(css.slice(motionAt), /\.starter-card \{\s*opacity: 0;\s*animation: starter-in 0\.45s ease forwards;\s*animation-delay: calc\(var\(--i\) \* 90ms\);/);
   assert.ok(!/starter-in 0/.test(css.slice(0, motionAt)), "poza blokiem ruchu brak animacji kart");
+});
+
+test("pole wiadomości: Enter wysyła, Shift+Enter dodaje linijkę, w trakcie pracy agenta Enter nie wysyła", () => {
+  const chat = read("app/chat.tsx");
+  assert.match(chat, /e\.key !== "Enter" \|\| e\.shiftKey \|\| e\.nativeEvent\.isComposing\) return;/);
+  assert.match(chat, /if \(!isBusy\) e\.currentTarget\.form\?\.requestSubmit\(\);/);
 });

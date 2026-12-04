@@ -28,6 +28,7 @@ test("endpointy i strony rozmów oraz profilu używają klienta użytkownika (ge
     "app/api/conversations/[id]/route.ts",
     "app/api/conversations/[id]/stop/route.ts",
     "app/api/profile/route.ts",
+    "app/api/misje/route.ts",
     "app/history/page.tsx",
     "app/profile/page.tsx",
   ];
