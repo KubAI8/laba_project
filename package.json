@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "secret": "node scripts/generate-secret.mjs"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.177",
