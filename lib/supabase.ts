@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-// Jedyne miejsce, które łączy się z bazą. Tylko serwer: klucz SUPABASE_SECRET_KEY ma pełny dostęp,
-// więc ten plik importują wyłącznie endpointy i pliki z lib/ używane przez endpointy — nigdy komponenty z "use client".
+// Połączenie z kluczem SUPABASE_SECRET_KEY (pełny dostęp, omija RLS). Służy wyłącznie danym wspólnym:
+// bazie wiedzy i tabeli briefings. Rozmów, wiadomości i profili nim nie czytamy — od tego jest lib/auth/user-db.ts.
+// Tylko serwer: importują go endpointy, strony serwerowe i pliki z lib/ — nigdy komponenty z "use client".
 let client: SupabaseClient | null = null;
 
 // Brak konfiguracji = brak bazy (null), a nie błąd — czat działa dalej, tylko bez pamięci.

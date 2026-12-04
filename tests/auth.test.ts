@@ -18,9 +18,30 @@ async function listFiles(dir: string, match: RegExp): Promise<string[]> {
 
 const HANDLER = /export async function (GET|POST|PUT|PATCH|DELETE)\b/g;
 const PUBLIC_LOGIN_ROUTE = join("app", "api", "auth", "login", "route.ts");
+// Endpointy dla automatu: zamiast sesji sprawdzają sekret z nagłówka Authorization. Nowy wpis wymaga świadomej decyzji.
+const AUTOMATION_ROUTES = [join("app", "api", "cron", "morning", "route.ts")];
+
+test("endpointy dla automatu: każdy handler najpierw sprawdza sekret z nagłówka, zanim dotknie bazy, modelu albo treści żądania", async () => {
+  for (const file of AUTOMATION_ROUTES) {
+    const source = await readFile(file, "utf8");
+    assert.match(source, /import \{ requireBearerSecret \} from ".*lib\/auth\/automation"/, `${file} używa bramki z lib/auth/automation`);
+    const chunks = source.split(HANDLER);
+    assert.ok(chunks.length > 2, `${file} ma handler`);
+    for (let i = 2; i < chunks.length; i += 2) {
+      const body = chunks[i];
+      const gate = body.indexOf("requireBearerSecret(req, ");
+      assert.ok(gate >= 0, `${file}: handler sprawdza sekret`);
+      assert.match(body, /if \(denied\) return denied;/);
+      for (const touch of ["getSupabase(", "req.json(", "createOpenRouter(", "createBriefing(", "generateText(", "fetch("]) {
+        const at = body.indexOf(touch);
+        assert.ok(at === -1 || at > gate, `${file}: ${touch} dopiero po sprawdzeniu sekretu`);
+      }
+    }
+  }
+});
 
 test("logowanie: jedyny endpoint bez sesji, z blokadą po błędach, a reszta app/api go nie zna", async () => {
-  const all = await listFiles("app/api", /^route\.ts$/);
+  const all = (await listFiles("app/api", /^route\.ts$/)).filter((file) => !AUTOMATION_ROUTES.includes(file));
   const publicRoutes: string[] = [];
   for (const file of all) {
     const source = await readFile(file, "utf8");
@@ -48,7 +69,7 @@ test("wspólne hasło: lib/session.ts nie istnieje i nikt go nie importuje", asy
 
 test("endpointy: każdy handler najpierw sprawdza zalogowanego użytkownika, zanim dotknie bazy, modelu albo treści żądania", async () => {
   // Jedyny publiczny endpoint to logowanie (zakłada sesję, więc nie może jej wymagać); ma osobny test niżej.
-  const routes = (await listFiles("app/api", /^route\.ts$/)).filter((file) => file !== PUBLIC_LOGIN_ROUTE);
+  const routes = (await listFiles("app/api", /^route\.ts$/)).filter((file) => file !== PUBLIC_LOGIN_ROUTE && !AUTOMATION_ROUTES.includes(file));
   // 16 = 14 dotychczasowych + /api/profile/password (ustawianie i zmiana hasła) + /api/profile/avatar (własne zdjęcie profilowe).
   // 17 = + /api/email-triage (misja „Triage maili”).
   // 18 = + /api/misje.

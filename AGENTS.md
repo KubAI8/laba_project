@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Dostęp: dwa świadome wyjątki
+
+- Tabela `briefings` jest wspólna i korzysta z klucza secret (`lib/supabase.ts`), tak jak baza wiedzy. Zapis i odczyt tylko po stronie serwera. Rozmów, wiadomości i profili nadal nie czytamy tym kluczem.
+- Endpointy dla automatu (cron, webhook) zamiast zalogowanej osoby najpierw sprawdzają sekret z nagłówka `Authorization` (`lib/auth/automation.ts`). Odmowa to 401, przed bazą i modelem. Sekretu nie umieszczamy w adresie.

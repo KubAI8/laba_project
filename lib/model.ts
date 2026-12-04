@@ -18,5 +18,8 @@ export function getQueryEmbedder(meteredFetch?: typeof fetch): ((text: string) =
   return async (value) => (await embed({ model: embedding.model, value })).embedding;
 }
 
+// Model porannego briefingu: osobny z OPENROUTER_BRIEFING_MODEL, a gdy go nie ma — model czatu.
+export const getBriefingModelId = () => process.env.OPENROUTER_BRIEFING_MODEL || process.env.OPENROUTER_MODEL || null;
+
 // Wyszukiwanie w internecie (czat i misje): wykonuje je OpenRouter po swojej stronie; "native" = wyszukiwarka dostawcy modelu.
 export const webSearchTool = (openrouter: OpenRouterProvider) => openrouter.tools.webSearch({ maxResults: 3, engine: "native" });
