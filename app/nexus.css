@@ -1837,3 +1837,23 @@ html[data-motion="off"] .composer::after {
   box-shadow: 0 0 14px color-mix(in srgb, var(--ion) 35%, transparent);
   font-size: 26px;
 }
+
+/* Telefon: po dodaniu „Triage” i „Misje” dok nie mieści się w jednym wierszu, więc przyciski zawijają się zamiast wypychać stronę w bok. */
+@media (max-width: 560px) {
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+    margin-left: 0;
+  }
+  .header .title {
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+  .header-actions a.btn {
+    padding: 4px 8px;
+  }
+}

@@ -62,3 +62,7 @@ test("nawigacja: strony nie definiują własnych przycisków wylogowania ani now
     assert.ok(!source.includes("handleNewConversation"), `${file}: nowa rozmowa jest tylko w NewConversationButton`);
   }
 });
+
+test("telefon: pasek nawigacji zawija się, żeby nie rozpychać strony", () => {
+  assert.match(read("app/nexus.css"), /@media \(max-width: 560px\) \{\s*\.header-actions \{\s*flex-wrap: wrap;[^}]*width: 100%;/);
+});

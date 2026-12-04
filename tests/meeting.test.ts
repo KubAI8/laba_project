@@ -70,3 +70,10 @@ test("puste i za krótkie notatki: prośba o uzupełnienie bez wywołania modelu
   for (const entry of MISSIONS) assert.ok(Object.values(entry.details).every((text) => text.length > 20), `${entry.id}: pełny opis`);
   assert.deepEqual(Object.keys(publicMission(mission)), ["id", "name", "description", "fields", "details", "saveRuns"]);
 });
+
+test("„kiedyś” czy „wkrótce” to nie termin, nawet gdy stoi w notatkach", () => {
+  for (const vague of ["kiedyś", "wkrótce"]) {
+    const result = buildMeeting(`Trzeba ${vague} podmienić dokumenty w bazie wiedzy.`, { ...answer, zadania: [{ co: "Podmienić", kto: null, termin: vague }] });
+    assert.equal((result as { meeting: Meeting }).meeting.tasks[0].due, "brak terminu (brak danych)");
+  }
+});

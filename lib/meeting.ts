@@ -36,10 +36,13 @@ function knownPerson(who: string, notes: string) {
   return names.length > 0 && names.every((name) => ["i", "oraz"].includes(name) || words.some((w) => w.startsWith(name.slice(0, Math.max(2, Math.min(3, name.length - 1))))));
 }
 
+// Mgliste określenia to nie termin.
+const VAGUE_DEADLINE = /^(kiedyś|kiedys|później|pozniej|wkrótce|wkrotce|niedługo|niedlugo|w przyszłości|w wolnej chwili)$/;
+
 // Termin: musi stać w notatkach tak, jak go podał model (bez początkowego „do”).
 function knownDeadline(due: string, notes: string) {
   const core = normalize(due).replace(/^do /, "").replace(/[.,;]+$/, "");
-  return core !== "" && normalize(notes).includes(core);
+  return core !== "" && !VAGUE_DEADLINE.test(core) && normalize(notes).includes(core);
 }
 
 const ASK = "Uzupełnij notatki i uruchom misję ponownie.";
