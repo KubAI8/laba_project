@@ -227,6 +227,12 @@ export default function Chat({
     },
   });
   const isAgentWorking = status === "submitted" || status === "streaming";
+  // Pole wpisywania jest przyklejone do dołu okna i potrafiło zasłonić komunikat błędu — przewijamy tak, żeby było go widać w całości
+  // (zapas na wysokość pola daje scrollMarginBottom przy komunikacie).
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   // Agent pracuje w tle (wróciliśmy do rozmowy, w której odpowiedź jeszcze się pisze): pytamy serwer, aż skończy,
   // i wtedy podmieniamy rozmowę na zapisaną z bazy.
@@ -842,7 +848,7 @@ export default function Chat({
         </div>
 
         {error && (
-          <p className="error" style={{ marginBottom: 12 }}>{chatErrorText(error)}</p>
+          <p ref={errorRef} className="error" style={{ marginBottom: 12, scrollMarginBottom: 140 }}>{chatErrorText(error)}</p>
         )}
         {photoError && <p className="error" style={{ marginBottom: 12 }}>{photoError}</p>}
 
