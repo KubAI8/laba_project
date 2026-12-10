@@ -1,7 +1,7 @@
 // Zapis tokenów, dzienny limit od polskiej północy, dziennik zdarzeń i panel bezpieczeństwa. Bez prawdziwej bazy i modelu.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { embed, isStepCount, simulateReadableStream, streamText, tool } from "ai";
 import { MockEmbeddingModelV4, MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
@@ -150,6 +150,19 @@ test("panel: alerty z dzisiaj, top według tokenów, logi od najnowszych", async
   assert.deepEqual(report.events.map((e) => e.id), [4, 3, 2, 1]);
   assert.deepEqual(report.alerts, [{ email: "b@firma.pl", kind: "limit dzienny", last: "2026-12-10T10:00:00Z" }]);
   assert.deepEqual(report.top, [{ email: "b@firma.pl", tokens: 900, calls: 1 }, { email: "a@firma.pl", tokens: 200, calls: 2 }]);
+});
+
+test("dane panelu: czyta je tylko strona panelu, a kod przeglądarki nie dotyka klucza secret ani tych tabel", async () => {
+  const files = (await readdir("app", { recursive: true })).filter((name) => /\.tsx?$/.test(name));
+  const readers: string[] = [];
+  for (const name of files) {
+    const source = await readFile(`app/${name}`, "utf8");
+    if (source.includes("loadSecurityReport")) readers.push(name);
+    if (/^["']use client["']/m.test(source)) {
+      assert.doesNotMatch(source, /lib\/supabase|security-report|security-events|security_events|api_usage/, name);
+    }
+  }
+  assert.deepEqual(readers, ["admin/security/page.tsx"]);
 });
 
 test("panel i link: administrator sprawdzany na serwerze przed odczytem danych", async () => {

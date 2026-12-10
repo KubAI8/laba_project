@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logSecurityEvent } from "./security-events.ts";
 import type { UsageTracker } from "./usage.ts";
-import { nextWarsawMidnight, warsawMidnight } from "./warsaw-time.ts";
+import { untilReset, warsawMidnight } from "./warsaw-time.ts";
 
 export const DEFAULT_RATE_LIMIT = 50;
 const WINDOW_MS = 60 * 60 * 1000;
@@ -65,12 +65,12 @@ export async function consumeQuota(
   if (!db || !caller) return unavailable;
   try {
     if ((await tokensToday(db, caller.id, now)) >= dailyLimit) {
-      const minutes = Math.max(1, Math.ceil((nextWarsawMidnight(now) - now) / 60_000));
+      const { minutes, text } = untilReset(now);
       return {
         ok: false,
         status: 429,
         kind: "limit dzienny",
-        message: `Dzienny limit ${dailyLimit} tokenów się skończył. Odnowi się o północy czasu polskiego (za ${Math.floor(minutes / 60)} godz. ${minutes % 60} min).`,
+        message: `Dzienny limit ${dailyLimit} tokenów się skończył. Odnowi się o północy czasu polskiego (za ${text}).`,
         retryAfterSeconds: minutes * 60,
       };
     }

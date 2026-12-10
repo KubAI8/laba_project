@@ -51,9 +51,29 @@ export default async function SecurityPage() {
       ) : (
         <>
           <section className="panel">
-            <h2>Alerty: kto dziś przekroczył limit</h2>
-            {report.alerts.length === 0 && <p className="profile-hint">Dziś nikt nie przekroczył limitu.</p>}
+            <h2>Bieżący dzień</h2>
+            <p>
+              Liczony od <strong>{formatWarsaw(report.day.since)}</strong> (czas polski). Limit odnowi się za{" "}
+              <strong>{report.day.left}</strong>.
+            </p>
+            <p className="profile-hint">Dzienny limit: {report.dailyLimit.toLocaleString("pl-PL")} tokenów na osobę.</p>
+          </section>
+
+          <section className="panel">
+            <h2>Alerty: limity dzisiaj</h2>
+            {report.alerts.length === 0 && report.nearLimit.length === 0 && (
+              <p className="profile-hint">Dziś nikt nie przekroczył limitu ani nie zużył 80% dziennego limitu.</p>
+            )}
             <ul className="security-list">
+              {report.nearLimit.map((user, index) => (
+                <li key={`near|${index}|${user.email}`} className="profile-item">
+                  <strong>{user.email}</strong>
+                  <span>zużył {user.percent}% dziennego limitu</span>
+                  <span className="profile-hint">
+                    {user.tokens.toLocaleString("pl-PL")} z {report.dailyLimit.toLocaleString("pl-PL")} tokenów
+                  </span>
+                </li>
+              ))}
               {report.alerts.map((alert) => (
                 <li key={`${alert.email}|${alert.kind}`} className="profile-item">
                   <strong>{alert.email}</strong>

@@ -29,5 +29,11 @@ export function warsawMidnight(now: number): number {
 // 36 godzin po północy to zawsze następny dzień.
 export const nextWarsawMidnight = (now: number) => warsawMidnight(warsawMidnight(now) + 36 * 60 * 60 * 1000);
 
+// Ile zostało do polskiej północy, czyli do odnowienia dziennego limitu. Ten sam tekst w odmowie i w panelu.
+export function untilReset(now: number): { minutes: number; text: string } {
+  const minutes = Math.max(1, Math.ceil((nextWarsawMidnight(now) - now) / 60_000));
+  return { minutes, text: `${Math.floor(minutes / 60)} godz. ${minutes % 60} min` };
+}
+
 const readable = new Intl.DateTimeFormat("pl-PL", { timeZone: ZONE, dateStyle: "short", timeStyle: "medium" });
 export const formatWarsaw = (iso: string) => readable.format(new Date(iso));
