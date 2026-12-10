@@ -8,6 +8,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Dane użytkownika: tylko w bazie, jako zalogowana osoba
+
+- Notatki agenta (tabela `notes`, `lib/notes.ts`), tak jak rozmowy i profil, zapisujemy i czytamy wyłącznie klientem zalogowanej osoby (`getUserDb`). Nigdy kluczem secret i nigdy w pamięci serwera (jest wspólna dla wszystkich kont).
+- O tym, czyje to dane, decyduje sesja sprawdzona na serwerze: `user_id` wpisuje baza, a RLS oddaje tylko własne wiersze. Model ani przeglądarka go nie podają.
+
 ## Dostęp: dwa świadome wyjątki
 
 - Tabela `briefings` jest wspólna i korzysta z klucza secret (`lib/supabase.ts`), tak jak baza wiedzy. Zapis i odczyt tylko po stronie serwera (strona `/briefings` czyta ją dopiero po sprawdzeniu zalogowanej osoby). Rozmów, wiadomości i profili nadal nie czytamy tym kluczem.

@@ -22,7 +22,7 @@ import { createImageTool } from "../../../lib/image-tool";
 import { pogoda } from "../../../lib/weather";
 import { wikipedia } from "../../../lib/wikipedia";
 import { kalkulator } from "../../../lib/calculator";
-import { notatki } from "../../../lib/notes";
+import { createNotesTool } from "../../../lib/notes";
 import { createDiagnosticsTool } from "../../../lib/diagnostics";
 import { kartaDnia } from "../../../lib/tarot";
 import { pogodaKosmiczna } from "../../../lib/space-weather";
@@ -202,7 +202,7 @@ async function streamChat({
     wikipedia,
     kalkulator,
     czas,
-    notatki,
+    notatki: createNotesTool(userDb),
     zapiszProfil: createProfileTool(userDb),
     searchKnowledge: createKnowledgeTool(db, getQueryEmbedder(embeddingMeter.fetch)),
     zacheta: createZachetaTool(db),

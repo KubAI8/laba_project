@@ -62,6 +62,14 @@ test("strona główna i agent mają oba klienty, każdy do swojej pracy (rozmowy
   assert.match(agent, /if \(started === "foreign"\)[\s\S]*status: 404/, "cudze id rozmowy: 404, bez zdradzania, że istnieje");
 });
 
+test("notatki: tylko w bazie, klientem zalogowanej osoby — bez klucza secret i bez wspólnej pamięci serwera", async () => {
+  const notes = await code("lib/notes.ts");
+  assert.match(notes, /from\("notes"\)/);
+  assert.doesNotMatch(notes, /getSupabase|SUPABASE_SECRET_KEY/);
+  assert.doesNotMatch(notes, /^(let|var) |^const \w+(: [^=]+)? = (\[|new (Map|Set))/m, "żadnej listy na poziomie modułu");
+  assert.match(await code("app/api/agent/route.ts"), /notatki: createNotesTool\(userDb\)/);
+});
+
 test("baza wiedzy zostaje wspólna i na kluczu secret (documents i chunks nie mają polityk dla użytkowników)", async () => {
   for (const file of [
     "app/api/knowledge/upload/route.ts",

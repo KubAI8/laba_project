@@ -1,12 +1,13 @@
 // Narzędzia z lekcji 4 na udawanych odpowiedziach API — bez prawdziwej sieci.
-import { test, beforeEach } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getWeather } from "../lib/weather.ts";
 import { getWikiSummary } from "../lib/wikipedia.ts";
 import { convertCurrency } from "../lib/nbp-rates.ts";
 import { clearHolidayCache, listHolidays } from "../lib/holidays.ts";
 import { getTimeInZone } from "../lib/current-time.ts";
-import { clearNotes, listNotes, notatki, saveNote } from "../lib/notes.ts";
+import { createNotesTool } from "../lib/notes.ts";
+import { createFakeDb } from "./fake-db.ts";
 import { envStatus } from "../lib/diagnostics.ts";
 import { calculate } from "../lib/calculator.ts";
 
@@ -103,14 +104,38 @@ test("czas: inna strefa ma właściwe przesunięcie, nieznana daje komunikat", (
   assert.match(String((getTimeInZone("Europe/Krakow") as { blad?: string }).blad), /Nie znam strefy czasowej/);
 });
 
-beforeEach(() => clearNotes());
+const runNotes = async (tool: ReturnType<typeof createNotesTool>, input: { akcja: "zapisz" | "pokaz"; tresc?: string }) =>
+  loose((await tool.execute!(input, {} as never)) as object);
 
-test("notatki: zapis i odczyt; zapis bez treści odrzuca schemat", async () => {
-  saveNote("Oddzwonić do klienta z Berlina");
-  assert.deepEqual(listNotes().notatki.map((n) => n.tresc), ["Oddzwonić do klienta z Berlina"]);
-  const schema = notatki.inputSchema as unknown as { safeParse: (v: unknown) => { success: boolean } };
+test("notatki: zapis i odczyt z bazy; zapis bez treści odrzuca schemat", async () => {
+  const { db, tables } = createFakeDb();
+  const notatki = createNotesTool(db);
+  await runNotes(notatki, { akcja: "zapisz", tresc: "Oddzwonić do klienta z Berlina" });
+  await runNotes(notatki, { akcja: "zapisz", tresc: "Wysłać ofertę" });
+  // Do bazy idzie sama treść — właściciela wpisuje baza z sesji.
+  assert.deepEqual(Object.keys(tables.notes[0]).sort(), ["content", "created_at", "id"]);
+  const list = await runNotes(notatki, { akcja: "pokaz" });
+  assert.deepEqual(list.notatki.map((n: { tresc: string }) => n.tresc), ["Oddzwonić do klienta z Berlina", "Wysłać ofertę"]);
+  assert.equal(list.liczbaNotatek, 2);
+  assert.match(list.notatki[0].zapisano, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+
+  const schema = notatki.inputSchema as unknown as { safeParse: (v: unknown) => { success: boolean; data?: object } };
   assert.equal(schema.safeParse({ akcja: "zapisz" }).success, false);
   assert.equal(schema.safeParse({ akcja: "pokaz" }).success, true);
+  // Model nie może wskazać, czyje to notatki: dodatkowe pole jest wycinane.
+  assert.deepEqual(schema.safeParse({ akcja: "pokaz", user_id: "cudze" }).data, { akcja: "pokaz" });
+});
+
+test("notatki: bez bazy albo przy jej błędzie jest komunikat, a nie udawany zapis", async () => {
+  assert.match(String((await runNotes(createNotesTool(null), { akcja: "pokaz" })).blad), /wyłączone/);
+  const failing = {
+    from: () => ({
+      insert: async () => ({ error: { message: "baza padła" } }),
+      select: () => ({ order: () => ({ limit: async () => ({ data: null, error: { message: "baza padła" } }) }) }),
+    }),
+  } as never;
+  assert.match(String((await runNotes(createNotesTool(failing), { akcja: "zapisz", tresc: "x" })).blad), /NIE została zapisana/);
+  assert.match(String((await runNotes(createNotesTool(failing), { akcja: "pokaz" })).blad), /Nie udało się odczytać/);
 });
 
 test("diagnostyka: zmienne środowiskowe tylko jako tak/nie, bez wartości", () => {

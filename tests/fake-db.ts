@@ -6,7 +6,7 @@ export type Row = Record<string, unknown>;
 // Pilnuje tego, co prawdziwa baza: unikalny (conversation_id, position), klucz obcy rozmowy i atomowy insert.
 // Każde zapytanie oddaje sterowanie (setImmediate), więc dwa zapisy naraz naprawdę się przeplatają.
 export function createFakeDb() {
-  const tables: Record<string, Row[]> = { conversations: [], messages: [], user_profiles: [] };
+  const tables: Record<string, Row[]> = { conversations: [], messages: [], user_profiles: [], notes: [] };
   let clock = 0;
   let nextId = 0;
   const tick = () => new Date(Date.UTC(2026, 10, 18, 12, 0, clock++)).toISOString();
