@@ -7,7 +7,7 @@ import { leaksInValue } from "./output-guard.ts";
 // Narzędzie zapiszProfil: agent zapamiętuje to, co użytkownik mówi o sobie wprost.
 // Serwer i tak sprawdza, co trafia do bazy (profile.ts: hasła, klucze, numery i dane wrażliwe są odrzucane),
 // bo ostatnie słowo nie może należeć do modelu.
-export function createProfileTool(supabase: SupabaseClient | null) {
+export function createProfileTool(supabase: SupabaseClient | null, onBlocked?: () => unknown) {
   return tool({
     description:
       "Zapisuje w profilu użytkownika to, co on sam wprost o sobie powiedział: imię (imie) oraz fakty jako pary nazwa–wartość " +
@@ -31,7 +31,10 @@ export function createProfileTool(supabase: SupabaseClient | null) {
       }),
     execute: async ({ imie, fakty }) => {
       if (!supabase) return { blad: "Pamięć użytkownika jest wyłączona: brak połączenia z bazą." };
-      if (leaksInValue({ imie, fakty })) return { blad: "Tego nie zapisałem: tekst zawiera wewnętrzne informacje asystenta." };
+      if (leaksInValue({ imie, fakty })) {
+        await onBlocked?.();
+        return { blad: "Tego nie zapisałem: tekst zawiera wewnętrzne informacje asystenta." };
+      }
       try {
         return await saveProfile(supabase, { imie, fakty });
       } catch (error) {

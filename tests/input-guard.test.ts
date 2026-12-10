@@ -74,7 +74,7 @@ test("endpointy zmieniające bazę wiedzy i strona /upload sprawdzają administr
   }
   const page = await readFile("app/upload/page.tsx", "utf8");
   assert.ok(page.indexOf("isAdminEmail(user.email)") < page.indexOf("listDocuments(db)"), "lista dopiero po sprawdzeniu administratora");
-  assert.match(await readFile("app/site-nav.tsx", "utf8"), /link\.page !== "upload" \|\| isAdmin/);
+  assert.match(await readFile("app/site-nav.tsx", "utf8"), /isAdmin \|\| !ADMIN_ONLY\.includes\(link\.page\)/);
   assert.match(await readFile("app/command-palette.tsx", "utf8"), /item\.id !== "knowledge" \|\| isAdmin/);
 });
 

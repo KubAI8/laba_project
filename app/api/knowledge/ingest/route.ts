@@ -1,3 +1,5 @@
+import { recordEvent } from "../../../../lib/auth/security-log";
+import { usageTracker } from "../../../../lib/usage";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { embedMany } from "ai";
@@ -15,14 +17,15 @@ export async function POST() {
   // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/knowledge/ingest", process.env.OPENROUTER_EMBEDDING_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/knowledge/ingest", process.env.OPENROUTER_EMBEDDING_MODEL, usage);
   if (limited) return limited;
   const forbidden = await requireAdmin();
   if (forbidden) return forbidden;
 
   const db = getSupabase();
   const meter = createCostMeter();
-  const embedding = getEmbeddingModel(meter.fetch);
+  const embedding = getEmbeddingModel(meter.fetch, usage);
   if (!db || !embedding) {
     return Response.json(
       { ok: false, message: "Brak konfiguracji: uzupełnij SUPABASE_URL, SUPABASE_SECRET_KEY, OPENROUTER_API_KEY i OPENROUTER_EMBEDDING_MODEL." },
@@ -43,6 +46,7 @@ export async function POST() {
     const text = await readFile(path.join(dir, file), "utf8");
     const rejected = documentProblem(file, text);
     if (rejected) {
+      await recordEvent("odrzucony dokument", "polecenie dla asystenta w dokumencie");
       report.push({ file, error: rejected });
       continue;
     }

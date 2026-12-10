@@ -1,3 +1,4 @@
+import { usageTracker } from "../../../lib/usage";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../lib/auth/user";
 import { checkRateLimit } from "../../../lib/auth/rate-limit";
@@ -15,7 +16,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy OpenRouter (generowanie obrazu kosztuje).
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/image", IMAGE_MODEL_ID);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/image", IMAGE_MODEL_ID, usage);
   if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -51,7 +53,7 @@ export async function POST(req: Request) {
 
   try {
     // Styl i format dokłada serwer — użytkownik podaje tylko temat.
-    const { image, sdkModelId, tokens } = await generateStyledImage(openrouter.imageModel(IMAGE_MODEL_ID), prompt);
+    const { image, sdkModelId, tokens } = await generateStyledImage(usage.image(openrouter.imageModel(IMAGE_MODEL_ID)), prompt);
     return Response.json({
       url: `data:${image.mediaType};base64,${image.base64}`,
       mediaType: image.mediaType,

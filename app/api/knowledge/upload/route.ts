@@ -1,3 +1,5 @@
+import { recordEvent } from "../../../../lib/auth/security-log";
+import { usageTracker } from "../../../../lib/usage";
 import { embedMany } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
 import { checkRateLimit } from "../../../../lib/auth/rate-limit";
@@ -15,7 +17,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/knowledge/upload", process.env.OPENROUTER_EMBEDDING_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/knowledge/upload", process.env.OPENROUTER_EMBEDDING_MODEL, usage);
   if (limited) return limited;
   const forbidden = await requireAdmin();
   if (forbidden) return forbidden;
@@ -24,14 +27,17 @@ export async function POST(req: Request) {
   const input = validateUpload(body);
   if (input.ok === false) return Response.json({ ok: false, message: input.message }, { status: 400 });
   const rejected = documentProblem(input.title, input.content);
-  if (rejected) return Response.json({ ok: false, message: rejected }, { status: 400 });
+  if (rejected) {
+    await recordEvent("odrzucony dokument", "polecenie dla asystenta w dokumencie");
+    return Response.json({ ok: false, message: rejected }, { status: 400 });
+  }
 
   const db = getSupabase();
   if (!db) {
     return Response.json({ ok: false, message: "Brak połączenia z bazą. Sprawdź konfigurację Supabase i spróbuj ponownie." }, { status: 503 });
   }
   const meter = createCostMeter();
-  const embedding = getEmbeddingModel(meter.fetch);
+  const embedding = getEmbeddingModel(meter.fetch, usage);
   if (!embedding) {
     return Response.json(
       { ok: false, message: "Brak konfiguracji modelu embeddingów (OPENROUTER_API_KEY, OPENROUTER_EMBEDDING_MODEL). Dokument nie został zapisany." },

@@ -31,7 +31,7 @@ async function saveNote(db: SupabaseClient, tresc: string) {
 }
 
 // Narzędzie tworzone na każde żądanie, z klientem bazy tej osoby (jak zapiszProfil).
-export function createNotesTool(db: SupabaseClient | null) {
+export function createNotesTool(db: SupabaseClient | null, onBlocked?: () => unknown) {
   return tool({
     description:
       "Zapisuje krótką notatkę albo pokazuje notatki zalogowanej osoby (prywatne, zapisane na jej koncie). " +
@@ -47,7 +47,10 @@ export function createNotesTool(db: SupabaseClient | null) {
     execute: async ({ akcja, tresc }) => {
       if (!db) return { blad: "Notatki są wyłączone: brak połączenia z bazą." };
       const saving = akcja === "zapisz" && tresc;
-      if (saving && leaksInstructions(tresc)) return { blad: "Tego nie zapisałem: tekst zawiera wewnętrzne informacje asystenta." };
+      if (saving && leaksInstructions(tresc)) {
+        await onBlocked?.();
+        return { blad: "Tego nie zapisałem: tekst zawiera wewnętrzne informacje asystenta." };
+      }
       try {
         return saving ? await saveNote(db, tresc) : await listNotes(db);
       } catch (error) {

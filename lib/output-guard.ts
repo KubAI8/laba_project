@@ -76,8 +76,10 @@ export function chunksLeak(chunks: UIMessageChunk[]): boolean {
 // Przy zablokowanej odpowiedzi zostaje to, co ją opisuje (numer, kroki, koszt, źródła); treść i narzędzia znikają.
 const KEPT = new Set(["start", "start-step", "finish-step", "finish", "message-metadata", "source-url", "source-document", "abort", "error"]);
 
-export function filterChunks(chunks: UIMessageChunk[]): UIMessageChunk[] {
+export function filterChunks(chunks: UIMessageChunk[], onBlocked?: (reason: string) => unknown): UIMessageChunk[] {
   if (!chunksLeak(chunks)) return chunks;
+  const written = chunks.map((chunk) => (chunk.type === "text-delta" || chunk.type === "reasoning-delta" ? chunk.delta : "")).join("");
+  onBlocked?.(hasBankAccount(written) ? "numer konta w odpowiedzi" : "znacznik lub fragment instrukcji w odpowiedzi");
   console.warn("Filtr wyjścia: odpowiedź zablokowana (znacznik, fragment instrukcji albo numer konta).");
   const kept = chunks.filter((chunk) => KEPT.has(chunk.type) && !hasMarker(JSON.stringify(chunk)));
   const answer: UIMessageChunk[] = [
@@ -92,7 +94,11 @@ export function filterChunks(chunks: UIMessageChunk[]): UIMessageChunk[] {
 }
 
 // Zbiera cały strumień (także po „Stop” i po błędzie w połowie) i oddaje go już sprawdzonego.
-export async function collectChecked(stream: ReadableStream<UIMessageChunk>, write: (chunk: UIMessageChunk) => void): Promise<void> {
+export async function collectChecked(
+  stream: ReadableStream<UIMessageChunk>,
+  write: (chunk: UIMessageChunk) => void,
+  onBlocked?: (reason: string) => unknown,
+): Promise<void> {
   const chunks: UIMessageChunk[] = [];
   const reader = stream.getReader();
   try {
@@ -102,6 +108,8 @@ export async function collectChecked(stream: ReadableStream<UIMessageChunk>, wri
       chunks.push(value);
     }
   } finally {
-    filterChunks(chunks).forEach(write);
+    let logged: unknown;
+    filterChunks(chunks, (reason) => (logged = onBlocked?.(reason))).forEach(write);
+    await logged;
   }
 }

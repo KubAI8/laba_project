@@ -48,7 +48,7 @@ test("strona główna i agent mają oba klienty, każdy do swojej pracy (rozmowy
   assert.doesNotMatch(page, /loadProfile\(supabase\)|loadConversationView\(supabase|loadLastConversation\(supabase/);
 
   const agent = await code("app/api/agent/route.ts");
-  for (const call of [/startRun\(userDb,/, /watchRun\(userDb,/, /saveExchange\(userDb,/, /nameConversation\(userDb,/, /loadProfile\(userDb\)/, /createProfileTool\(userDb\)/]) {
+  for (const call of [/startRun\(userDb,/, /watchRun\(userDb,/, /saveExchange\(userDb,/, /nameConversation\(userDb,/, /loadProfile\(userDb\)/, /createProfileTool\(userDb,/]) {
     assert.match(agent, call, `agent: ${call}`);
   }
   assert.match(agent, /createKnowledgeTool\(db, /, "baza wiedzy: klucz secret");
@@ -67,7 +67,7 @@ test("notatki: tylko w bazie, klientem zalogowanej osoby — bez klucza secret i
   assert.match(notes, /from\("notes"\)/);
   assert.doesNotMatch(notes, /getSupabase|SUPABASE_SECRET_KEY/);
   assert.doesNotMatch(notes, /^(let|var) |^const \w+(: [^=]+)? = (\[|new (Map|Set))/m, "żadnej listy na poziomie modułu");
-  assert.match(await code("app/api/agent/route.ts"), /notatki: createNotesTool\(userDb\)/);
+  assert.match(await code("app/api/agent/route.ts"), /notatki: createNotesTool\(userDb,/);
 });
 
 test("baza wiedzy zostaje wspólna i na kluczu secret (documents i chunks nie mają polityk dla użytkowników)", async () => {
@@ -86,13 +86,15 @@ test("baza wiedzy zostaje wspólna i na kluczu secret (documents i chunks nie ma
 
 test("aplikacja nigdy nie zna ani nie wysyła user_id (wypełnia go baza), a tożsamość zostaje tylko w getClaims", async () => {
   const files = [...(await listFiles("app", /\.tsx?$/)), ...(await listFiles("lib", /\.tsx?$/)), "proxy.ts"];
-  // Jedyny wyjątek: licznik limitu pisze kluczem secret (tabela bez polityk), więc sam podaje user_id ze zweryfikowanej sesji.
+  // Wyjątek: tabele api_usage i security_events są bez polityk i obsługuje je klucz secret, więc tylko te pliki
+  // same podają user_id (ze zweryfikowanej sesji).
   const limiter = join("lib", "rate-limit.ts");
-  for (const file of files.filter((file) => file !== limiter)) {
+  const secretTables = [limiter, join("lib", "security-events.ts"), join("lib", "security-report.ts")];
+  for (const file of files.filter((file) => !secretTables.includes(file))) {
     assert.doesNotMatch(await code(file), /user_id|userId/, `${file} nie operuje identyfikatorem użytkownika`);
   }
   assert.match(await code(limiter), /user_id: caller\.id/);
-  assert.match(await code(join("lib", "auth", "rate-limit.ts")), /consumeQuota\(getSupabase\(\), await getUser\(\),/, "kto = ze zweryfikowanej sesji");
+  assert.match(await code(join("lib", "auth", "rate-limit.ts")), /takeQuota\(getSupabase\(\), await getUser\(\),/, "kto = ze zweryfikowanej sesji");
   const db = await code("lib/auth/user-db.ts");
   assert.match(db, /getAuthEnv\(\)/, "klucz publishable (NEXT_PUBLIC_…), nie secret");
   assert.doesNotMatch(db, /SUPABASE_SECRET_KEY|getSupabase\(/);

@@ -1,3 +1,4 @@
+import { usageTracker } from "../../../lib/usage";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { RetryError } from "ai";
 import { requireSession } from "../../../lib/auth/user";
@@ -47,7 +48,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie czytamy treści i nie dotykamy OpenRouter.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/misje", process.env.OPENROUTER_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/misje", process.env.OPENROUTER_MODEL, usage);
   if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -68,8 +70,8 @@ export async function POST(req: Request) {
     const result = await runMission({
       mission: request.mission,
       values: request.values,
-      researchModel: openrouter(model, { usage: { include: true } }),
-      writeModel: openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }),
+      researchModel: usage.language(openrouter(model, { usage: { include: true } })),
+      writeModel: usage.language(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } })),
       tools: { web_search: webSearchTool(openrouter) },
     });
     const cost = await meter.cost();

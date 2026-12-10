@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
+import { recordEvent } from "../../lib/auth/security-log";
 import { isAdminEmail } from "../../lib/admin-emails";
 import { NO_ADMIN_MESSAGE } from "../../lib/auth/admin";
 import { getSupabase } from "../../lib/supabase";
@@ -14,6 +15,7 @@ export default async function UploadPage() {
   if (!user) redirect("/login");
   // Dokumenty dodaje tylko administrator. Pozostali nie dostają nawet listy.
   if (!isAdminEmail(user.email)) {
+    await recordEvent("brak dostępu", "wejście na stronę /upload");
     return (
       <main className="app">
         <div className="header">

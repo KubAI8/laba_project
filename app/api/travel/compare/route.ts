@@ -1,3 +1,4 @@
+import { usageTracker } from "../../../../lib/usage";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../../lib/auth/user";
 import { checkRateLimit } from "../../../../lib/auth/rate-limit";
@@ -10,7 +11,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie wywołujemy modelu.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/travel/compare", process.env.OPENROUTER_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/travel/compare", process.env.OPENROUTER_MODEL, usage);
   if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -35,7 +37,7 @@ export async function POST(req: Request) {
   try {
     // require_parameters: tylko dostawcy obsługujący structured output — tak samo jak przy analizie wiadomości.
     const openrouter = createOpenRouter({ apiKey, fetch: meter.fetch });
-    const comparison = await compareTrips(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }), parsed.data);
+    const comparison = await compareTrips(usage.language(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } })), parsed.data);
     return Response.json({ ok: true, ...comparison, cost: await meter.cost() });
   } catch (error) {
     console.error("Błąd porównania podróży:", error);

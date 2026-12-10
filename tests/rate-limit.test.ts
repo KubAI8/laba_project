@@ -23,7 +23,7 @@ test("próg: domyślnie 50, ze zmiennej gdy to dodatnia liczba całkowita", () =
 
 test("w granicach limitu: jeden nowy wiersz z osobą, miejscem i zerowymi tokenami", async () => {
   const { db, rows } = fakeUsage([], { clock });
-  assert.deepEqual(await consumeQuota(db, me, "/api/agent", "model-x", 2, NOW), { ok: true });
+  assert.equal((await consumeQuota(db, me, "/api/agent", "model-x", 2, NOW)).ok, true);
   assert.equal(rows.length, 1);
   const { id: _id, created_at: _at, ...saved } = rows[0];
   assert.deepEqual(saved, { user_id: "u1", user_email: "ja@firma.pl", endpoint: "/api/agent", model: "model-x", input_tokens: 0, output_tokens: 0 });
@@ -35,6 +35,7 @@ test("ponad limit: 429 z minutami do zwolnienia miejsca, bez nowego wiersza; cud
   assert.deepEqual(refused, {
     ok: false,
     status: 429,
+    kind: "limit godzinowy",
     message: "Limit 2 wywołań na godzinę jest wykorzystany. Spróbuj ponownie za 10 min.",
     retryAfterSeconds: 600,
   });
@@ -80,7 +81,7 @@ test("każdy endpoint z modelem albo płatną usługą sprawdza limit zaraz po l
     if (automation) assert.doesNotMatch(source, /checkRateLimit|consumeQuota/, file);
     if (!paid || automation) continue;
     limited.push(file);
-    assert.match(source, /if \(denied\) return denied;\n  const limited = await checkRateLimit\("\/api\/[^"]+", [^)]+\);\n  if \(limited\) return limited;\n/, file);
+    assert.match(source, /if \(denied\) return denied;\n  const usage = usageTracker\(\);\n  const limited = await checkRateLimit\("\/api\/[^"]+", [^)]+\);\n  if \(limited\) return limited;\n/, file);
   }
   assert.equal(limited.length, 10, limited.join(", "));
 });

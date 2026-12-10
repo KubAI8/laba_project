@@ -382,7 +382,7 @@ test("instrukcja searchKnowledge: wyłącznie z fragmentów, linia „📎 Źró
 
 test("searchKnowledge: narzędzie jest w trasie agenta, która najpierw sprawdza sesję", async () => {
   const route = await readFile("app/api/agent/route.ts", "utf8");
-  assert.match(route, /searchKnowledge: createKnowledgeTool\(db, getQueryEmbedder\(embeddingMeter\.fetch\)\)/);
+  assert.match(route, /searchKnowledge: createKnowledgeTool\(db, getQueryEmbedder\(embeddingMeter\.fetch, usage\)\)/);
   assert.doesNotMatch(route, /bazaWiedzy/);
   const session = route.indexOf("await requireSession()");
   assert.ok(session > 0 && session < route.indexOf("createKnowledgeTool("), "sesja sprawdzana przed utworzeniem narzędzia i dotknięciem bazy");

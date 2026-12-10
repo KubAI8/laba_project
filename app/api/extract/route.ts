@@ -1,3 +1,4 @@
+import { usageTracker } from "../../../lib/usage";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../lib/auth/user";
 import { checkRateLimit } from "../../../lib/auth/rate-limit";
@@ -9,7 +10,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy OpenRouter.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/extract", process.env.OPENROUTER_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/extract", process.env.OPENROUTER_MODEL, usage);
   if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -29,7 +31,7 @@ export async function POST(req: Request) {
   }
 
   const base64 = (body.image as string).slice((body.image as string).indexOf(",") + 1);
-  const result = await extractDocument(createOpenRouter({ apiKey })(model, { usage: { include: true } }), {
+  const result = await extractDocument(usage.language(createOpenRouter({ apiKey })(model, { usage: { include: true } })), {
     base64,
     mediaType: body.mediaType,
   });

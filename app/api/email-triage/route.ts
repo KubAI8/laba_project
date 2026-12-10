@@ -1,3 +1,4 @@
+import { usageTracker } from "../../../lib/usage";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../lib/auth/user";
 import { checkRateLimit } from "../../../lib/auth/rate-limit";
@@ -15,7 +16,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie czytamy treści i nie dotykamy OpenRouter.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/email-triage", process.env.OPENROUTER_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/email-triage", process.env.OPENROUTER_MODEL, usage);
   if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -35,8 +37,8 @@ export async function POST(req: Request) {
   const openrouter = createOpenRouter({ apiKey, fetch: meter.fetch });
   // Przed każdym szkicem serwer przeszukuje bazę wiedzy tą samą funkcją, z której korzysta narzędzie searchKnowledge.
   const db = getSupabase();
-  const embedQuery = getQueryEmbedder(meter.fetch);
-  const results = await triageEmails(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }), request.emails, (query) =>
+  const embedQuery = getQueryEmbedder(meter.fetch, usage);
+  const results = await triageEmails(usage.language(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } })), request.emails, (query) =>
     lookupKnowledge(db, embedQuery, query),
   );
   return Response.json({ ok: true, results, cost: await meter.cost() });

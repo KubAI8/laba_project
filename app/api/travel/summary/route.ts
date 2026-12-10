@@ -1,3 +1,4 @@
+import { usageTracker } from "../../../../lib/usage";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../../lib/auth/user";
 import { checkRateLimit } from "../../../../lib/auth/rate-limit";
@@ -10,7 +11,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie wywołujemy modelu.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/travel/summary", process.env.OPENROUTER_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/travel/summary", process.env.OPENROUTER_MODEL, usage);
   if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -27,7 +29,7 @@ export async function POST(req: Request) {
 
   const meter = createCostMeter();
   try {
-    const summary = await summarizeTrip(createOpenRouter({ apiKey, fetch: meter.fetch })(model, { usage: { include: true } }), parsed.data);
+    const summary = await summarizeTrip(usage.language(createOpenRouter({ apiKey, fetch: meter.fetch })(model, { usage: { include: true } })), parsed.data);
     return Response.json({ ok: true, summary, cost: await meter.cost() });
   } catch (error) {
     console.error("Błąd podsumowania podróży:", error);

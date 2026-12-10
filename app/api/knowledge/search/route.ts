@@ -1,3 +1,4 @@
+import { usageTracker } from "../../../../lib/usage";
 import { embed } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
 import { checkRateLimit } from "../../../../lib/auth/rate-limit";
@@ -11,7 +12,8 @@ export async function GET(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/knowledge/search", process.env.OPENROUTER_EMBEDDING_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/knowledge/search", process.env.OPENROUTER_EMBEDDING_MODEL, usage);
   if (limited) return limited;
 
   const url = new URL(req.url);
@@ -22,7 +24,7 @@ export async function GET(req: Request) {
 
   const db = getSupabase();
   const meter = createCostMeter();
-  const embedding = getEmbeddingModel(meter.fetch);
+  const embedding = getEmbeddingModel(meter.fetch, usage);
   if (!db || !embedding) {
     return Response.json({ ok: false, message: "Brak konfiguracji bazy lub modelu embeddingów." }, { status: 500 });
   }

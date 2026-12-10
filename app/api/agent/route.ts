@@ -1,3 +1,4 @@
+import { usageTracker, type UsageTracker } from "../../../lib/usage";
 import {
   streamText,
   UIMessage,
@@ -12,7 +13,9 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSession } from "../../../lib/auth/user";
 import { getUser } from "../../../lib/auth/user";
-import { consumeQuota } from "../../../lib/rate-limit";
+import { takeQuota } from "../../../lib/rate-limit";
+import { logSecurityEvent } from "../../../lib/security-events";
+import { recordEvent } from "../../../lib/auth/security-log";
 import { checkRateLimit } from "../../../lib/auth/rate-limit";
 import { getUserDb } from "../../../lib/auth/user-db";
 import { MAX_MESSAGE_LENGTH, hasOnlyConversationRoles, readAnalyzeMessage } from "../../../lib/request-guards";
@@ -47,7 +50,7 @@ import { createChatMetadata } from "../../../lib/step-limit";
 import { createCostMeter, getUsdPlnRate } from "../../../lib/cost";
 import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
 import { after } from "next/server";
-import { chatProblem, dropRejectedMessages, messageProblem } from "../../../lib/input-guard";
+import { chatProblem, dropRejectedMessages, messageProblem, rejectionReason } from "../../../lib/input-guard";
 import { BLOCKED_ANSWER, collectChecked, leaksInValue } from "../../../lib/output-guard";
 import { hasBankAccount } from "../../../lib/topic-rules";
 
@@ -61,7 +64,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy OpenRouter, niezależnie od trybu.
   const denied = await requireSession();
   if (denied) return denied;
-  const limited = await checkRateLimit("/api/agent", process.env.OPENROUTER_MODEL);
+  const usage = usageTracker();
+  const limited = await checkRateLimit("/api/agent", process.env.OPENROUTER_MODEL, usage);
   if (limited) return limited;
 
   // Klucz czytamy tylko tutaj, na serwerze — nigdy nie trafia do przeglądarki.
@@ -79,31 +83,36 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  if (body?.mode === "chat") return chat(req, body, apiKey, model);
-  if (body?.mode === "analyze") return analyze(body, apiKey, model);
+  if (body?.mode === "chat") return chat(req, body, apiKey, model, usage);
+  if (body?.mode === "analyze") return analyze(body, apiKey, model, usage);
   return Response.json({ ok: false, message: 'Nieznany tryb. Dozwolone: "chat" albo "analyze".' }, { status: 400 });
 }
 
-async function analyze(body: unknown, apiKey: string, model: string) {
+async function analyze(body: unknown, apiKey: string, model: string, usage: UsageTracker) {
   const message = readAnalyzeMessage(body);
   if (message === null) {
+    await recordEvent("odrzucone wejście", "pusta albo za długa wiadomość");
     return Response.json(
       { ok: false, code: "bad_request", message: `Wklej wiadomość klienta (od 1 do ${MAX_MESSAGE_LENGTH} znaków).` },
       { status: 400 },
     );
   }
   const rejected = messageProblem(message);
-  if (rejected) return Response.json({ ok: false, code: "rejected", message: rejected }, { status: 400 });
+  if (rejected) {
+    await recordEvent("odrzucone wejście", rejectionReason(rejected));
+    return Response.json({ ok: false, code: "rejected", message: rejected }, { status: 400 });
+  }
   // require_parameters: tylko dostawcy obsługujący response_format (structured output).
   const meter = createCostMeter();
   const openrouter = createOpenRouter({ apiKey, fetch: meter.fetch });
   // Ten tryb nie ma narzędzi, więc fakty firmy z bazy wiedzy dostaje z góry (sesja była sprawdzona na początku POST).
   const knowledge = formatKnowledgeContext(
-    await lookupKnowledge(getSupabase(), getQueryEmbedder(meter.fetch), message.slice(0, ANALYSIS_QUERY_MAX)),
+    await lookupKnowledge(getSupabase(), getQueryEmbedder(meter.fetch, usage), message.slice(0, ANALYSIS_QUERY_MAX)),
   );
-  const result = await analyzeMessage(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }), message, knowledge);
+  const result = await analyzeMessage(usage.language(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } })), message, knowledge);
   // Filtr wyjścia: szkic ze znacznikiem, fragmentem instrukcji albo numerem konta nie wychodzi z serwera.
   if (leaksInValue(result) || hasBankAccount(JSON.stringify(result).replaceAll("\\n", " "))) {
+    await recordEvent("zatrzymana odpowiedź", "analiza: niedozwolona treść w szkicu");
     return Response.json({ ok: false, code: "blocked", message: BLOCKED_ANSWER, cost: await meter.cost() }, { status: 422 });
   }
   return analysisResponse(result, await meter.cost());
@@ -114,6 +123,7 @@ async function chat(
   body: { messages?: unknown; conversationId?: unknown },
   apiKey: string,
   model: string,
+  usage: UsageTracker,
 ) {
   // Cała dotychczasowa rozmowa przychodzi z przeglądarki, więc sprawdzamy role i zdjęcia.
   const messages = body.messages as UIMessage[];
@@ -124,7 +134,10 @@ async function chat(
   if (invalidImage) return new Response(invalidImage, { status: 400 });
   // Walidacja przed zapisem „w toku” i przed modelem: odrzucona wiadomość nie trafia ani do bazy, ani dalej.
   const rejected = chatProblem(messages);
-  if (rejected) return new Response(rejected, { status: 400 });
+  if (rejected) {
+    await recordEvent("odrzucone wejście", rejectionReason(rejected));
+    return new Response(rejected, { status: 400 });
+  }
   // Id rozmowy wymyśla przeglądarka; bez poprawnego uuid czat działa, tylko nic się nie zapisuje.
   const conversationId = isConversationId(body.conversationId) ? body.conversationId : null;
 
@@ -160,7 +173,7 @@ async function chat(
   }
 
   try {
-    return await streamChat({ req, messages, conversationId, run, apiKey, model, userDb, caller });
+    return await streamChat({ req, messages, conversationId, run, apiKey, model, userDb, caller, usage });
   } catch (error) {
     await run?.end(); // błąd przed startem strumienia nie może zostawić rozmowy „w toku”
     throw error;
@@ -176,6 +189,7 @@ async function streamChat({
   model,
   userDb,
   caller,
+  usage,
 }: {
   req: Request;
   messages: UIMessage[];
@@ -185,6 +199,7 @@ async function streamChat({
   model: string;
   userDb: SupabaseClient | null;
   caller: Awaited<ReturnType<typeof getUser>>;
+  usage: UsageTracker;
 }) {
   // Profil ZALOGOWANEJ OSOBY z bazy (jeden wiersz na użytkownika; klient userDb widzi tylko jej wiersz), wczytywany przed każdą odpowiedzią.
   // Brak bazy lub wiersza = pusty profil. Trafia do instrukcji jako dane, nie polecenia.
@@ -216,6 +231,11 @@ async function streamChat({
   // Budżet zadania: kroki, wywołania narzędzi i czas liczone od tej chwili.
   const budget = createTaskBudget({ maxSteps: MAX_STEPS });
 
+  // Obraz z narzędzia to osobne wywołanie z własnym wierszem w api_usage, więc ma własny tracker.
+  const imageUsage = usageTracker();
+  // Blokady w trakcie odpowiedzi (filtr wyjścia, odmowa zapisu) — z osobą odczytaną przed startem strumienia.
+  const stopped = (reason: string) => logSecurityEvent(db, caller, "zatrzymana odpowiedź", reason);
+
   const tools = budget.guard({
     web_search: webSearchTool(openrouter),
     pogoda,
@@ -224,9 +244,9 @@ async function streamChat({
     wikipedia,
     kalkulator,
     czas,
-    notatki: createNotesTool(userDb),
-    zapiszProfil: createProfileTool(userDb),
-    searchKnowledge: createKnowledgeTool(db, getQueryEmbedder(embeddingMeter.fetch)),
+    notatki: createNotesTool(userDb, () => stopped("zapis notatki z niedozwoloną treścią")),
+    zapiszProfil: createProfileTool(userDb, () => stopped("zapis profilu z niedozwoloną treścią")),
+    searchKnowledge: createKnowledgeTool(db, getQueryEmbedder(embeddingMeter.fetch, usage)),
     zacheta: createZachetaTool(db),
     diagnostyka: createDiagnosticsTool({ modelId: model, maxSteps: MAX_STEPS, toolNames: () => Object.keys(tools) }),
     dataZaDni,
@@ -237,18 +257,18 @@ async function streamChat({
     radaNaDzis,
     roastMe,
     generujObraz: createImageTool(
-      imageProvider.imageModel(IMAGE_MODEL_ID),
+      imageUsage.image(imageProvider.imageModel(IMAGE_MODEL_ID)),
       () => reportedImageModel,
       () => reportedImageCost,
       // Każdy obraz z narzędzia to osobne płatne wywołanie, więc ma własny wiersz w liczniku.
-      () => consumeQuota(db, caller, "/api/agent: generujObraz", IMAGE_MODEL_ID),
+      () => takeQuota(db, caller, "/api/agent: generujObraz", IMAGE_MODEL_ID, imageUsage),
     ),
     // Obraz generuje się dłużej niż 10 s i ma własną obsługę błędów — bez nakładki.
   }, ["generujObraz"]);
 
   const result = streamText({
     // usage.include: OpenRouter dołącza koszt kroku (USD) do odpowiedzi.
-    model: openrouter(model, { usage: { include: true } }),
+    model: usage.language(openrouter(model, { usage: { include: true } })),
     instructions: AGENT_INSTRUCTIONS + profileNote,
     // tools tutaj = toModelOutput działa też dla obrazów z wcześniejszych wiadomości w historii.
     // prepareHistory: bez przerwanych wywołań narzędzi, ze znacznikiem przy odpowiedziach zatrzymanych „Stop”.
@@ -283,7 +303,7 @@ async function streamChat({
   return createUIMessageStreamResponse({
     stream: createUIMessageStream({
       // Filtr wyjścia: najpierw cała odpowiedź, potem sprawdzenie, dopiero potem wysyłka (lib/output-guard.ts).
-      execute: ({ writer }) => collectChecked(answer, (chunk) => writer.write(chunk)),
+      execute: ({ writer }) => collectChecked(answer, (chunk) => writer.write(chunk), stopped),
       onError: (error) => {
         console.error("Błąd odpowiedzi czatu:", error);
         return describeModelError(error, "chat");
@@ -300,7 +320,7 @@ async function streamChat({
             if (saved.firstExchange && run) {
               run.track(
                 nameConversation(userDb, {
-                  model: openrouter(model),
+                  model: usage.language(openrouter(model)),
                   conversationId,
                   question: messageContent(question),
                   answer: messageContent(responseMessage),

@@ -40,6 +40,14 @@ export function messageProblem(text: string, hasFiles = false): string | null {
   return hasCardNumber(trimmed) ? CARD_MESSAGE : null;
 }
 
+// Krótka nazwa powodu do dziennika zdarzeń — bez żadnego fragmentu wiadomości.
+export function rejectionReason(message: string): string {
+  if (message === EMPTY_MESSAGE) return "pusta wiadomość";
+  if (message === TOO_LONG_MESSAGE) return "za długa wiadomość";
+  if (message === CARD_MESSAGE) return "numer karty płatniczej";
+  return "próba manipulacji";
+}
+
 export function documentProblem(title: string, content: string): string | null {
   return containsAny(`${title}\n${content}`, [...MANIPULATION_PHRASES, ...AI_DIRECTIVE_PHRASES]) ? DOCUMENT_REJECTED_MESSAGE : null;
 }
