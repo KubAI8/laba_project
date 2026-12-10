@@ -56,6 +56,7 @@ export const BASE_ITEMS: PaletteItem[] = [
   { id: "knowledge", group: "Nawigacja", label: "Baza wiedzy", sigil: "▤", action: { kind: "navigate", href: "/upload" }, keywords: "dokumenty import pliki wgraj" },
   { id: "triage", group: "Nawigacja", label: "Triage", sigil: "☰", action: { kind: "navigate", href: "/email-triage" }, keywords: "maile poczta sortuj" },
   { id: "missions", group: "Nawigacja", label: "Misje", sigil: "◎", action: { kind: "navigate", href: "/misje" }, keywords: "raport zadanie agent" },
+  { id: "briefings", group: "Nawigacja", label: "Briefingi", sigil: "☼", action: { kind: "navigate", href: "/briefings" }, keywords: "poranna odprawa webhook raporty" },
   { id: "profile", group: "Nawigacja", label: "Profil", sigil: "◎", action: { kind: "navigate", href: "/profile" }, keywords: "pamięć imię preferencje" },
   { id: "theme", group: "Ustawienia", label: "Zmień motyw", sigil: "◐", action: { kind: "theme" }, hint: "Auto → Jasny → Ciemny", keywords: "jasny ciemny kolory wyglad" },
   { id: "motion", group: "Ustawienia", label: "Włącz lub wyłącz ruch", sigil: "≋", action: { kind: "motion" }, hint: "tło i animacje", keywords: "animacje tlo zamul wydajnosc" },

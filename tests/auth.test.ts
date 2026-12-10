@@ -19,7 +19,7 @@ async function listFiles(dir: string, match: RegExp): Promise<string[]> {
 const HANDLER = /export async function (GET|POST|PUT|PATCH|DELETE)\b/g;
 const PUBLIC_LOGIN_ROUTE = join("app", "api", "auth", "login", "route.ts");
 // Endpointy dla automatu: zamiast sesji sprawdzają sekret z nagłówka Authorization. Nowy wpis wymaga świadomej decyzji.
-const AUTOMATION_ROUTES = [join("app", "api", "cron", "morning", "route.ts")];
+const AUTOMATION_ROUTES = [join("app", "api", "cron", "morning", "route.ts"), join("app", "api", "webhook", "route.ts")];
 
 test("endpointy dla automatu: każdy handler najpierw sprawdza sekret z nagłówka, zanim dotknie bazy, modelu albo treści żądania", async () => {
   for (const file of AUTOMATION_ROUTES) {
@@ -32,7 +32,7 @@ test("endpointy dla automatu: każdy handler najpierw sprawdza sekret z nagłów
       const gate = body.indexOf("requireBearerSecret(req, ");
       assert.ok(gate >= 0, `${file}: handler sprawdza sekret`);
       assert.match(body, /if \(denied\) return denied;/);
-      for (const touch of ["getSupabase(", "req.json(", "createOpenRouter(", "createBriefing(", "generateText(", "fetch("]) {
+      for (const touch of ["getSupabase(", "req.json(", "req.text(", "createOpenRouter(", "createBriefing(", "reactToEvent(", "generateText(", "fetch("]) {
         const at = body.indexOf(touch);
         assert.ok(at === -1 || at > gate, `${file}: ${touch} dopiero po sprawdzeniu sekretu`);
       }
@@ -118,7 +118,7 @@ test("strony są dynamiczne: cookies() czytane pierwsze i poza try/catch, żeby 
 });
 
 test("strony: każda poza /login przekierowuje niezalogowanego, zanim przeczyta dane", async () => {
-  for (const file of ["app/page.tsx", "app/dashboard/page.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx", "app/email-triage/page.tsx", "app/misje/page.tsx"]) {
+  for (const file of ["app/page.tsx", "app/dashboard/page.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx", "app/email-triage/page.tsx", "app/misje/page.tsx", "app/briefings/page.tsx"]) {
     const source = await readFile(file, "utf8");
     // Dwie równoważne formy: samo sprawdzenie albo zapamiętanie użytkownika (strona profilu potrzebuje jego e-maila do sekcji hasła).
     const gate = Math.max(
@@ -126,7 +126,7 @@ test("strony: każda poza /login przekierowuje niezalogowanego, zanim przeczyta 
       source.indexOf('const user = await getUser();\n  if (!user) redirect("/login");'),
     );
     assert.ok(gate > 0, `${file} przekierowuje na /login`);
-    for (const touch of ["getSupabase()", "getUserDb()", "loadProfile(", "readProfile(", "listDocuments(", "listConversations("]) {
+    for (const touch of ["getSupabase()", "getUserDb()", "loadProfile(", "readProfile(", "listDocuments(", "listConversations(", "listBriefings("]) {
       const at = source.indexOf(touch);
       assert.ok(at === -1 || at > gate, `${file}: ${touch} dopiero po sprawdzeniu użytkownika`);
     }

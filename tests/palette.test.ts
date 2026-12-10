@@ -29,7 +29,7 @@ test("polecenia: każde ma unikalny identyfikator, sigil z jednego znaku (nie em
   for (const item of BASE_ITEMS) assert.equal([...item.sigil].length, 1, item.id);
   assert.ok(!BASE_ITEMS.some((item) => /[\u{1F300}-\u{1FAFF}️]/u.test(item.sigil)), "sigile, nie kolorowe emoji");
   const hrefs = Object.fromEntries(BASE_ITEMS.flatMap((item) => (item.action.kind === "navigate" ? [[item.id, item.action.href]] : [])));
-  assert.deepEqual(hrefs, { chat: "/", history: "/history", knowledge: "/upload", triage: "/email-triage", missions: "/misje", profile: "/profile" });
+  assert.deepEqual(hrefs, { chat: "/", history: "/history", knowledge: "/upload", triage: "/email-triage", missions: "/misje", briefings: "/briefings", profile: "/profile" });
   assert.deepEqual(
     BASE_ITEMS.filter((item) => item.action.kind !== "navigate").map((item) => [item.id, item.action.kind]),
     [["new-conversation", "new-conversation"], ["theme", "theme"], ["motion", "motion"], ["logout", "logout"]],

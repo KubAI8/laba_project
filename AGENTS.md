@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Dostęp: dwa świadome wyjątki
 
-- Tabela `briefings` jest wspólna i korzysta z klucza secret (`lib/supabase.ts`), tak jak baza wiedzy. Zapis i odczyt tylko po stronie serwera. Rozmów, wiadomości i profili nadal nie czytamy tym kluczem.
+- Tabela `briefings` jest wspólna i korzysta z klucza secret (`lib/supabase.ts`), tak jak baza wiedzy. Zapis i odczyt tylko po stronie serwera (strona `/briefings` czyta ją dopiero po sprawdzeniu zalogowanej osoby). Rozmów, wiadomości i profili nadal nie czytamy tym kluczem.
 - Endpointy dla automatu (cron, webhook) zamiast zalogowanej osoby najpierw sprawdzają sekret z nagłówka `Authorization` (`lib/auth/automation.ts`). Odmowa to 401, przed bazą i modelem. Sekretu nie umieszczamy w adresie.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
