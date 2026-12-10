@@ -42,7 +42,8 @@ try {
 
 console.log(`Status: ${response.status}`);
 const body = await response.json().catch(() => null);
-if (body?.briefing?.status) console.log(`Status briefingu: ${body.briefing.status}`);
+const report = body?.podsumowanie;
+if (report) console.log(`Wyzwalacz: ${report.wyzwalacz} | status: ${report.status} | godzina: ${report.godzina}`);
 console.log(body?.briefing?.content ?? body?.message ?? "Odpowiedź nie zawiera briefingu ani komunikatu.");
 if (PROD && response.status === 401) console.log("Sprawdź, czy CRON_SECRET na Vercel jest taki sam jak w .env.local.");
 if (!response.ok) process.exitCode = 1;

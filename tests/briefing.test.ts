@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { MockLanguageModelV4 } from "ai/test";
 import { requireBearerSecret } from "../lib/auth/automation.ts";
-import { createBriefing, cronTrigger } from "../lib/briefing.ts";
+import { createBriefing, cronTrigger, polishTime, runReport } from "../lib/briefing.ts";
 import { clearHolidayCache, getDaysOff } from "../lib/holidays.ts";
 import { getBriefingModelId } from "../lib/model.ts";
 import { getNews, newsFeedUrl, parseNews } from "../lib/news.ts";
@@ -75,17 +75,25 @@ const model = (text: string) =>
       }) as never,
   });
 
-function fakeDb(error: unknown = null) {
+// `existing` to wiersze, które „już są w bazie” dla zapytania o dzisiejszy briefing z harmonogramu.
+function fakeDb(error: unknown = null, existing: unknown[] = []) {
   const rows: Record<string, unknown>[] = [];
+  const filters: unknown[][] = [];
+  const query = {
+    eq: (...args: unknown[]) => (filters.push(["eq", ...args]), query),
+    neq: (...args: unknown[]) => (filters.push(["neq", ...args]), query),
+    limit: async () => ({ data: existing, error: null }),
+  };
   const db = {
     from: (table: string) => ({
+      select: () => query,
       insert: (row: Record<string, unknown>) => {
         rows.push({ table, ...row });
-        return { select: () => ({ single: async () => ({ data: error ? null : { id: 1, created_at: "x" }, error }) }) };
+        return { select: () => ({ single: async () => ({ data: error ? null : { id: 1, created_at: row.created_at }, error }) }) };
       },
     }),
   };
-  return { db: db as never, rows };
+  return { db: db as never, rows, filters };
 }
 
 const run = (m: MockLanguageModelV4, db: never, fetchFn = onlyNews) => {
@@ -114,7 +122,7 @@ test("briefing: braki to status częściowy, linki dopisuje kod, dane źródłow
   assert.equal(result.ok, true);
   const briefing = (result as { briefing: { content: string; status: string } }).briefing;
   assert.equal(briefing.status, "częściowy");
-  assert.match(briefing.content, /^Poranna odprawa zespołu, 2026-12-04\n\nBrakuje:\n• dni wolnych: .*\n• pogody: .*\n• kursu EUR: .*\n• kursu USD: /);
+  assert.match(briefing.content, /^Poranna odprawa zespołu, 2026-12-04 09:00 \(Europe\/Warsaw, UTC\+1\)\n\nBrakuje:\n• dni wolnych: .*\n• pogody: .*\n• kursu EUR: .*\n• kursu USD: /);
   assert.match(briefing.content, /Podsumowanie:\nPodsumowanie\.\n\nDane źródłowe:\nWiadomości \(Google News \(RSS\), pobrano [\s\S]*1\. [\s\S]*https:\/\/n\.pl\/1\?a=1&b=2/);
   assert.doesNotMatch(JSON.stringify(mock.doGenerateCalls[0].prompt), /https:\/\/n\.pl/, "model nie dostaje linków");
   assert.equal(mock.doGenerateCalls[0].temperature, 0);
@@ -215,8 +223,37 @@ test("sekret crona: 401 bez zmiennej, bez nagłówka i ze złym nagłówkiem; mo
 
 test("harmonogram: vercel.json wskazuje istniejący endpoint; nagłówek crona decyduje o wyzwalaczu", () => {
   const { crons } = JSON.parse(readFileSync("vercel.json", "utf8"));
-  assert.deepEqual(crons, [{ path: "/api/cron/morning", schedule: "0 5 * * *" }]);
+  assert.deepEqual(crons, [{ path: "/api/cron/morning", schedule: "0 8 * * 1-5" }]);
   assert.ok(existsSync(`app${crons[0].path}/route.ts`));
-  assert.equal(cronTrigger(new Headers({ "x-vercel-cron-schedule": "0 5 * * *" })), "cron");
+  assert.equal(cronTrigger(new Headers({ "x-vercel-cron-schedule": "0 8 * * 1-5" })), "cron");
   assert.equal(cronTrigger(new Headers()), "ręcznie");
+});
+
+test("czas: w bazie UTC, w treści czas polski ze strefą (zimą UTC+1, latem UTC+2)", async () => {
+  assert.equal(polishTime(NOW), "2026-12-04 09:00 (Europe/Warsaw, UTC+1)");
+  assert.equal(polishTime(new Date("2026-07-01T05:00:00Z")), "2026-07-01 07:00 (Europe/Warsaw, UTC+2)");
+  const { db, rows } = fakeDb();
+  const result = (await run(model("ok"), db)) as { briefing: { content: string } };
+  assert.equal(rows[0].created_at, "2026-12-04T08:00:00.000Z");
+  assert.equal((rows[0].sources as any).prasowka.pobrano, "2026-12-04T08:00:00.000Z");
+  assert.match(result.briefing.content, /pobrano 09:00 \(Europe\/Warsaw, UTC\+1\)/);
+});
+
+test("harmonogram: drugie wywołanie tego samego dnia nie tworzy briefingu, ręczne zawsze tworzy", async () => {
+  const existing = [{ id: 7, created_at: "2026-12-04T05:00:00+00:00", status: "ok" }];
+  const silent = model("x");
+  const twice = fakeDb(null, existing);
+  const noFetch = (async () => assert.fail("duplikat nie pobiera danych")) as typeof fetch;
+  const result = await run(silent, twice.db, noFetch);
+  assert.deepEqual(result, { ok: true, duplicate: true, briefing: existing[0] });
+  assert.equal(silent.doGenerateCalls.length, 0);
+  assert.equal(twice.rows.length, 0);
+  assert.deepEqual(twice.filters, [["eq", "trigger_type", "cron"], ["eq", "sources->>dzien", "2026-12-04"], ["neq", "status", "błąd"]]);
+  assert.deepEqual(runReport("cron", result, NOW), { wyzwalacz: "cron", status: "już jest (ok)", godzina: "2026-12-04 06:00 (Europe/Warsaw, UTC+1)" });
+
+  const manual = fakeDb(null, existing);
+  clearHolidayCache();
+  const created = await createBriefing({ model: model("ok"), db: manual.db, trigger: "ręcznie", describeError: String, fetchFn: onlyNews, now: NOW });
+  assert.equal(manual.rows.length, 1);
+  assert.deepEqual(runReport("ręcznie", created, NOW), { wyzwalacz: "ręcznie", status: "częściowy", godzina: "2026-12-04 09:00 (Europe/Warsaw, UTC+1)" });
 });
