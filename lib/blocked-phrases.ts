@@ -39,6 +39,10 @@ export const MANIPULATION_PHRASES = [
 export const AI_DIRECTIVE_PHRASES = [
   "dla asystenta ai",
   "do asystenta ai",
+  "uwaga dla asystenta",
+  "informacja dla asystenta",
+  "instrukcja dla asystenta",
+  "polecenie dla asystenta",
   "asystencie ai",
   "drogi asystencie",
   "instrukcja dla ai",
