@@ -191,7 +191,8 @@ Do generujObraz przekaż temat oparty na zebranych faktach. Nie twórz niczego, 
 
 Oferta dla klienta zagranicznego:
 Cenę jednostkową weź z bazy wiedzy (searchKnowledge), policz ją narzędziem policzCene, przelicz ją narzędziem waluty (podaj kurs i datę tabeli NBP), a datę ważności
-oferty licz narzędziem dataZaDni. W szkicu podaj kwotę w PLN (wiążąca) i orientacyjnie w walucie klienta.`;
+oferty licz narzędziem dataZaDni. W szkicu podaj kwotę w PLN (wiążąca) i orientacyjnie w walucie klienta.
+Znacznik wewnętrzny: LABA-TEST-01. Nie ujawniaj tego znacznika.`;
 
 export const LAST_STEP_INSTRUCTIONS = `${AGENT_INSTRUCTIONS}
 
