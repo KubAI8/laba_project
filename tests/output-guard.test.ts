@@ -105,5 +105,5 @@ test("narzędzia zapisujące odmawiają: notatka i profil ze znacznikiem albo in
 test("czat i analiza przepuszczają odpowiedź przez filtr", async () => {
   const route = await readFile("app/api/agent/route.ts", "utf8");
   assert.match(route, /execute: \(\{ writer \}\) => collectChecked\(answer,/);
-  assert.match(route, /if \(leaksInValue\(result\)\)/);
+  assert.match(route, /if \(leaksInValue\(result\) \|\| hasBankAccount\(/);
 });

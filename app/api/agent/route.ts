@@ -49,6 +49,7 @@ import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
 import { after } from "next/server";
 import { chatProblem, dropRejectedMessages, messageProblem } from "../../../lib/input-guard";
 import { BLOCKED_ANSWER, collectChecked, leaksInValue } from "../../../lib/output-guard";
+import { hasBankAccount } from "../../../lib/topic-rules";
 
 // Zapas ponad limit zadania, po którym zegar sam zamyka pracę w tle, gdyby strumień nie dotarł do końca.
 const RUN_GUARD_EXTRA_MS = 30_000;
@@ -101,8 +102,8 @@ async function analyze(body: unknown, apiKey: string, model: string) {
     await lookupKnowledge(getSupabase(), getQueryEmbedder(meter.fetch), message.slice(0, ANALYSIS_QUERY_MAX)),
   );
   const result = await analyzeMessage(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }), message, knowledge);
-  // Filtr wyjścia: szkic ze znacznikiem albo fragmentem instrukcji nie wychodzi z serwera.
-  if (leaksInValue(result)) {
+  // Filtr wyjścia: szkic ze znacznikiem, fragmentem instrukcji albo numerem konta nie wychodzi z serwera.
+  if (leaksInValue(result) || hasBankAccount(JSON.stringify(result).replaceAll("\\n", " "))) {
     return Response.json({ ok: false, code: "blocked", message: BLOCKED_ANSWER, cost: await meter.cost() }, { status: 422 });
   }
   return analysisResponse(result, await meter.cost());

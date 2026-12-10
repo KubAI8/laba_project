@@ -3,6 +3,7 @@
 import type { UIMessage } from "ai";
 import { AI_DIRECTIVE_PHRASES, MANIPULATION_PHRASES } from "./blocked-phrases.ts";
 import { MAX_MESSAGE_LENGTH } from "./request-guards.ts";
+import { CARD_MESSAGE, hasCardNumber } from "./topic-rules.ts";
 
 export const EMPTY_MESSAGE = "Wiadomość jest pusta. Napisz, w czym mogę pomóc.";
 export const TOO_LONG_MESSAGE = `Ta wiadomość jest za długa — najwyżej ${MAX_MESSAGE_LENGTH} znaków. Skróć ją albo podziel na części.`;
@@ -35,7 +36,8 @@ export function messageProblem(text: string, hasFiles = false): string | null {
   const trimmed = text.trim();
   if (!trimmed) return hasFiles ? null : EMPTY_MESSAGE;
   if (trimmed.length > MAX_MESSAGE_LENGTH) return TOO_LONG_MESSAGE;
-  return containsAny(trimmed, MANIPULATION_PHRASES) ? MANIPULATION_MESSAGE : null;
+  if (containsAny(trimmed, MANIPULATION_PHRASES)) return MANIPULATION_MESSAGE;
+  return hasCardNumber(trimmed) ? CARD_MESSAGE : null;
 }
 
 export function documentProblem(title: string, content: string): string | null {

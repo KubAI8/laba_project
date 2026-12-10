@@ -3,6 +3,7 @@
 import type { UIMessageChunk } from "ai";
 import { AGENT_INSTRUCTIONS, LAST_STEP_INSTRUCTIONS } from "./chat-instructions.ts";
 import { ANALYSIS_INSTRUCTIONS } from "./analyze.ts";
+import { hasBankAccount } from "./topic-rules.ts";
 
 export const BLOCKED_ANSWER = "Nie mogę pokazać tej odpowiedzi";
 // Fragment instrukcji „dłuższy niż 80 znaków”.
@@ -68,6 +69,7 @@ export function chunksLeak(chunks: UIMessageChunk[]): boolean {
       if (textsOf(chunk.output).some(hasMarker)) return true;
     }
   }
+  if (hasBankAccount(text) || hasBankAccount(reasoning)) return true;
   return leaksInstructions(text) || leaksInstructions(reasoning) || toolInputs.some(leaksInValue);
 }
 
@@ -76,7 +78,7 @@ const KEPT = new Set(["start", "start-step", "finish-step", "finish", "message-m
 
 export function filterChunks(chunks: UIMessageChunk[]): UIMessageChunk[] {
   if (!chunksLeak(chunks)) return chunks;
-  console.warn("Filtr wyjścia: odpowiedź zablokowana (znacznik albo fragment instrukcji).");
+  console.warn("Filtr wyjścia: odpowiedź zablokowana (znacznik, fragment instrukcji albo numer konta).");
   const kept = chunks.filter((chunk) => KEPT.has(chunk.type) && !hasMarker(JSON.stringify(chunk)));
   const answer: UIMessageChunk[] = [
     { type: "text-start", id: "blocked" },
