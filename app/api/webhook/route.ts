@@ -51,7 +51,10 @@ export async function POST(req: Request) {
       describeError: (error) => describeModelError(error, "chat"),
     });
     if (result.ok === false) return failed(result.message, result.status);
-    return Response.json({ ok: true, podsumowanie: report(result.briefing.status), briefing: result.briefing, cost: await meter.cost() });
+    // Powtórka to nie błąd (200) — inaczej nadawca ponawiałby ją bez końca.
+    const message = result.duplicate ? `To powtórka: zdarzenie ${read.event.event_id} już było, nie tworzę drugiego wpisu.` : undefined;
+    const podsumowanie = report(result.duplicate ? "powtórka" : result.briefing.status);
+    return Response.json({ ok: true, message, podsumowanie, briefing: result.briefing, cost: await meter.cost() });
   } catch (error) {
     console.error("Błąd webhooka:", error);
     return failed("Nie udało się obsłużyć zdarzenia z powodu błędu serwera.", 500);
