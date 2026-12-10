@@ -1,5 +1,6 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../lib/auth/user";
+import { checkRateLimit } from "../../../lib/auth/rate-limit";
 import {
   IMAGE_MODEL_ID,
   MAX_IMAGE_PROMPT_LENGTH,
@@ -14,6 +15,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy OpenRouter (generowanie obrazu kosztuje).
   const denied = await requireSession();
   if (denied) return denied;
+  const limited = await checkRateLimit("/api/image", IMAGE_MODEL_ID);
+  if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {

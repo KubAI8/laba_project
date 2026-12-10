@@ -23,6 +23,7 @@ import { greetingText } from "../lib/greeting";
 import { toolSteps } from "../lib/tool-labels";
 import { collectKnowledgeQueries, collectKnowledgeSources, filterCitedSources } from "../lib/knowledge-sources";
 import KnowledgeSources from "./knowledge-sources";
+import { chatErrorText } from "../lib/server-error";
 import ChatSidebar from "./chat-sidebar";
 import AnswerPanel from "./answer-panel";
 import AnswerText from "./answer-text";
@@ -84,7 +85,7 @@ const transport = new DefaultChatTransport<ChatMessage>({
   }),
 });
 
-type GeneratedImageOutput = { url?: string; mediaType: string; modelId?: string; style?: string };
+type GeneratedImageOutput = { url?: string; mediaType: string; modelId?: string; style?: string; blad?: string };
 
 // Zmniejszamy zdjęcie przed wysyłką: modelowi wystarczy ~1600 px, a mniejsze żądanie
 // mieści się w limicie Vercel (4,5 MB) nawet po zakodowaniu base64.
@@ -714,6 +715,7 @@ export default function Chat({
                     return <div key={`gen-${i}`} className="error">Pędzel się złamał. Obrazu nie będzie.</div>;
                   }
                   const output = part.output as GeneratedImageOutput | undefined;
+                  if (output?.blad) return <div key={`gen-${i}`} className="error">{output.blad}</div>;
                   if (part.state !== "output-available" || !output?.url) return null;
                   return (
                     <div key={`gen-${i}`} style={{ marginTop: 4, whiteSpace: "normal" }}>
@@ -840,7 +842,7 @@ export default function Chat({
         </div>
 
         {error && (
-          <p className="error" style={{ marginBottom: 12 }}>Coś poszło nie tak: {error.message}</p>
+          <p className="error" style={{ marginBottom: 12 }}>{chatErrorText(error)}</p>
         )}
         {photoError && <p className="error" style={{ marginBottom: 12 }}>{photoError}</p>}
 

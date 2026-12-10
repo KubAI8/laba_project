@@ -13,9 +13,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Notatki agenta (tabela `notes`, `lib/notes.ts`), tak jak rozmowy i profil, zapisujemy i czytamy wyłącznie klientem zalogowanej osoby (`getUserDb`). Nigdy kluczem secret i nigdy w pamięci serwera (jest wspólna dla wszystkich kont).
 - O tym, czyje to dane, decyduje sesja sprawdzona na serwerze: `user_id` wpisuje baza, a RLS oddaje tylko własne wiersze. Model ani przeglądarka go nie podają.
 
-## Dostęp: dwa świadome wyjątki
+## Dostęp: trzy świadome wyjątki
 
 - Tabela `briefings` jest wspólna i korzysta z klucza secret (`lib/supabase.ts`), tak jak baza wiedzy. Zapis i odczyt tylko po stronie serwera (strona `/briefings` czyta ją dopiero po sprawdzeniu zalogowanej osoby). Rozmów, wiadomości i profili nadal nie czytamy tym kluczem.
+- Tabela `api_usage` (licznik limitu, `lib/rate-limit.ts`) ma RLS bez polityk: czytamy ją i zapisujemy tylko kluczem secret, po sprawdzeniu logowania. To jedyne miejsce, w którym kod sam podaje `user_id` (ze zweryfikowanej sesji). Każdy nowy endpoint wywołujący model albo płatną usługę zaczyna od `requireSession()`, a zaraz potem `checkRateLimit()`.
 - Endpointy dla automatu (cron, webhook) zamiast zalogowanej osoby najpierw sprawdzają sekret z nagłówka `Authorization` (`lib/auth/automation.ts`). Odmowa to 401, przed bazą i modelem. Sekretu nie umieszczamy w adresie.
 
 <!-- BEGIN:nextjs-agent-upgrade -->

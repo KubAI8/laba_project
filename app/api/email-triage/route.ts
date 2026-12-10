@@ -1,5 +1,6 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireSession } from "../../../lib/auth/user";
+import { checkRateLimit } from "../../../lib/auth/rate-limit";
 import { readTriageRequest } from "../../../lib/email-split";
 import { triageEmails } from "../../../lib/email-triage";
 import { lookupKnowledge } from "../../../lib/knowledge-tool";
@@ -14,6 +15,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie czytamy treści i nie dotykamy OpenRouter.
   const denied = await requireSession();
   if (denied) return denied;
+  const limited = await checkRateLimit("/api/email-triage", process.env.OPENROUTER_MODEL);
+  if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;

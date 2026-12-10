@@ -2,6 +2,7 @@ import { tool, type ModelMessage } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sameTitle } from "./knowledge.ts";
+import { asDocument } from "./document-mark.ts";
 
 // Zachęta = jedna delikatna wzmianka o korzyści dla klienta, który pyta o cenę lub zakup (np. rabat przy płatności za rok).
 // Źródło: wyłącznie dokument PROMO_DOCUMENT_TITLE — właściciel decyduje, co wolno reklamować, a agent niczego nie wymyśla.
@@ -86,5 +87,10 @@ export function createZachetaTool(db: SupabaseClient | null) {
       temat: z.string().min(2).max(200).describe("Czego dotyczy pytanie klienta, np. „pakiet Zespół” albo „6 konsultacji”."),
     }),
     execute: async ({ temat }, options) => lookupEncouragement(db, temat, (options?.messages ?? []) as ModelMessage[], state),
+    toModelOutput: ({ output }) => {
+      const found = output as { zachety?: string[] };
+      const marked = found.zachety ? { ...found, zachety: found.zachety.map((text) => asDocument(PROMO_DOCUMENT_TITLE, text)) } : found;
+      return { type: "json", value: marked as never };
+    },
   });
 }

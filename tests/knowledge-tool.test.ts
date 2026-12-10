@@ -165,7 +165,7 @@ test("analiza: bez wyników z bazy model dostaje polecenie „nie zgaduj”, a b
 
 test("formatKnowledgeContext: fragmenty z nazwą dokumentu, pusta lista i błąd to treść bloku", async () => {
   const found = await lookupKnowledge(fakeDb([match(1, "Cennik", "Cena: 150 zł brutto.", 0.6)]).db, embedder, "cena");
-  assert.equal(formatKnowledgeContext(found), "[Cennik]\nCena: 150 zł brutto.");
+  assert.equal(formatKnowledgeContext(found), '<tresc_dokumentu tytul="Cennik">\nCena: 150 zł brutto.\n</tresc_dokumentu>');
   assert.equal(formatKnowledgeContext({ wyniki: [], uwaga: KNOWLEDGE_EMPTY_NOTE }), KNOWLEDGE_EMPTY_NOTE);
   assert.match(formatKnowledgeContext(await lookupKnowledge(null, embedder, "cena")), /Nie zgaduj/);
 });

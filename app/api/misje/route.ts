@@ -1,6 +1,7 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { RetryError } from "ai";
 import { requireSession } from "../../../lib/auth/user";
+import { checkRateLimit } from "../../../lib/auth/rate-limit";
 import { describeModelError } from "../../../lib/images";
 import { findMission, readMissionRequest } from "../../../lib/missions";
 import { listMissionRuns, saveMissionRun } from "../../../lib/mission-runs";
@@ -46,6 +47,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie czytamy treści i nie dotykamy OpenRouter.
   const denied = await requireSession();
   if (denied) return denied;
+  const limited = await checkRateLimit("/api/misje", process.env.OPENROUTER_MODEL);
+  if (limited) return limited;
 
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL;

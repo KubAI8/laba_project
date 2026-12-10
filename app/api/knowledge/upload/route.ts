@@ -1,5 +1,8 @@
 import { embedMany } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
+import { checkRateLimit } from "../../../../lib/auth/rate-limit";
+import { requireAdmin } from "../../../../lib/auth/admin";
+import { documentProblem } from "../../../../lib/input-guard";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
 import { createCostMeter } from "../../../../lib/cost";
@@ -12,10 +15,16 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
   const denied = await requireSession();
   if (denied) return denied;
+  const limited = await checkRateLimit("/api/knowledge/upload", process.env.OPENROUTER_EMBEDDING_MODEL);
+  if (limited) return limited;
+  const forbidden = await requireAdmin();
+  if (forbidden) return forbidden;
 
   const body = await req.json().catch(() => null);
   const input = validateUpload(body);
   if (input.ok === false) return Response.json({ ok: false, message: input.message }, { status: 400 });
+  const rejected = documentProblem(input.title, input.content);
+  if (rejected) return Response.json({ ok: false, message: rejected }, { status: 400 });
 
   const db = getSupabase();
   if (!db) {

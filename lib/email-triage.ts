@@ -4,6 +4,7 @@ import { describeAnalysisError } from "./analysis.ts";
 import { EMAIL_PRIORITIES, MAX_EMAIL_LENGTH } from "./email-split.ts";
 import { MAX_QUERY_LENGTH } from "./knowledge.ts";
 import type { lookupKnowledge } from "./knowledge-tool.ts";
+import { asDocument } from "./document-mark.ts";
 
 // Triage maili: każdy mail to osobne wywołanie modelu z wynikiem w ustalonych polach, sprawdzanym na serwerze
 // (ten sam wzorzec co „Analiza wiadomości”). Nic nie jest wysyłane — wynik to tekst do przeczytania przez człowieka.
@@ -115,7 +116,7 @@ export async function triageEmail(model: LanguageModel, email: string, search: K
     const { fragments, failed } = await searchFor(email, search);
     // Znaczniki obu bloków usuwamy z danych, żeby mail nie mógł „zamknąć” bloku ani dopisać własnej „bazy wiedzy”.
     const clean = (value: string) => value.replace(/<\/?(mail|baza_wiedzy)>/gi, "");
-    const knowledge = fragments.map((f) => `[${f.tytul}]\n${clean(f.tresc)}`).join("\n\n") || "Brak pasujących informacji w bazie wiedzy.";
+    const knowledge = fragments.map((f) => asDocument(f.tytul, clean(f.tresc))).join("\n\n") || "Brak pasujących informacji w bazie wiedzy.";
     const titles = fragments.map((f) => f.tytul);
     const warning = failed ? "Nie udało się w pełni przeszukać bazy wiedzy — sprawdź ceny, terminy i zasady ręcznie." : undefined;
     const check = (text: string | undefined, finishReason: string | undefined): TriageItem => {

@@ -86,9 +86,13 @@ test("baza wiedzy zostaje wspólna i na kluczu secret (documents i chunks nie ma
 
 test("aplikacja nigdy nie zna ani nie wysyła user_id (wypełnia go baza), a tożsamość zostaje tylko w getClaims", async () => {
   const files = [...(await listFiles("app", /\.tsx?$/)), ...(await listFiles("lib", /\.tsx?$/)), "proxy.ts"];
-  for (const file of files) {
+  // Jedyny wyjątek: licznik limitu pisze kluczem secret (tabela bez polityk), więc sam podaje user_id ze zweryfikowanej sesji.
+  const limiter = join("lib", "rate-limit.ts");
+  for (const file of files.filter((file) => file !== limiter)) {
     assert.doesNotMatch(await code(file), /user_id|userId/, `${file} nie operuje identyfikatorem użytkownika`);
   }
+  assert.match(await code(limiter), /user_id: caller\.id/);
+  assert.match(await code(join("lib", "auth", "rate-limit.ts")), /consumeQuota\(getSupabase\(\), await getUser\(\),/, "kto = ze zweryfikowanej sesji");
   const db = await code("lib/auth/user-db.ts");
   assert.match(db, /getAuthEnv\(\)/, "klucz publishable (NEXT_PUBLIC_…), nie secret");
   assert.doesNotMatch(db, /SUPABASE_SECRET_KEY|getSupabase\(/);

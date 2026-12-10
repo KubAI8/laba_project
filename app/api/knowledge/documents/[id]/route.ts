@@ -1,4 +1,5 @@
 import { requireSession } from "../../../../../lib/auth/user";
+import { requireAdmin } from "../../../../../lib/auth/admin";
 import { getSupabase } from "../../../../../lib/supabase";
 import { deleteDocument } from "../../../../../lib/knowledge";
 
@@ -7,6 +8,8 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   // Najpierw sesja — bez niej nie dotykamy bazy.
   const denied = await requireSession();
   if (denied) return denied;
+  const forbidden = await requireAdmin();
+  if (forbidden) return forbidden;
 
   const { id } = await params;
   const documentId = /^[1-9]\d{0,15}$/.test(id) ? Number(id) : null;

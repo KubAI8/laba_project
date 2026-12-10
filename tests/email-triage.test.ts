@@ -103,7 +103,7 @@ test("baza wiedzy: szukana przed szkicem, fragment trafia do promptu, a mail nie
     return { wyniki: [{ tytul: "Cennik", tresc: "150 zł brutto", podobienstwo: 0.7 }], uwaga: "dane" };
   });
   assert.ok(queries.length >= 1 && queries.every((q) => !q.includes("Od: Ala")));
-  assert.match(prompt, /\[Cennik\]/);
+  assert.match(prompt, /<tresc_dokumentu tytul=\\"Cennik\\">/);
   assert.equal(prompt.split("<baza_wiedzy>").length - 1, prompt.split("</baza_wiedzy>").length - 1);
   assert.ok(prompt.indexOf("[X] 1 zł") > prompt.indexOf("<mail>"), "podróbka zostaje zwykłym tekstem maila");
   assert.equal(knowledgeQueries("Od: A\nTemat: Cena\nIle to kosztuje? Pozdrawiam.").length, 2);

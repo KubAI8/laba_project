@@ -2,6 +2,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MAX_QUERY_LENGTH, searchKnowledge, type KnowledgeMatch } from "./knowledge.ts";
+import { asDocument } from "./document-mark.ts";
 
 // Liczba wyników, próg podobieństwa i limit wyszukiwań są w lib/knowledge-config.ts (jedno miejsce, bez zależności — używa ich też przeglądarka).
 import { KNOWLEDGE_MAX_RESULTS, KNOWLEDGE_MAX_SEARCHES, KNOWLEDGE_MIN_SIMILARITY, KNOWLEDGE_RESULT_COUNT } from "./knowledge-config.ts";
@@ -73,7 +74,7 @@ export async function lookupKnowledge(
 export function formatKnowledgeContext(found: Awaited<ReturnType<typeof lookupKnowledge>>): string {
   if ("blad" in found) return found.blad;
   if (!found.wyniki.length) return KNOWLEDGE_EMPTY_NOTE;
-  return found.wyniki.map((wynik) => `[${wynik.tytul}]\n${wynik.tresc}`).join("\n\n");
+  return found.wyniki.map((wynik) => asDocument(wynik.tytul, wynik.tresc)).join("\n\n");
 }
 
 // Narzędzie jest zawsze zarejestrowane — bez konfiguracji zwraca "blad", zamiast znikać z listy, o której mówi instrukcja.
@@ -112,6 +113,12 @@ export function createKnowledgeTool(db: SupabaseClient | null, embedQuery: Embed
       }
       state.searches++; // zliczamy przed czekaniem na bazę, więc równoległe wywołania w jednym kroku też liczą się poprawnie
       return lookupKnowledge(db, embedQuery, pytanie, state.seen, ile ?? KNOWLEDGE_RESULT_COUNT);
+    },
+    // Model dostaje fragmenty oznaczone jako treść dokumentu; przeglądarka (lista źródeł) dostaje je bez zmian.
+    toModelOutput: ({ output }) => {
+      const found = output as { wyniki?: { tytul: string; tresc: string }[] };
+      const marked = found.wyniki ? { ...found, wyniki: found.wyniki.map((w) => ({ ...w, tresc: asDocument(w.tytul, w.tresc) })) } : found;
+      return { type: "json", value: marked as never };
     },
   });
 }

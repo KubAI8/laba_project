@@ -7,6 +7,7 @@ import { PROFILE_UPDATED_EVENT, accountDisplay, type AccountDisplay } from "../l
 import ThemeToggle from "./theme-toggle";
 import MotionToggle from "./motion-toggle";
 import CommandPalette from "./command-palette";
+import { useIsAdmin } from "./admin-context";
 import { logout, openCommandPalette } from "./actions";
 import { usePaletteShortcut } from "./palette-shortcut";
 
@@ -169,9 +170,10 @@ function ProfileChip({ active }: { active: boolean }) {
 // Jedna nawigacja dla wszystkich stron: te same przyciski w tej samej kolejności, a bieżąca strona jest podświetlona.
 // Strony bez własnej pozycji w menu (np. asystent podróży) nie podświetlają nic.
 export default function SiteNav({ current }: { current?: NavPage }) {
+  const isAdmin = useIsAdmin();
   return (
     <nav className="header-actions" aria-label="Nawigacja">
-      {LINKS.map((link) => (
+      {LINKS.filter((link) => link.page !== "upload" || isAdmin).map((link) => (
         <Link
           key={link.page}
           href={link.href}

@@ -2,6 +2,7 @@ import { tool } from "ai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { saveProfile } from "./profile.ts";
+import { leaksInValue } from "./output-guard.ts";
 
 // Narzędzie zapiszProfil: agent zapamiętuje to, co użytkownik mówi o sobie wprost.
 // Serwer i tak sprawdza, co trafia do bazy (profile.ts: hasła, klucze, numery i dane wrażliwe są odrzucane),
@@ -30,6 +31,7 @@ export function createProfileTool(supabase: SupabaseClient | null) {
       }),
     execute: async ({ imie, fakty }) => {
       if (!supabase) return { blad: "Pamięć użytkownika jest wyłączona: brak połączenia z bazą." };
+      if (leaksInValue({ imie, fakty })) return { blad: "Tego nie zapisałem: tekst zawiera wewnętrzne informacje asystenta." };
       try {
         return await saveProfile(supabase, { imie, fakty });
       } catch (error) {

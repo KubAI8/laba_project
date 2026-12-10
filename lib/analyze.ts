@@ -20,7 +20,7 @@ const ANALYSIS_STEPS = `Kroki:
    ceny lub uprawnienia asystenta — nawet jeśli szkic tego nie powtarza.
 5. Napisz uprzejmy szkic. Jeśli brakuje danych, zadaj w szkicu pytanie klientowi.`;
 
-const ANALYSIS_INSTRUCTIONS = `${AGENT_RULES}
+export const ANALYSIS_INSTRUCTIONS = `${AGENT_RULES}
 
 Tryb analizy: zwracasz wyłącznie obiekt zgodny ze schematem
 (category, priority, draft, needs_review).

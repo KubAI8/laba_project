@@ -9,6 +9,7 @@ import { nextTheme } from "../lib/theme";
 import { nextMotion } from "../lib/motion";
 import { applyMotion, applyTheme, readMotion, readTheme } from "./preferences";
 import { logout, newConversationHref } from "./actions";
+import { useIsAdmin } from "./admin-context";
 
 // Paleta poleceń (Cmd/Ctrl + K): okno z polem, w którym wpisujesz polecenie albo tytuł rozmowy i skaczesz strzałkami + Enter.
 // Wzorzec dostępności „combobox + listbox”: fokus zostaje w polu, a wybraną pozycję wskazuje aria-activedescendant. Okno jest
@@ -16,6 +17,7 @@ import { logout, newConversationHref } from "./actions";
 // albo zdarzenie z menu ⚙ i ze wskazówki pod polem wpisywania (osobnego przycisku w doku nie ma — zabierał miejsce pigułce stanu).
 export default function CommandPalette() {
   const router = useRouter();
+  const isAdmin = useIsAdmin();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -75,7 +77,11 @@ export default function CommandPalette() {
     return () => controller.abort();
   }, [open]);
 
-  const items = useMemo(() => paletteItems(conversations, query), [conversations, query]);
+  // Polecenie „Baza wiedzy” prowadzi do dodawania dokumentów, więc widzi je tylko administrator.
+  const items = useMemo(
+    () => paletteItems(conversations, query).filter((item) => item.id !== "knowledge" || isAdmin),
+    [conversations, query, isAdmin],
+  );
   const current = Math.min(active, Math.max(0, items.length - 1));
 
   useEffect(() => {

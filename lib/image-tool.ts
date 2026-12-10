@@ -3,6 +3,7 @@ import { z } from "zod";
 import { MAX_IMAGE_PROMPT_LENGTH } from "./images.ts";
 import { IMAGE_ASPECT_RATIO, IMAGE_STYLE_NAME } from "./image-style.ts";
 import { generateStyledImage } from "./generate-styled-image.ts";
+import type { Quota } from "./rate-limit.ts";
 
 // Narzędzie czatu do generowania obrazu. Pełny obraz (base64) idzie do przeglądarki,
 // ale model dostaje z powrotem tylko krótki tekst — patrz toModelOutput.
@@ -10,6 +11,7 @@ export function createImageTool(
   model: ImageModel,
   reportedModelId: () => string | undefined = () => undefined,
   reportedCostUsd: () => number | undefined = () => undefined,
+  takeQuota: () => Promise<Quota> = async () => ({ ok: true }),
 ) {
   return tool({
     description:
@@ -20,6 +22,8 @@ export function createImageTool(
       temat: z.string().min(1).max(MAX_IMAGE_PROMPT_LENGTH).describe("Co ma przedstawiać obraz, po polsku."),
     }),
     execute: async ({ temat }) => {
+      const quota = await takeQuota();
+      if (quota.ok === false) return { blad: quota.message };
       const { image, sdkModelId, tokens } = await generateStyledImage(model, temat);
       return {
         url: `data:${image.mediaType};base64,${image.base64}`,
@@ -31,6 +35,6 @@ export function createImageTool(
       };
     },
     // Model nie potrzebuje pikseli — wystarczy mu informacja, że się udało. Oszczędza tokeny i koszty.
-    toModelOutput: () => ({ type: "text", value: "obraz wygenerowany" }),
+    toModelOutput: ({ output }) => ({ type: "text", value: (output as { blad?: string }).blad ?? "obraz wygenerowany" }),
   });
 }

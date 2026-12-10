@@ -2,6 +2,9 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { embedMany } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
+import { checkRateLimit } from "../../../../lib/auth/rate-limit";
+import { requireAdmin } from "../../../../lib/auth/admin";
+import { documentProblem } from "../../../../lib/input-guard";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
 import { createCostMeter } from "../../../../lib/cost";
@@ -12,6 +15,10 @@ export async function POST() {
   // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
   const denied = await requireSession();
   if (denied) return denied;
+  const limited = await checkRateLimit("/api/knowledge/ingest", process.env.OPENROUTER_EMBEDDING_MODEL);
+  if (limited) return limited;
+  const forbidden = await requireAdmin();
+  if (forbidden) return forbidden;
 
   const db = getSupabase();
   const meter = createCostMeter();
@@ -33,7 +40,13 @@ export async function POST() {
 
   const report: { file: string; title?: string; chunks?: number; error?: string }[] = [];
   for (const file of files) {
-    const doc = parseDocument(await readFile(path.join(dir, file), "utf8"));
+    const text = await readFile(path.join(dir, file), "utf8");
+    const rejected = documentProblem(file, text);
+    if (rejected) {
+      report.push({ file, error: rejected });
+      continue;
+    }
+    const doc = parseDocument(text);
     if (!doc) {
       report.push({ file, error: "Brak tytułu („# ”) albo sekcji z treścią." });
       continue;

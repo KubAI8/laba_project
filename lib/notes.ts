@@ -2,6 +2,7 @@ import { tool } from "ai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { fetchedAt, getWarsawTime } from "./current-time.ts";
+import { leaksInstructions } from "./output-guard.ts";
 
 // Notatki w bazie (tabela notes). Klient należy do ZALOGOWANEJ OSOBY (lib/auth/user-db): właściciela nowej notatki wpisuje baza
 // (user_id = auth.uid()), a RLS oddaje tylko własne wiersze. Kod ani model nie podają, czyje to notatki. W pamięci serwera nic nie leży.
@@ -46,6 +47,7 @@ export function createNotesTool(db: SupabaseClient | null) {
     execute: async ({ akcja, tresc }) => {
       if (!db) return { blad: "Notatki są wyłączone: brak połączenia z bazą." };
       const saving = akcja === "zapisz" && tresc;
+      if (saving && leaksInstructions(tresc)) return { blad: "Tego nie zapisałem: tekst zawiera wewnętrzne informacje asystenta." };
       try {
         return saving ? await saveNote(db, tresc) : await listNotes(db);
       } catch (error) {

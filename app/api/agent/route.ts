@@ -3,6 +3,7 @@ import {
   UIMessage,
   consumeStream,
   convertToModelMessages,
+  createUIMessageStream,
   createUIMessageStreamResponse,
   isStepCount,
   toUIMessageStream,
@@ -10,6 +11,9 @@ import {
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSession } from "../../../lib/auth/user";
+import { getUser } from "../../../lib/auth/user";
+import { consumeQuota } from "../../../lib/rate-limit";
+import { checkRateLimit } from "../../../lib/auth/rate-limit";
 import { getUserDb } from "../../../lib/auth/user-db";
 import { MAX_MESSAGE_LENGTH, hasOnlyConversationRoles, readAnalyzeMessage } from "../../../lib/request-guards";
 import { describeModelError, findInvalidImagePart, IMAGE_MODEL_ID } from "../../../lib/images";
@@ -43,6 +47,8 @@ import { createChatMetadata } from "../../../lib/step-limit";
 import { createCostMeter, getUsdPlnRate } from "../../../lib/cost";
 import { MAX_TASK_MS, createTaskBudget } from "../../../lib/agent-limits";
 import { after } from "next/server";
+import { chatProblem, dropRejectedMessages, messageProblem } from "../../../lib/input-guard";
+import { BLOCKED_ANSWER, collectChecked, leaksInValue } from "../../../lib/output-guard";
 
 // Zapas ponad limit zadania, po którym zegar sam zamyka pracę w tle, gdyby strumień nie dotarł do końca.
 const RUN_GUARD_EXTRA_MS = 30_000;
@@ -54,6 +60,8 @@ export async function POST(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy OpenRouter, niezależnie od trybu.
   const denied = await requireSession();
   if (denied) return denied;
+  const limited = await checkRateLimit("/api/agent", process.env.OPENROUTER_MODEL);
+  if (limited) return limited;
 
   // Klucz czytamy tylko tutaj, na serwerze — nigdy nie trafia do przeglądarki.
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -83,6 +91,8 @@ async function analyze(body: unknown, apiKey: string, model: string) {
       { status: 400 },
     );
   }
+  const rejected = messageProblem(message);
+  if (rejected) return Response.json({ ok: false, code: "rejected", message: rejected }, { status: 400 });
   // require_parameters: tylko dostawcy obsługujący response_format (structured output).
   const meter = createCostMeter();
   const openrouter = createOpenRouter({ apiKey, fetch: meter.fetch });
@@ -91,6 +101,10 @@ async function analyze(body: unknown, apiKey: string, model: string) {
     await lookupKnowledge(getSupabase(), getQueryEmbedder(meter.fetch), message.slice(0, ANALYSIS_QUERY_MAX)),
   );
   const result = await analyzeMessage(openrouter(model, { usage: { include: true }, provider: { require_parameters: true } }), message, knowledge);
+  // Filtr wyjścia: szkic ze znacznikiem albo fragmentem instrukcji nie wychodzi z serwera.
+  if (leaksInValue(result)) {
+    return Response.json({ ok: false, code: "blocked", message: BLOCKED_ANSWER, cost: await meter.cost() }, { status: 422 });
+  }
   return analysisResponse(result, await meter.cost());
 }
 
@@ -107,6 +121,9 @@ async function chat(
   }
   const invalidImage = findInvalidImagePart(messages);
   if (invalidImage) return new Response(invalidImage, { status: 400 });
+  // Walidacja przed zapisem „w toku” i przed modelem: odrzucona wiadomość nie trafia ani do bazy, ani dalej.
+  const rejected = chatProblem(messages);
+  if (rejected) return new Response(rejected, { status: 400 });
   // Id rozmowy wymyśla przeglądarka; bez poprawnego uuid czat działa, tylko nic się nie zapisuje.
   const conversationId = isConversationId(body.conversationId) ? body.conversationId : null;
 
@@ -116,6 +133,8 @@ async function chat(
   // Rozmowy, wiadomości i profil zapisuje klient ZALOGOWANEJ OSOBY (baza pilnuje, żeby widziała i zmieniała tylko swoje wiersze).
   // Tworzony raz, zaraz po bramce sesji: nie czyta ciasteczek, więc działa też po wysłaniu odpowiedzi (praca w tle, zapis na końcu).
   const userDb = await getUserDb();
+  // Kto pyta — potrzebne narzędziu obrazów do licznika; czytane teraz, bo narzędzie działa już w trakcie strumienia.
+  const caller = await getUser();
   const question = messages.at(-1);
   const questionText = question?.role === "user" ? messageContent(question) : "";
   if (userDb && conversationId && questionText) {
@@ -140,7 +159,7 @@ async function chat(
   }
 
   try {
-    return await streamChat({ req, messages, conversationId, run, apiKey, model, userDb });
+    return await streamChat({ req, messages, conversationId, run, apiKey, model, userDb, caller });
   } catch (error) {
     await run?.end(); // błąd przed startem strumienia nie może zostawić rozmowy „w toku”
     throw error;
@@ -155,6 +174,7 @@ async function streamChat({
   apiKey,
   model,
   userDb,
+  caller,
 }: {
   req: Request;
   messages: UIMessage[];
@@ -163,6 +183,7 @@ async function streamChat({
   apiKey: string;
   model: string;
   userDb: SupabaseClient | null;
+  caller: Awaited<ReturnType<typeof getUser>>;
 }) {
   // Profil ZALOGOWANEJ OSOBY z bazy (jeden wiersz na użytkownika; klient userDb widzi tylko jej wiersz), wczytywany przed każdą odpowiedzią.
   // Brak bazy lub wiersza = pusty profil. Trafia do instrukcji jako dane, nie polecenia.
@@ -218,6 +239,8 @@ async function streamChat({
       imageProvider.imageModel(IMAGE_MODEL_ID),
       () => reportedImageModel,
       () => reportedImageCost,
+      // Każdy obraz z narzędzia to osobne płatne wywołanie, więc ma własny wiersz w liczniku.
+      () => consumeQuota(db, caller, "/api/agent: generujObraz", IMAGE_MODEL_ID),
     ),
     // Obraz generuje się dłużej niż 10 s i ma własną obsługę błędów — bez nakładki.
   }, ["generujObraz"]);
@@ -228,7 +251,7 @@ async function streamChat({
     instructions: AGENT_INSTRUCTIONS + profileNote,
     // tools tutaj = toModelOutput działa też dla obrazów z wcześniejszych wiadomości w historii.
     // prepareHistory: bez przerwanych wywołań narzędzi, ze znacznikiem przy odpowiedziach zatrzymanych „Stop”.
-    messages: await convertToModelMessages(prepareHistory(messages), { tools }),
+    messages: await convertToModelMessages(prepareHistory(dropRejectedMessages(messages)), { tools }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     // Kroki liczone od 0. Ostatni krok (limit kroków, wywołań albo czasu) jest bez narzędzi,
@@ -246,12 +269,26 @@ async function streamChat({
     timeout: { totalMs: MAX_TASK_MS },
   });
 
+  const answer = toUIMessageStream({
+    stream: result.stream,
+    sendSources: true,
+    messageMetadata: createChatMetadata(MAX_STEPS, { usdPln, stopReason: budget.stopReason, extra: embeddingMeter.spent }),
+    onError: (error) => {
+      console.error("Błąd OpenRouter:", error);
+      return describeModelError(error, "chat");
+    },
+  });
+
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({
-      stream: result.stream,
-      sendSources: true,
-      messageMetadata: createChatMetadata(MAX_STEPS, { usdPln, stopReason: budget.stopReason, extra: embeddingMeter.spent }),
+    stream: createUIMessageStream({
+      // Filtr wyjścia: najpierw cała odpowiedź, potem sprawdzenie, dopiero potem wysyłka (lib/output-guard.ts).
+      execute: ({ writer }) => collectChecked(answer, (chunk) => writer.write(chunk)),
+      onError: (error) => {
+        console.error("Błąd odpowiedzi czatu:", error);
+        return describeModelError(error, "chat");
+      },
       // Zapis raz, po zakończeniu odpowiedzi (także po „Stop”): ostatnie pytanie użytkownika + gotowa odpowiedź.
+      // responseMessage powstaje z tego, co przeszło przez filtr, więc do bazy nie trafi nic zablokowanego.
       // Błąd bazy nie psuje czatu — odpowiedź i tak już dotarła do przeglądarki. Na końcu zawsze zamykamy pracę w tle.
       onEnd: async ({ responseMessage }) => {
         try {
@@ -275,10 +312,6 @@ async function streamChat({
         } finally {
           await run?.end();
         }
-      },
-      onError: (error) => {
-        console.error("Błąd OpenRouter:", error);
-        return describeModelError(error, "chat");
       },
     }),
     // Dokończa odczyt strumienia po przerwaniu — bez tego zerwane połączenie może wisieć.

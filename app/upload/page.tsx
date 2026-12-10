@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
+import { isAdminEmail } from "../../lib/admin-emails";
+import { NO_ADMIN_MESSAGE } from "../../lib/auth/admin";
 import { getSupabase } from "../../lib/supabase";
 import { formatAddedAt, listDocuments } from "../../lib/knowledge";
 import { DailyCostCounter } from "../cost";
@@ -8,7 +10,25 @@ import UploadForm, { type ListedDocument } from "./upload-form";
 
 // Wklejanie dokumentów do bazy wiedzy — tylko po zalogowaniu (lista dokumentów też). Zapis i usuwanie idą przez /api/knowledge.
 export default async function UploadPage() {
-  if (!(await getUser())) redirect("/login");
+  const user = await getUser();
+  if (!user) redirect("/login");
+  // Dokumenty dodaje tylko administrator. Pozostali nie dostają nawet listy.
+  if (!isAdminEmail(user.email)) {
+    return (
+      <main className="app">
+        <div className="header">
+          <div>
+            <h1 className="title">Baza wiedzy</h1>
+            <DailyCostCounter />
+          </div>
+          <SiteNav current="upload" />
+        </div>
+        <div className="panel">
+          <p className="error">{NO_ADMIN_MESSAGE}</p>
+        </div>
+      </main>
+    );
+  }
 
   let documents: ListedDocument[] = [];
   let failed = false;

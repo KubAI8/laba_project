@@ -1,5 +1,6 @@
 import { embed } from "ai";
 import { requireSession } from "../../../../lib/auth/user";
+import { checkRateLimit } from "../../../../lib/auth/rate-limit";
 import { getSupabase } from "../../../../lib/supabase";
 import { getEmbeddingModel } from "../../../../lib/model";
 import { createCostMeter } from "../../../../lib/cost";
@@ -10,6 +11,8 @@ export async function GET(req: Request) {
   // Najpierw sesja — bez niej nie dotykamy bazy ani modelu.
   const denied = await requireSession();
   if (denied) return denied;
+  const limited = await checkRateLimit("/api/knowledge/search", process.env.OPENROUTER_EMBEDDING_MODEL);
+  if (limited) return limited;
 
   const url = new URL(req.url);
   const query = url.searchParams.get("q")?.trim() ?? "";

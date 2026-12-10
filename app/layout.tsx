@@ -11,6 +11,9 @@ import AuthWatcher from "./auth-watcher";
 import InlineScript from "./inline-script";
 import CoreOrb from "./core-orb";
 import NeuralField from "./neural-field";
+import { AdminProvider } from "./admin-context";
+import { getUser } from "../lib/auth/user";
+import { isAdminEmail } from "../lib/admin-emails";
 
 // Kroje NEXUS 2100: Space Grotesk (geometryczny, „techniczny” tekst) i JetBrains Mono (znaczniki systemu). next/font pobiera je przy
 // budowaniu i serwuje z naszej domeny, więc przeglądarka nie łączy się z Google; latin-ext = polskie znaki.
@@ -21,7 +24,8 @@ export const metadata = {
   title: "Agent",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const isAdmin = isAdminEmail((await getUser())?.email);
   return (
     // suppressHydrationWarning: skrypt motywu dopisuje data-theme do <html> przed hydracją React.
     <html lang="pl" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
@@ -34,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <CoreOrb />
         <NeuralField />
         <AuthWatcher />
-        {children}
+        <AdminProvider isAdmin={isAdmin}>{children}</AdminProvider>
       </body>
     </html>
   );
