@@ -493,6 +493,15 @@ html[data-phase="done"] .composer::before {
   height: clamp(340px, calc(100vh - 292px), 960px);
   margin-bottom: 8px;
 }
+/* Gdy pod rozmową stoi komunikat błędu, okno rozmowy oddaje mu miejsce — inaczej przewijała się cała strona,
+   a przyklejone pole wpisywania zasłaniało komunikat. */
+.chat-error {
+  margin: 0 0 4px;
+  line-height: 1.4;
+}
+.chat-wrap:has(+ .chat-error) .chat-box {
+  height: clamp(280px, calc(100vh - 352px), 900px);
+}
 .composer {
   align-items: center;
   bottom: 10px;
