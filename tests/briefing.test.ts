@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { MockLanguageModelV4 } from "ai/test";
 import { requireBearerSecret } from "../lib/auth/automation.ts";
-import { createBriefing } from "../lib/briefing.ts";
+import { createBriefing, cronTrigger } from "../lib/briefing.ts";
+import { clearHolidayCache, getDaysOff } from "../lib/holidays.ts";
 import { getBriefingModelId } from "../lib/model.ts";
 import { getNews, newsFeedUrl, parseNews } from "../lib/news.ts";
 
@@ -23,6 +25,41 @@ const onlyNews = (async (url: string) => {
   if (url.startsWith("https://news.google.com/")) return new Response(FEED);
   throw new Error("offline");
 }) as typeof fetch;
+const holiday = (date: string, localName: string) => ({ date, localName, name: localName, global: true, counties: null, types: ["Public"] });
+const HOLIDAYS: Record<string, unknown[]> = {
+  "2026": [holiday("2026-12-24", "Wigilia"), holiday("2026-12-25", "Boże Narodzenie")],
+  "2027": [holiday("2027-01-01", "Nowy Rok")],
+};
+
+// Wszystkie źródła odpowiadają; kurs NBP z daty podanej w `nbpDate`.
+const allSources = (nbpDate: string) =>
+  (async (url: string) => {
+    if (url.startsWith("https://news.google.com/")) return new Response(FEED);
+    if (url.startsWith("https://date.nager.at/")) return Response.json(HOLIDAYS[url.match(/\/(\d{4})\/PL$/)![1]]);
+    if (url.startsWith("https://geocoding-api.open-meteo.com/")) {
+      return Response.json({ results: [{ name: "Warszawa", country: "Polska", latitude: 52.2, longitude: 21 }] });
+    }
+    if (url.startsWith("https://api.open-meteo.com/")) {
+      const one = (v: number) => [v];
+      return Response.json({
+        daily: {
+          time: ["2026-12-04"],
+          weather_code: one(3),
+          temperature_2m_max: one(4.5),
+          temperature_2m_min: one(-1.2),
+          precipitation_sum: one(0),
+          precipitation_probability_max: one(10),
+          wind_speed_10m_max: one(18),
+        },
+      });
+    }
+    if (url.startsWith("https://api.nbp.pl/")) {
+      const code = url.includes("/eur/") ? "EUR" : "USD";
+      return Response.json({ code, currency: code, rates: [{ effectiveDate: nbpDate, mid: code === "EUR" ? 4.2345 : 3.9876 }] });
+    }
+    throw new Error("offline");
+  }) as typeof fetch;
+
 const offline = (async () => {
   throw new Error("offline");
 }) as typeof fetch;
@@ -51,8 +88,11 @@ function fakeDb(error: unknown = null) {
   return { db: db as never, rows };
 }
 
-const run = (m: MockLanguageModelV4, db: never, fetchFn = onlyNews) =>
-  createBriefing({ model: m, db, trigger: "cron", describeError: () => "Model nie odpowiada.", fetchFn, now: NOW });
+const run = (m: MockLanguageModelV4, db: never, fetchFn = onlyNews) => {
+  // Święta są w pamięci podręcznej na cały proces — bez czyszczenia test „offline” dostałby dane z poprzedniego.
+  clearHolidayCache();
+  return createBriefing({ model: m, db, trigger: "cron", describeError: () => "Model nie odpowiada.", fetchFn, now: NOW });
+};
 
 test("prasówka: trzy najnowsze z 7 dni, bez nazwy serwisu w tytule, link dokładnie z kanału", () => {
   const news = parseNews(FEED, NOW);
@@ -67,28 +107,85 @@ test("prasówka: brak sieci i pusty kanał to pole blad, nie wyjątek", async ()
   assert.match(((await getNews(empty, NOW)) as { blad: string }).blad, /Brak wiadomości/);
 });
 
-test("briefing: mówi, czego brakuje, linki dopisuje kod, zapis ze statusem ok i źródłami", async () => {
+test("briefing: braki to status częściowy, linki dopisuje kod, dane źródłowe osobno od podsumowania", async () => {
   const mock = model("Podsumowanie.");
   const { db, rows } = fakeDb();
   const result = await run(mock, db);
   assert.equal(result.ok, true);
-  const content = (result as { briefing: { content: string } }).briefing.content;
-  assert.match(content, /^Brakuje:\n• pogody: .*\n• kursu EUR: .*\n• kursu USD: /);
-  assert.match(content, /Podsumowanie\.\n\nWiadomości:\n1\. [\s\S]*https:\/\/n\.pl\/1\?a=1&b=2/);
+  const briefing = (result as { briefing: { content: string; status: string } }).briefing;
+  assert.equal(briefing.status, "częściowy");
+  assert.match(briefing.content, /^Poranna odprawa zespołu, 2026-12-04\n\nBrakuje:\n• dni wolnych: .*\n• pogody: .*\n• kursu EUR: .*\n• kursu USD: /);
+  assert.match(briefing.content, /Podsumowanie:\nPodsumowanie\.\n\nDane źródłowe:\nWiadomości \(Google News \(RSS\), pobrano [\s\S]*1\. [\s\S]*https:\/\/n\.pl\/1\?a=1&b=2/);
   assert.doesNotMatch(JSON.stringify(mock.doGenerateCalls[0].prompt), /https:\/\/n\.pl/, "model nie dostaje linków");
+  assert.equal(mock.doGenerateCalls[0].temperature, 0);
+  const sent = JSON.stringify(mock.doGenerateCalls[0].prompt);
+  assert.match(sent, /Nie pisz nic o dniu tygodnia, dniach roboczych/, "bez danych o świętach model ma o nich milczeć");
+  assert.doesNotMatch(sent, /czy dziś jest dzień roboczy/);
+  assert.match(sent, /Data: 2026-12-04 \(piątek\)/);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].table, "briefings");
-  assert.equal(rows[0].status, "ok");
+  assert.equal(rows[0].status, "częściowy");
   assert.equal(rows[0].trigger_type, "cron");
-  assert.ok(rows[0].sources);
+  const sources = rows[0].sources as Record<string, any>;
+  assert.equal(sources.pogoda.zrodlo, "Open-Meteo (open-meteo.com)");
+  assert.ok(sources.pogoda.blad && sources.pogoda.pobrano);
+  assert.equal(sources.kursy[0].waluta, "EUR");
+  assert.equal(sources.prasowka.zrodlo, "Google News (RSS)");
+  assert.doesNotMatch(JSON.stringify(sources), /Podsumowanie\./, "w źródłach nie ma tekstu modelu");
+});
+
+test("briefing: komplet danych to status ok; kurs z poprzedniego dnia roboczego ma swoją datę", async () => {
+  const same = fakeDb();
+  const today = (await run(model("Gotowe."), same.db, allSources("2026-12-04"))) as { briefing: { status: string; content: string } };
+  assert.equal(today.briefing.status, "ok");
+  assert.doesNotMatch(today.briefing.content, /Brakuje/);
+  assert.doesNotMatch(today.briefing.content, /poprzedniego dnia roboczego/);
+  assert.equal((same.rows[0].sources as any).kursy[0].zDzisiaj, true);
+
+  const mock = model("Gotowe.");
+  const older = fakeDb();
+  const result = (await run(mock, older.db, allSources("2026-12-03"))) as { briefing: { status: string; content: string } };
+  assert.equal(result.briefing.status, "ok");
+  assert.match(result.briefing.content, /Kurs EUR: 4\.2345 PLN, tabela NBP z 2026-12-03 — z poprzedniego dnia roboczego \(NBP, tabela A \(api\.nbp\.pl\), pobrano /);
+  assert.match(result.briefing.content, /Pogoda, Warszawa, 2026-12-04: .*-1\.2–4\.5 °C/);
+  assert.match(
+    result.briefing.content,
+    /Dni wolne:\nDziś \(piątek, 2026-12-04\) jest dzień roboczy\.\nNajbliższe święto: Wigilia, czwartek, 2026-12-24 \(za 20 dni\)\.\n\(Nager\.Date/,
+  );
+  assert.match(JSON.stringify(mock.doGenerateCalls[0].prompt), /Najbliższe święto: Wigilia/);
+  assert.match(JSON.stringify(mock.doGenerateCalls[0].prompt), /w tej kolejności: czy dziś jest dzień roboczy/);
+  const sources = older.rows[0].sources as Record<string, any>;
+  assert.equal(sources.dniWolne.zrodlo, "Nager.Date (date.nager.at)");
+  assert.equal(sources.dniWolne.najblizszeSwieto.data, "2026-12-24");
+  assert.equal(sources.kursy[0].dataDanych, "2026-12-03");
+  assert.equal(sources.kursy[0].zDzisiaj, false);
+  assert.equal(sources.kursy[0].kursSredniPLN, 4.2345);
+  assert.equal(sources.pogoda.dataDanych, "2026-12-04");
+  assert.match(JSON.stringify(mock.doGenerateCalls[0].prompt), /tabela z 2026-12-03/);
+});
+
+test("dni wolne: weekend podaje najbliższy dzień roboczy, po ostatnim święcie liczy się przyszły rok", async () => {
+  clearHolidayCache();
+  const saturday = (await getDaysOff("PL", "2026-12-05", allSources("x"))) as any;
+  assert.equal(saturday.dzienRoboczy, false);
+  assert.equal(saturday.najblizszyDzienRoboczy.data, "2026-12-07");
+  const late = (await getDaysOff("PL", "2026-12-28", allSources("x"))) as any;
+  assert.deepEqual([late.najblizszeSwieto.data, late.najblizszeSwieto.zaDni], ["2027-01-01", 4]);
+  clearHolidayCache();
 });
 
 test("briefing: brak wszystkich danych, pusta odpowiedź modelu i błąd zapisu dają czytelny błąd", async () => {
   const silent = model("x");
   const none = fakeDb();
-  assert.equal((await run(silent, none.db, offline)).ok, false);
+  const down = (await run(silent, none.db, offline)) as { ok: boolean; message: string };
+  assert.equal(down.ok, false);
+  assert.match(down.message, /żadne źródło danych nie odpowiedziało[\s\S]*Brakuje:/);
   assert.equal(silent.doGenerateCalls.length, 0, "bez danych nie ma wywołania modelu");
-  assert.equal(none.rows.length, 0);
+  assert.equal(none.rows.length, 1, "wiersz ze statusem błąd zostaje w bazie");
+  assert.equal(none.rows[0].status, "błąd");
+  assert.equal(none.rows[0].trigger_type, "cron");
+  assert.match(none.rows[0].content as string, /nie odpowiedziało/);
+  assert.ok((none.rows[0].sources as any).pogoda.blad);
   const blank = fakeDb();
   assert.equal((await run(model("  "), blank.db)).ok, false);
   assert.equal(blank.rows.length, 0, "nieudany briefing nie jest zapisywany");
@@ -114,4 +211,12 @@ test("sekret crona: 401 bez zmiennej, bez nagłówka i ze złym nagłówkiem; mo
   } finally {
     process.env = saved;
   }
+});
+
+test("harmonogram: vercel.json wskazuje istniejący endpoint; nagłówek crona decyduje o wyzwalaczu", () => {
+  const { crons } = JSON.parse(readFileSync("vercel.json", "utf8"));
+  assert.deepEqual(crons, [{ path: "/api/cron/morning", schedule: "0 5 * * *" }]);
+  assert.ok(existsSync(`app${crons[0].path}/route.ts`));
+  assert.equal(cronTrigger(new Headers({ "x-vercel-cron-schedule": "0 5 * * *" })), "cron");
+  assert.equal(cronTrigger(new Headers()), "ręcznie");
 });

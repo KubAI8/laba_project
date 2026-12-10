@@ -1,6 +1,6 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { requireBearerSecret } from "../../../../lib/auth/automation";
-import { createBriefing } from "../../../../lib/briefing";
+import { createBriefing, cronTrigger } from "../../../../lib/briefing";
 import { createCostMeter } from "../../../../lib/cost";
 import { describeModelError } from "../../../../lib/images";
 import { getBriefingModelId } from "../../../../lib/model";
@@ -10,7 +10,7 @@ import { getSupabase } from "../../../../lib/supabase";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Poranny briefing z harmonogramu: GET z nagłówkiem „Authorization: Bearer <CRON_SECRET>”.
+// Poranny briefing z harmonogramu (vercel.json) albo wywołany ręcznie: GET z nagłówkiem „Authorization: Bearer <CRON_SECRET>”.
 export async function GET(req: Request) {
   // Najpierw sekret — bez niego nie pobieramy danych, nie dotykamy bazy ani modelu.
   const denied = requireBearerSecret(req, "CRON_SECRET");
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
     const result = await createBriefing({
       model: createOpenRouter({ apiKey, fetch: meter.fetch })(modelId, { usage: { include: true } }),
       db,
-      trigger: "cron",
+      trigger: cronTrigger(req.headers),
       describeError: (error) => describeModelError(error, "chat"),
     });
     const cost = await meter.cost();

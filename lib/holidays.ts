@@ -133,6 +133,33 @@ export async function checkDay(country: CountryCode, iso: string, fetchFn: typeo
   }
 }
 
+// Najbliższe święto ogólnokrajowe po dniu `iso`. Pod koniec roku sięga do następnego.
+async function nextHoliday(country: CountryCode, iso: string, fetchFn: typeof fetch) {
+  const year = toDate(iso).getUTCFullYear();
+  for (const y of [year, year + 1]) {
+    const [found] = (await getHolidays(country, y, fetchFn))
+      .filter((h) => h.date > iso && h.global && h.types.includes("Public"))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    if (found) {
+      const zaDni = Math.round((toDate(found.date).getTime() - toDate(iso).getTime()) / 86_400_000);
+      return { nazwa: found.localName, data: found.date, dzienTygodnia: weekdayPl(found.date), zaDni };
+    }
+  }
+  return null;
+}
+
+// Dni wolne do porannej odprawy: czy `iso` to dzień roboczy i kiedy najbliższe święto. Nie rzuca: kłopot to pole `blad`.
+export async function getDaysOff(country: CountryCode, iso: string, fetchFn: typeof fetch = fetch) {
+  const day = await checkDay(country, iso, fetchFn);
+  if ("blad" in day) return day;
+  try {
+    return { ...day, najblizszeSwieto: await nextHoliday(country, iso, fetchFn) };
+  } catch (error) {
+    console.error("Błąd API świąt:", error);
+    return { data: iso, kraj: country, blad: "Nie udało się sprawdzić świąt — serwis Nager.Date nie odpowiada.", pobrano: day.pobrano };
+  }
+}
+
 export const swietaWKraju = tool({
   description:
     "Sprawdza w oficjalnym kalendarzu świąt, czy podana data jest dniem roboczym w danym kraju; " +

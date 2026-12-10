@@ -1,7 +1,7 @@
 import { fetchedAt } from "./current-time.ts";
 
 // Prasówka z darmowego kanału RSS Google News (bez klucza). Temat zmienia się tylko tutaj.
-export const NEWS_TOPIC = "nowinki ze swiata sztucznej inteligencji";
+export const NEWS_TOPIC = 'intitle:"sztuczna inteligencja" OR intitle:AI model OR OpenAI OR Anthropic OR Gemini';
 export const NEWS_DAYS = 7;
 const NEWS_LIMIT = 3;
 const TIMEOUT_MS = 5000;
