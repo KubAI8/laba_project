@@ -19,6 +19,7 @@ const usd = (value: unknown) => (typeof value === "number" ? `≈ $${value.toLoc
 
 const axis = { fill: "var(--muted)", fontSize: 12 };
 const tooltip = {
+  labelFormatter: (_: unknown, payload: readonly { payload?: { label?: string } }[]) => payload?.[0]?.payload?.label ?? "",
   contentStyle: { background: "var(--surface-strong)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)" },
   labelStyle: { color: "var(--text)" },
   itemStyle: { color: "var(--text)" },
@@ -46,6 +47,8 @@ function Frame({ title, note, children, empty }: { title: string; note: string; 
 export default function Charts({ data }: { data: ChartData }) {
   const rows = data.labels.map((label, i) => ({
     label,
+    short: label.replace(/^[^,]*,\s*/, ""), // na osi sama data (dd.mm), pełny opis z dniem tygodnia w dymku
+
     aktywni: data.activeUsers[i],
     nowe: data.newAccounts?.[i] ?? null,
     rozmowy: data.conversations?.[i] ?? null,
@@ -58,7 +61,7 @@ export default function Charts({ data }: { data: ChartData }) {
       <Frame title="Użytkownicy" note="Aktywni (mieli wywołanie agenta) i nowe konta, dzień po dniu.">
         <BarChart data={rows} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="label" tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
           <YAxis allowDecimals={false} tick={axis} stroke="var(--border)" />
           <Tooltip formatter={number} {...tooltip} />
           <Legend wrapperStyle={{ color: "var(--muted)", fontSize: 12 }} />
@@ -74,7 +77,7 @@ export default function Charts({ data }: { data: ChartData }) {
       >
         <BarChart data={rows} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="label" tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
           <YAxis allowDecimals={false} tick={axis} stroke="var(--border)" />
           <Tooltip formatter={number} {...tooltip} />
           <Bar dataKey="rozmowy" name="Rozmowy" fill="var(--plasma)" radius={[4, 4, 0, 0]} />
@@ -84,7 +87,7 @@ export default function Charts({ data }: { data: ChartData }) {
       <Frame title="Tokeny" note="Suma tokenów wejścia i wyjścia, dzień po dniu (źródło: kafelek „Tokeny” wyżej).">
         <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="label" tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
           <YAxis tick={axis} stroke="var(--border)" />
           <Tooltip formatter={number} {...tooltip} />
           <Bar dataKey="tokeny" name="Tokeny" fill="var(--ion)" radius={[4, 4, 0, 0]} />
@@ -102,7 +105,7 @@ export default function Charts({ data }: { data: ChartData }) {
       >
         <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="label" tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
           <YAxis tick={axis} stroke="var(--border)" />
           <Tooltip formatter={usd} {...tooltip} />
           <Bar dataKey="koszt" name="Koszt (szacunek)" fill="var(--solar)" radius={[4, 4, 0, 0]} />
