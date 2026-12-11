@@ -371,10 +371,12 @@ html .reel .reel-grow {
 html .reel .reel-doc {
   animation: reel-fly 0.4s var(--reel-ease) calc(var(--base) + var(--k, 0) * 0.13s) both !important;
 }
-/* Przycisk na końcu delikatnie pulsuje, zachęcając do kliknięcia. */
+/* Przycisk na końcu delikatnie pulsuje, zachęcając do kliknięcia. Do chwili pojawienia się jest ukryty (visibility), więc nie da się
+   go kliknąć ani wybrać klawiaturą; staje się aktywny, gdy tylko zaczyna wchodzić. */
 html .reel .reel-pill {
   animation:
     reel-in 0.3s var(--reel-ease) calc(var(--base) + var(--k, 0) * 0.13s) both,
+    reel-show 0.01s linear calc(var(--base) + var(--k, 0) * 0.13s + 0.1s) both,
     reel-pulse 0.7s ease-in-out calc(var(--base) + 1s) infinite alternate !important;
 }
 html .reel .reel-progress {
@@ -425,6 +427,14 @@ html .reel .reel-stage::after {
   to {
     opacity: 1;
     transform: rotate(var(--r));
+  }
+}
+@keyframes reel-show {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
   }
 }
 @keyframes reel-pulse {

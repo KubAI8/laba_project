@@ -95,7 +95,9 @@ test("ruch: tylko transform i opacity, gra zawsze (także przy „Ogranicz ruch�
   assert.doesNotMatch(css, /!important\s*,/, "!important stoi na końcu deklaracji, nie w środku listy animacji");
   for (const transition of css.match(/transition:[^;]+;/g) ?? []) assert.fail(`rolka nie używa transition: ${transition}`);
   for (const frames of css.match(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g) ?? []) {
-    for (const property of frames.match(/([a-z-]+):/g) ?? []) assert.ok(["opacity:", "transform:"].includes(property), `${property} w ${frames.slice(0, 24)}`);
+    // Wyjątek: reel-show przełącza tylko widoczność przycisku (nie jest ruchem), żeby przed pojawieniem się nie dało go kliknąć.
+    const allowed = frames.startsWith("@keyframes reel-show") ? ["visibility:"] : ["opacity:", "transform:"];
+    for (const property of frames.match(/([a-z-]+):/g) ?? []) assert.ok(allowed.includes(property), `${property} w ${frames.slice(0, 24)}`);
   }
   assert.match(css, /reel-scene-in 0\.25s var\(--reel-ease\) var\(--start\) both,/, "szybkie wejście sceny o czasie z lib/reel.ts");
   assert.match(css, /reel-scene-out 0\.2s ease-in var\(--out\) forwards !important/, "szybkie wyjście, żeby następna scena wchodziła od razu");
@@ -115,5 +117,8 @@ test("odtwarzanie od początku: kliknięcie (przycisk) i klawisz R, pierwsze odt
   assert.match(read("app/rolka/page.tsx"), /<a className="btn reel-pill reel-item" href=\{SIGNUP_HREF\}/);
   assert.equal(SIGNUP_HREF, "/login?konto=nowe");
   assert.match(read("app/rolka/reel.css"), /\.reel-frame \{\s*position: relative;\s*z-index: 1;/);
+  // Do chwili pojawienia się przycisk jest ukryty (nieklikalny, poza kolejnością Tab).
+  assert.match(read("app/rolka/reel.css"), /reel-show 0\.01s linear calc\(var\(--base\) \+ var\(--k, 0\) \* 0\.13s \+ 0\.1s\) both/);
+  assert.match(read("app/rolka/reel.css"), /@keyframes reel-show \{\s*from \{\s*visibility: hidden;\s*\}\s*to \{\s*visibility: visible;/);
   assert.doesNotMatch(player, /useEffect\([^)]*setRun\(/, "bez automatycznego restartu w pętli");
 });
