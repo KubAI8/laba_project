@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import type { UserRow } from "../../../lib/admin-stats";
-import { formatWarsaw } from "../../../lib/warsaw-time";
 import { setBlocked } from "./actions";
 
 // Tabela kont: wyszukiwanie po e-mailu, sortowanie, przyciski Zablokuj/Odblokuj z pytaniem o potwierdzenie. Dane liczy serwer;
@@ -19,7 +18,9 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "email", label: "Adres e-mail" },
 ];
 
-const when = (iso: string | null) => (iso ? formatWarsaw(iso) : "—");
+// Data i godzina bez sekund, żeby tabela mieściła się na ekranie komputera bez przewijania.
+const dateFormat = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" });
+const when = (iso: string | null) => (iso ? dateFormat.format(new Date(iso)) : "—");
 const num = (value: number | null) => (value === null ? "brak danych" : value.toLocaleString("pl-PL"));
 
 function compare(a: UserRow, b: UserRow, key: SortKey): number {

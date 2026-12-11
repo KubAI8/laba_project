@@ -76,7 +76,7 @@
 }
 .admin-table {
   width: 100%;
-  min-width: 56rem;
+  min-width: 48rem;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -89,6 +89,8 @@
   white-space: nowrap;
 }
 .admin-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
   color: var(--muted);
   font-family: var(--mono);
   font-size: 11px;
