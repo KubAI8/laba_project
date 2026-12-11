@@ -10,12 +10,13 @@ export const REEL_SCENES = {
   final: { start: 10, end: REEL_SECONDS },
 } as const;
 
-// Trzy funkcje wchodzą jedna po drugiej, co 2 s, zaczynając chwilę po początku sceny.
-// Wyjście sceny trwa krótko (0,35 s), żeby następna wchodziła od razu; wejścia są szybkie (0,4–0,5 s) i ustawione w reel.css.
-export const SCENE_OUT = 0.35;
-
-export const FEATURE_FIRST = 3.3;
-export const FEATURE_STEP = 2;
+// Trzy funkcje to trzy slajdy jeden po drugim, każdy tyle samo (7 s / 3). Wyjście sceny jest krótkie (0,2 s), żeby następna wchodziła od razu.
+export const SCENE_OUT = 0.2;
+export function slideTimes(count: number): { start: number; end: number }[] {
+  const { start, end } = REEL_SCENES.features;
+  const length = (end - start) / count;
+  return Array.from({ length: count }, (_, index) => ({ start: start + index * length, end: start + (index + 1) * length }));
+}
 
 // Sigile funkcji — te same znaki co w aplikacji: ▤ baza wiedzy (krok narzędzia), Σ policzCene, ☰ Triage (menu).
 export const FEATURE_SIGILS: Record<string, string> = { szkic: "▤", wycena: "Σ", triage: "☰" };

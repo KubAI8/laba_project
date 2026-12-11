@@ -93,46 +93,164 @@
   text-wrap: balance;
 }
 
-/* Trzy funkcje: karty .panel jedna pod drugą, każda wchodzi we własnym momencie i zostaje do końca sceny. */
-.reel-list {
-  display: grid;
-  gap: 4cqw;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Slajdy funkcji: trzy kolejne ekrany po 7/3 s. Każdy ma numer, tytuł, jedno zdanie i ilustrację z elementów czatu. */
+.reel-features {
+  position: absolute;
+  inset: 0;
 }
-.reel-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 5cqw;
-  align-items: center;
-  padding: 5cqw 5.5cqw;
-  border-radius: 4cqw;
+.reel-kicker span {
+  padding: 0.6cqw 2.2cqw;
+  border: 1px solid var(--solar);
+  border-radius: 999px;
+  color: var(--text);
+}
+.reel-slide-title {
+  font-size: 10.5cqw;
 }
 .reel-sigil {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 13cqw;
-  height: 13cqw;
+  width: 1.15em;
+  height: 1.15em;
   border: 1px solid var(--solar);
   border-radius: 50%;
   background: var(--surface-strong);
-  color: var(--text);
   font-family: var(--mono);
-  font-size: 6cqw;
+  font-size: 0.62em;
+  vertical-align: 0.12em;
 }
-.reel-card h3 {
+.reel-slide-text {
   margin: 0;
-  font-size: 6.6cqw;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-}
-.reel-card p {
-  margin: 1.5cqw 0 0;
   color: var(--muted);
-  font-size: 4.4cqw;
+  font-size: 5cqw;
   line-height: 1.3;
+}
+.reel-art {
+  display: grid;
+  gap: 3.5cqw;
+  margin-top: 2cqw;
+}
+.reel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2cqw;
+}
+.reel-chip,
+.reel-doc {
+  padding: 1.4cqw 3cqw;
+  border: 1px solid var(--tool-chip-border);
+  border-radius: 999px;
+  background: var(--tool-chip-bg);
+  font-family: var(--mono);
+  font-size: 3.1cqw;
+  white-space: nowrap;
+}
+.reel-draft {
+  display: grid;
+  justify-items: start;
+  gap: 2.6cqw;
+  padding: 4.5cqw;
+  border: 1px solid var(--border);
+  border-left: 0.8cqw solid var(--solar);
+  border-radius: 3.5cqw;
+  background: var(--msg-ai-bg);
+}
+.reel-line {
+  display: block;
+  width: var(--w);
+  height: 2.2cqw;
+  border-radius: 999px;
+  background: var(--border);
+  transform-origin: left;
+}
+.reel-line-main {
+  background: var(--solar);
+}
+/* Elementy czatu (nexus.css) mają rozmiary w pikselach; w rolce skalują się z ekranem. */
+.reel .answer-category {
+  padding: 0.5cqw 2.6cqw;
+  font-size: 3cqw;
+}
+.reel .answer-source {
+  font-size: 3.2cqw;
+}
+.reel .answer-review {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 3.2cqw;
+}
+.reel .answer-flag {
+  padding: 0.5cqw 2.6cqw;
+}
+.reel-tool {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2cqw;
+  padding: 1.6cqw 3.6cqw;
+  border: 1px solid var(--tool-chip-border);
+  border-radius: 999px;
+  background: var(--tool-chip-bg);
+  font-family: var(--mono);
+  font-size: 4cqw;
+}
+.reel-tool-sigil {
+  color: var(--solar);
+}
+.reel-price-row {
+  display: grid;
+  grid-template-columns: 15cqw minmax(0, 1fr);
+  gap: 3cqw;
+  align-items: center;
+}
+.reel-price-label {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 3.6cqw;
+}
+.reel-art-price .reel-line {
+  height: 3.2cqw;
+}
+.reel-mail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 3cqw;
+  align-items: center;
+  padding: 3.2cqw 4cqw;
+  border: 1px solid var(--border);
+  border-radius: 3cqw;
+  background: var(--msg-ai-bg);
+  font-family: var(--mono);
+  font-size: 3.8cqw;
+}
+.reel-mail-dot {
+  width: 2.6cqw;
+  height: 2.6cqw;
+  border: 1px solid var(--solar);
+  border-radius: 50%;
+}
+.reel-mail[data-priority="wysoki"] .reel-mail-dot {
+  background: var(--solar);
+}
+.reel-mail-priority,
+.reel-more {
+  color: var(--muted);
+  font-size: 3.4cqw;
+}
+
+/* Scena problemu: zdanie wchodzi słowo po słowie, a dokumenty z bazy „fruwają” wokół niego. */
+.reel-word {
+  display: inline-block;
+}
+.reel-scatter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4.2cqw 2.4cqw;
+  margin-top: 2cqw;
+}
+.reel-doc {
+  transform: rotate(var(--r));
 }
 
 /* Ostatnia plansza: nazwa (ten sam znak .title co w aplikacji, bez migotania gradientu), hasło, zaproszenie i adres. */
@@ -166,8 +284,14 @@
   font-size: 4.6cqw;
   line-height: 1.3;
 }
+.reel-pill {
+  margin-top: 2cqw;
+  padding: 3cqw 7cqw;
+  border-radius: 3cqw;
+  font-size: 5.4cqw;
+}
 .reel-address {
-  margin: 2cqw 0 0;
+  margin: 1cqw 0 0;
   padding-top: 3cqw;
   border-top: 0.7cqw solid var(--solar);
   font-family: var(--mono);
@@ -220,25 +344,35 @@
 }
 
 /* ——— Ruch ——— */
+/* Początek odliczania elementów w scenie: problem od razu, slajd 0,15 s po wejściu, ostatnia plansza 0,1 s po wejściu. */
+.reel-problem {
+  --base: 0.1s;
+}
+.reel-slide,
+.reel-final {
+  --base: calc(var(--start) + 0.15s);
+}
 html .reel .reel-problem,
-html .reel .reel-features {
+html .reel .reel-slide {
   animation:
-    reel-scene-in 0.45s var(--reel-ease) var(--start) both,
-    reel-scene-out 0.35s ease-in var(--out) forwards !important;
+    reel-scene-in 0.25s var(--reel-ease) var(--start) both,
+    reel-scene-out 0.2s ease-in var(--out) forwards !important;
 }
-/* Ostatnia plansza nie znika: jej elementy wchodzą po kolei i zostają. */
-html .reel .reel-name,
-html .reel .reel-slogan,
-html .reel .reel-cta,
-html .reel .reel-address {
-  animation: reel-in 0.5s var(--reel-ease) var(--at) both !important;
+/* Elementy scen wchodzą szybko, jeden po drugim (--k × 0,13 s). Ostatnia plansza nie znika: jej elementy zostają. */
+html .reel .reel-item {
+  animation: reel-in 0.3s var(--reel-ease) calc(var(--base) + var(--k, 0) * 0.13s) both !important;
 }
-/* Karty: wjeżdżają z lekkim powiększeniem, a znak wyskakuje chwilę po nich. */
-html .reel .reel-card {
-  animation: reel-card 0.45s var(--reel-ease) var(--at) both !important;
+html .reel .reel-grow {
+  animation: reel-grow 0.4s var(--reel-ease) calc(var(--base) + var(--k, 0) * 0.13s) both !important;
 }
-html .reel .reel-card .reel-sigil {
-  animation: reel-pop 0.45s var(--reel-ease) calc(var(--at) + 0.12s) both !important;
+html .reel .reel-doc {
+  animation: reel-fly 0.4s var(--reel-ease) calc(var(--base) + var(--k, 0) * 0.13s) both !important;
+}
+/* Przycisk na końcu delikatnie pulsuje, zachęcając do kliknięcia. */
+html .reel .reel-pill {
+  animation:
+    reel-in 0.3s var(--reel-ease) calc(var(--base) + var(--k, 0) * 0.13s) both,
+    reel-pulse 0.7s ease-in-out calc(var(--base) + 1s) infinite alternate !important;
 }
 html .reel .reel-progress {
   animation: reel-progress var(--total) linear both !important;
@@ -253,7 +387,7 @@ html .reel .reel-stage::after {
 @keyframes reel-scene-in {
   from {
     opacity: 0;
-    transform: translateY(6%) scale(0.97);
+    transform: translateY(4%) scale(0.98);
   }
   to {
     opacity: 1;
@@ -270,24 +404,32 @@ html .reel .reel-stage::after {
     transform: translateY(-4%) scale(1.02);
   }
 }
-@keyframes reel-card {
+@keyframes reel-grow {
   from {
     opacity: 0;
-    transform: translateY(14%) scale(0.94);
+    transform: scaleX(0);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@keyframes reel-pop {
+@keyframes reel-fly {
   from {
     opacity: 0;
-    transform: scale(0.5);
+    transform: translateX(var(--fx)) rotate(calc(var(--r) * 4)) scale(0.8);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: rotate(var(--r));
+  }
+}
+@keyframes reel-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
   }
 }
 @keyframes reel-drift-a {
@@ -309,7 +451,7 @@ html .reel .reel-stage::after {
 @keyframes reel-in {
   from {
     opacity: 0;
-    transform: translateY(6%);
+    transform: translateY(35%) scale(0.96);
   }
   to {
     opacity: 1;

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
 import { CLOSING, FEATURES, HERO, PROBLEM } from "../lib/landing.ts";
-import { FEATURE_FIRST, FEATURE_SIGILS, FEATURE_STEP, REEL_SCENES, REEL_SECONDS, seconds, siteLabel } from "../lib/reel.ts";
+import { FEATURE_SIGILS, REEL_SCENES, REEL_SECONDS, SCENE_OUT, seconds, siteLabel, slideTimes } from "../lib/reel.ts";
 
 test("dostęp: bez logowania przechodzi tylko dokładnie „/rolka”, reszta zasad bez zmian", () => {
   const proxy = read("lib/auth/proxy.ts");
@@ -28,20 +28,27 @@ test("czas: sceny 0–3, 3–10, 10–15 s następują bezpośrednio po sobie i 
   assert.deepEqual([problem.start, problem.end], [0, 3]);
   assert.deepEqual([features.start, features.end], [3, 10]);
   assert.deepEqual([final.start, final.end], [10, 15]);
-  // Trzy funkcje wchodzą jedna po drugiej, wszystkie w scenie funkcji.
-  const times = FEATURES.map((_, index) => FEATURE_FIRST + index * FEATURE_STEP);
-  assert.deepEqual(times, [3.3, 5.3, 7.3]);
-  assert.ok(times.every((time, index) => time >= features.start && time < features.end && (index === 0 || time > times[index - 1])));
-  assert.equal(seconds(3.3), "3.3s");
+  // Trzy funkcje to trzy slajdy jeden po drugim, bez przerw i dziur, razem dokładnie scena funkcji (3–10 s).
+  const slides = slideTimes(FEATURES.length);
+  assert.equal(slides.length, 3);
+  assert.equal(slides[0].start, features.start);
+  assert.equal(slides[2].end, features.end);
+  slides.forEach((slide, index) => {
+    assert.ok(Math.abs(slide.end - slide.start - 7 / 3) < 1e-9, "równe długości");
+    if (index > 0) assert.equal(slide.start, slides[index - 1].end);
+  });
+  assert.ok(SCENE_OUT > 0 && SCENE_OUT <= 0.3, "krótkie wyjście, następna scena wchodzi od razu");
+  assert.equal(seconds(3 + 7 / 3), "5.333s");
   assert.equal(FEATURES.length, 3);
   for (const feature of FEATURES) assert.ok(FEATURE_SIGILS[feature.id], feature.id);
 });
 
 test("treść pochodzi ze strony powitalnej: problem, trzy funkcje, nazwa, hasło i zaproszenie", () => {
   const page = read("app/rolka/page.tsx");
-  assert.match(page, /\{PROBLEM\.title\}/);
+  assert.match(page, /PROBLEM\.title\.split\(" "\)/, "zdanie wchodzi słowo po słowie");
   assert.match(page, /FEATURES\.map/);
   assert.match(page, /\{feature\.title\}/);
+  assert.match(page, /\{CTA_LABEL\}/, "przycisk jak na stronie powitalnej");
   assert.match(page, /\{feature\.short\}/);
   assert.match(page, /\{PRODUCT_NAME\}/);
   assert.match(page, /\{HERO\.titleStart\}/);
@@ -69,8 +76,8 @@ test("wygląd: pionowy ekran 9:16 dopasowany do okna, bez własnych kolorów, je
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, "tylko zmienne aplikacji");
   for (const token of ["--text", "--muted", "--solar", "--bg", "--title-1", "--surface-strong"]) assert.ok(css.includes(`var(${token})`), token);
   const page = read("app/rolka/page.tsx");
-  assert.match(page, /className="title reel-name"/, "ten sam znak co w aplikacji");
-  assert.match(page, /className="panel reel-card"/);
+  assert.match(page, /className="title reel-name reel-item"/, "ten sam znak co w aplikacji");
+  assert.match(page, /className="answer-category reel-item"/, "elementy czatu w ilustracjach");
   assert.doesNotMatch(css, /shimmer/, "gradient znaku nie faluje: znak tylko wchodzi (opacity, transform)");
 });
 
@@ -90,8 +97,10 @@ test("ruch: tylko transform i opacity, gra zawsze (także przy „Ogranicz ruch�
   for (const frames of css.match(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g) ?? []) {
     for (const property of frames.match(/([a-z-]+):/g) ?? []) assert.ok(["opacity:", "transform:"].includes(property), `${property} w ${frames.slice(0, 24)}`);
   }
-  assert.match(css, /reel-scene-in 0\.45s var\(--reel-ease\) var\(--start\) both,/, "wejście sceny o czasie z lib/reel.ts");
-  assert.match(css, /reel-scene-out 0\.35s ease-in var\(--out\) forwards !important/, "szybkie wyjście, żeby następna scena wchodziła od razu");
+  assert.match(css, /reel-scene-in 0\.25s var\(--reel-ease\) var\(--start\) both,/, "szybkie wejście sceny o czasie z lib/reel.ts");
+  assert.match(css, /reel-scene-out 0\.2s ease-in var\(--out\) forwards !important/, "szybkie wyjście, żeby następna scena wchodziła od razu");
+  assert.match(css, /animation: reel-in 0\.3s var\(--reel-ease\) calc\(var\(--base\) \+ var\(--k, 0\) \* 0\.13s\) both !important;/, "elementy wchodzą po kolei, co 0,13 s");
+  assert.match(css, /reel-pulse 0\.7s ease-in-out[^;]*infinite alternate !important/, "przycisk pulsuje");
   assert.match(css, /animation: reel-progress var\(--total\) linear both !important;/, "pasek postępu trwa całe 15 s");
 });
 
