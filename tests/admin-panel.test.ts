@@ -59,7 +59,7 @@ test("koszt: szacunek z tokenów i ceny; model bez ceny to „brak danych” (nu
   assert.equal(estimateCost([{ model: null, input_tokens: 10, output_tokens: 0 }], PRICES).usd, null);
   assert.equal(estimateCost([], PRICES).usd, 0, "bez żadnych wywołań naprawdę nic nie kosztowało");
   assert.equal(estimateCost([{ model: "nieznany", input_tokens: 0, output_tokens: 0 }], PRICES).usd, 0, "wiersz bez tokenów nie wymaga ceny");
-  assert.deepEqual(MODEL_PRICES, {}, "ceny wpisuje właściciel w lib/model-prices.ts — kod niczego nie zgaduje");
+  assert.deepEqual(MODEL_PRICES, {}, "ręczne nadpisania są puste: ceny pobiera panel z OpenRouter, kod niczego nie zgaduje");
   const dash = buildDashboard({ now: NOW, accountDates: null, usage: [{ user_id: A, created_at: "2026-12-11T08:00:00Z", model: "z", input_tokens: 5, output_tokens: 5 }], conversations: null, prices: PRICES });
   assert.equal(dash.tiles.costUsd, null);
   assert.deepEqual(dash.tiles.costMissing, ["z"]);
@@ -247,11 +247,58 @@ test("menu: link „Panel” widzi tylko administrator, trzy zakładki panelu, p
 
 test("dashboard: cztery kafelki z podpisem źródła i okresu, wykresy Recharts w komponencie klienckim, tabela przewijana w poziomie", () => {
   const page = read("app/admin/dashboard/page.tsx");
-  for (const source of ["api_usage", "conversations", "auth.users", "lib/model-prices.ts"]) assert.ok(page.includes(source), source);
+  for (const source of ["api_usage", "conversations", "auth.users", "OpenRouter"]) assert.ok(page.includes(source), source);
   assert.equal(page.match(/className="panel admin-tile"/g)?.length, 4);
   assert.match(page, /ostatnie 7 dni/i);
   assert.match(page, /"brak danych"/);
   assert.match(read("app/admin/dashboard/charts.tsx"), /^"use client";[\s\S]*from "recharts"/);
   assert.match(read("app/admin/admin.css"), /\.admin-table-scroll \{[^}]*overflow-x: auto;/);
   assert.match(read("package.json"), /"recharts": "\^3/);
+});
+
+test("ceny z OpenRouter: pobierane same (USD za token → za milion), z pamięcią podręczną, bez danych użytkowników; błąd = „brak danych”", async () => {
+  const { loadOpenRouterPrices, parsePrices, priceFor, resetPriceCache } = await import("../lib/openrouter-prices.ts");
+  const listing = {
+    data: [
+      { id: "a/model", pricing: { prompt: "0.0000005", completion: "0.000002" } },
+      { id: "b/embedding", pricing: { prompt: "0.00000002" } },
+      { id: "c/zepsuty", pricing: { prompt: "abc" } },
+      { id: 5, pricing: { prompt: "1" } },
+    ],
+  };
+  const parsed = parsePrices(listing);
+  assert.deepEqual(Object.keys(parsed).sort(), ["a/model", "b/embedding"]);
+  assert.ok(Math.abs(parsed["a/model"].inputPerMillion - 0.5) < 1e-9 && Math.abs(parsed["a/model"].outputPerMillion - 2) < 1e-9);
+  assert.equal(parsed["b/embedding"].outputPerMillion, 0);
+  assert.deepEqual(priceFor("a/model:online", parsed), parsed["a/model"], "końcówka :online nie zmienia ceny tokenów");
+  assert.equal(priceFor("nieznany", parsed), undefined);
+
+  resetPriceCache();
+  const urls: string[] = [];
+  const fakeFetch = (async (url: string, init?: RequestInit) => {
+    urls.push(url);
+    assert.equal(init?.method, undefined, "zwykłe GET");
+    assert.ok(!init?.body && !JSON.stringify(init?.headers).match(/authorization|cookie/i), "bez klucza i bez danych użytkownika");
+    return Response.json(listing);
+  }) as unknown as typeof fetch;
+  const first = await loadOpenRouterPrices(1000, fakeFetch);
+  assert.ok(first && first["a/model"]);
+  assert.equal(urls.length, 2, "lista modeli czatu i lista modeli do embeddingów");
+  await loadOpenRouterPrices(1000 + 60_000, fakeFetch);
+  assert.equal(urls.length, 2, "w ciągu godziny z pamięci");
+  resetPriceCache();
+  const failing = (async () => new Response("błąd", { status: 500 })) as unknown as typeof fetch;
+  assert.equal(await loadOpenRouterPrices(5000, failing), null, "bez cen: null, a panel pokaże „brak danych”");
+  resetPriceCache();
+  const dash = buildDashboard({ now: NOW, accountDates: null, usage: [{ user_id: A, created_at: "2026-12-11T08:00:00Z", model: "a/model", input_tokens: 1_000_000, output_tokens: 1_000_000 }], conversations: null, prices: parsed });
+  assert.ok(dash.tiles.costUsd !== null && Math.abs(dash.tiles.costUsd - 2.5) < 1e-9);
+  assert.match(read("lib/admin-data.ts"), /prices: \{ \.\.\.\(openRouter \?\? \{\}\), \.\.\.MODEL_PRICES \}/, "ręczny wpis wygrywa");
+});
+
+test("podpis źródła z internetu nie wywala czatu na niepełnym adresie", async () => {
+  const { sourceLabel } = await import("../lib/source-label.ts");
+  assert.equal(sourceLabel({ title: "Tytuł", url: "nie-adres" }), "Tytuł");
+  assert.equal(sourceLabel({ title: null, url: "https://www.nbp.pl/kursy" }), "www.nbp.pl");
+  assert.equal(sourceLabel({ title: undefined, url: "nbp.pl/kursy" }), "nbp.pl/kursy", "bez „https://” zamiast wyjątku Invalid URL");
+  for (const file of ["app/chat.tsx", "app/answer-panel.tsx"]) assert.doesNotMatch(read(file), /new URL\(source\.url\)/, file);
 });

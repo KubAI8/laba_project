@@ -1,6 +1,7 @@
 // Liczenie danych panelu administratora z surowych wierszy. Czyste funkcje bez bazy i bez czasu „teraz” (podajemy go z zewnątrz).
 // Dni liczymy w czasie polskim (jak limit dzienny w lib/warsaw-time.ts), a dzień bez danych to zero, nie przerwa.
 import { MODEL_PRICES, type ModelPrice } from "./model-prices.ts";
+import { priceFor } from "./openrouter-prices.ts";
 import { warsawMidnight } from "./warsaw-time.ts";
 
 export const DAYS = 7;
@@ -39,7 +40,7 @@ export function estimateCost(
   const missing = new Set<string>();
   for (const row of rows) {
     if (tokensOf(row) === 0) continue;
-    const price = row.model ? prices[row.model] : undefined;
+    const price = priceFor(row.model, prices);
     if (!price) {
       missing.add(row.model ?? "(brak nazwy modelu)");
       continue;

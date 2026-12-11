@@ -4,6 +4,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isAdminEmail } from "./admin-emails.ts";
 import { buildDashboard, buildUserRows, windowStart, type AuthAccount, type UsageRow } from "./admin-stats.ts";
+import { MODEL_PRICES } from "./model-prices.ts";
+import { loadOpenRouterPrices } from "./openrouter-prices.ts";
 import { BLOCKED_ATTEMPT_KINDS } from "./security-events.ts";
 
 const PAGE = 1000;
@@ -58,16 +60,19 @@ async function rpcRows<T>(db: SupabaseClient, name: string, args?: Record<string
 
 export async function loadDashboard(db: SupabaseClient, now: number = Date.now()) {
   const since = windowStart(now);
-  const [accounts, usage, days] = await Promise.all([
+  const [accounts, usage, days, openRouter] = await Promise.all([
     loadAccounts(db),
     loadUsage(db, since),
     rpcRows<{ day: string; n: number | string }>(db, "admin_conversation_days", { since }),
+    loadOpenRouterPrices(now),
   ]);
   return buildDashboard({
     now,
     accountDates: accounts ? accounts.map((account) => account.created_at) : null,
     usage,
     conversations: days ? days.map((row) => ({ day: String(row.day).slice(0, 10), n: Number(row.n) })) : null,
+    // Ceny z OpenRouter, a ręczne wpisy z lib/model-prices.ts je nadpisują.
+    prices: { ...(openRouter ?? {}), ...MODEL_PRICES },
   });
 }
 

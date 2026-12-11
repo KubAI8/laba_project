@@ -60,10 +60,10 @@ export default async function DashboardPage() {
           <p className="admin-tile-label">Koszty (szacunek)</p>
           <p className="admin-tile-value">{cost}</p>
           <p className="profile-hint">
-            Szacunek z tokenów (api_usage, ostatnie 7 dni) i cen z lib/model-prices.ts.
+            Szacunek z tokenów (api_usage, ostatnie 7 dni) i cen modeli pobieranych z OpenRouter.
             {tiles.costUsd === null &&
               (tiles.costMissing.length
-                ? ` Brak ceny dla modelu: ${tiles.costMissing.join(", ")}.`
+                ? ` Nie znaleziono ceny w OpenRouter dla modelu: ${tiles.costMissing.join(", ")}.`
                 : " Nie da się policzyć kosztu.")}
           </p>
         </section>

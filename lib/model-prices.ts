@@ -1,11 +1,7 @@
-// Cena modeli do SZACUNKU kosztu w panelu /admin/dashboard. To jedyne miejsce z cenami.
-//
-// Tabela api_usage zapisuje liczbę tokenów i nazwę modelu (kolumna model), ale nie koszt. Dlatego koszt w panelu to szacunek:
-// tokeny wejściowe × cena wejścia + tokeny wyjściowe × cena wyjścia, w USD za MILION tokenów (tak podaje je OpenRouter).
-// Klucz to dokładnie to, co stoi w api_usage.model (np. wartość zmiennej OPENROUTER_MODEL). Modelu, którego tu nie ma, nie wyceniamy:
-// panel pokazuje wtedy „brak danych” i wypisuje, czego brakuje, a nie zero.
-//
-// Przykład wpisu (ceny sprawdź w OpenRouter, nie zgaduj):
+// Ręczne nadpisania cen modeli do SZACUNKU kosztu w panelu /admin/dashboard. Zwykle ta tabela ma zostać pusta: ceny pobiera sam
+// panel z OpenRouter (lib/openrouter-prices.ts), bo każdy model ma tam własną cenę. Wpis tutaj wygrywa z ceną z OpenRouter — przydaje się
+// dla modelu, którego OpenRouter nie wymienia (albo gdy chcesz liczyć po umownej stawce).
+// Cena to USD za MILION tokenów, osobno dla wejścia i wyjścia. Klucz to dokładnie api_usage.model.
 //   "dostawca/nazwa-modelu": { inputPerMillion: 0.5, outputPerMillion: 2 },
 export type ModelPrice = { inputPerMillion: number; outputPerMillion: number };
 

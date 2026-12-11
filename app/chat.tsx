@@ -37,6 +37,7 @@ import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
 import type { Cost } from "../lib/cost-format";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_PROMPT_LENGTH } from "../lib/images";
+import { sourceLabel } from "../lib/source-label";
 
 type ChatMetadata = {
   fetchedAt?: number;
@@ -807,7 +808,7 @@ export default function Chat({
                       {sources.map((source) => (
                         <li key={source.sourceId}>
                           <a href={source.url} target="_blank" rel="noopener noreferrer">
-                            {source.title ?? new URL(source.url).hostname}
+                            {sourceLabel(source)}
                           </a>
                         </li>
                       ))}

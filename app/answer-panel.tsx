@@ -5,6 +5,7 @@ import type { StepInfo } from "../lib/tool-detail";
 import { thoughtGraph, type GraphStepInput } from "../lib/thought-graph";
 import KnowledgeSources from "./knowledge-sources";
 import ThoughtGraphView from "./thought-graph";
+import { sourceLabel } from "../lib/source-label";
 
 export type WebSource = { id: string; url: string; title?: string };
 
@@ -80,7 +81,7 @@ export default function AnswerPanel({
                 {webSources.map((source) => (
                   <li key={source.id}>
                     <a href={source.url} target="_blank" rel="noopener noreferrer">
-                      {source.title ?? new URL(source.url).hostname}
+                      {sourceLabel(source)}
                     </a>
                   </li>
                 ))}

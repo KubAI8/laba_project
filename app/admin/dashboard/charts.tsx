@@ -93,10 +93,10 @@ export default function Charts({ data }: { data: ChartData }) {
 
       <Frame
         title="Koszty (szacunek)"
-        note="Szacunek z tokenów i cen z lib/model-prices.ts (USD)."
+        note="Szacunek z tokenów i cen modeli z OpenRouter (USD)."
         empty={
           allCostUnknown && data.costMissing.length
-            ? `Brak danych: nie ma ceny w lib/model-prices.ts dla modelu: ${data.costMissing.join(", ")}.`
+            ? `Brak danych: nie znaleziono ceny w OpenRouter dla modelu: ${data.costMissing.join(", ")}.`
             : undefined
         }
       >
