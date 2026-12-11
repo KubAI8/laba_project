@@ -1,5 +1,9 @@
 /* Panel administratora (/admin/dashboard, /admin/users): tylko układ. Kolory, kroje i panele z aplikacji (--text, --muted, --border,
    --solar, .panel, .btn, .input). Charakter jak strona powitalna i czat: spokojnie, rzeczowo, dużo wolnego miejsca. */
+/* Panel dostaje szerszą kolumnę niż czat (920 px), żeby tabela użytkowników mieściła się na komputerze bez przewijania. */
+.app.admin {
+  max-width: 1240px;
+}
 .admin .tabs {
   margin-bottom: 16px;
 }
@@ -76,13 +80,12 @@
 }
 .admin-table {
   width: 100%;
-  min-width: 48rem;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 13px;
 }
 .admin-table th,
 .admin-table td {
-  padding: 10px 12px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: middle;
@@ -100,6 +103,9 @@
 }
 .admin-table tbody th {
   font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 11rem;
 }
 .admin-table tbody tr:last-child th,
 .admin-table tbody tr:last-child td {
@@ -117,6 +123,12 @@
 }
 .admin-state[data-blocked="true"] {
   border-color: var(--danger);
+}
+@media (max-width: 1100px) {
+  /* Na węższym ekranie tabela ma stałą minimalną szerokość i przewija się w poziomie. */
+  .admin-table {
+    min-width: 56rem;
+  }
 }
 @media (max-width: 900px) {
   .admin-tiles {

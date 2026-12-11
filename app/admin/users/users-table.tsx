@@ -18,8 +18,8 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: "email", label: "Adres e-mail" },
 ];
 
-// Data i godzina bez sekund, żeby tabela mieściła się na ekranie komputera bez przewijania.
-const dateFormat = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", dateStyle: "short", timeStyle: "short" });
+// Data i godzina krótko (dd.mm.rr, gg:mm), żeby tabela mieściła się na ekranie komputera bez przewijania.
+const dateFormat = new Intl.DateTimeFormat("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
 const when = (iso: string | null) => (iso ? dateFormat.format(new Date(iso)) : "—");
 const num = (value: number | null) => (value === null ? "brak danych" : value.toLocaleString("pl-PL"));
 
@@ -84,7 +84,7 @@ export default function UsersTable({ rows }: { rows: UserRow[] }) {
               <th scope="col">Rozmowy</th>
               <th scope="col">Tokeny 7 dni</th>
               <th scope="col">Tokeny dziś</th>
-              <th scope="col">Zablokowane próby (7 dni)</th>
+              <th scope="col">Zablok. próby (7 dni)</th>
               <th scope="col">Stan</th>
               <th scope="col">Akcja</th>
             </tr>
