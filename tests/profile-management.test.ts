@@ -18,9 +18,9 @@ const seeded = () => {
 };
 
 test("powitanie: po imieniu, gdy profil je ma; bez imienia pyta, jak się zwracać", () => {
-  assert.match(greetingText("Kuba"), /^Cześć, Kuba\. /);
+  assert.match(greetingText("Kuba"), /^Cześć, Kuba!/);
   assert.doesNotMatch(greetingText("Kuba"), /Jak mam się do Ciebie zwracać/);
-  assert.match(greetingText(null), /^Cześć\. /);
+  assert.match(greetingText(null), /^Cześć! /);
   assert.match(greetingText(null), /Jak mam się do Ciebie zwracać\?/);
 });
 

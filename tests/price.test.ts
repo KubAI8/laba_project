@@ -87,7 +87,11 @@ test("policzCene: ilość, cena i jej rodzaj są wymagane, stawka VAT jest opcjo
   assert.equal(schema.safeParse({ ilosc: 3, cenaJednostkowaPLN: 150, rodzajCeny: "brutto", stawkaVatProc: 150 }).success, false);
 });
 
-test("instrukcja: policzCene zostaje w trasie (Triage, dawne rozmowy), ale czat „Plan Tygodnia” nie robi wycen", () => {
-  assert.match(AGENT_INSTRUCTIONS, /policzCene i zacheta należą do firmowej wersji agenta: w planowaniu ich nie używaj/);
-  assert.doesNotMatch(AGENT_INSTRUCTIONS, /stawkaVatProc|VAT/, "bez reguł wyceny w czacie");
+test("instrukcja: wycena — cena, rodzaj i stawka VAT z bazy naraz w jednym kroku, potem policzCene; brak stawki = bez zgadywania", () => {
+  assert.match(AGENT_INSTRUCTIONS, /więcej niż jedną sztukę[^]*searchKnowledge[^]*policzCene/);
+  assert.match(AGENT_INSTRUCTIONS, /oraz stawkę VAT\. Szukaj ich naraz, w jednym kroku: jedno zapytanie o cenę, drugie o stawkę\s+VAT i rodzaj cen/);
+  assert.match(AGENT_INSTRUCTIONS, /stawkaVatProc \(dokładnie jak w bazie, np\. 23, 8 albo 0 dla „bez VAT”\)/);
+  assert.match(AGENT_INSTRUCTIONS, /Gdy bazie nie ma stawki VAT, pomiń stawkaVatProc[^]*nie zgaduj\s+stawki ani drugiej formy/);
+  assert.match(AGENT_INSTRUCTIONS, /Gdy bazy nie ma ceny[^]*nie wymyślaj jej i nie licz/);
+  assert.doesNotMatch(AGENT_INSTRUCTIONS, /VAT 23%/, "stawka nie jest wpisana w instrukcji — pochodzi z bazy");
 });

@@ -129,9 +129,12 @@ test("ptaszek przeżywa prawdziwą konwersję historii czatu (UIMessage → wiad
   assert.match(out.powod, /w tej rozmowie zachęta już była/i);
 });
 
-test("instrukcja: zacheta nie jest wołana w czacie „Plan Tygodnia” — bez niezamówionych zachęt", () => {
-  assert.match(AGENT_INSTRUCTIONS, /policzCene i zacheta należą do firmowej wersji agenta: w planowaniu ich nie używaj/);
-  assert.doesNotMatch(AGENT_INSTRUCTIONS, /Zachęta \(narzędzie zacheta\)|RÓWNOLEGLE z searchKnowledge/);
+test("instrukcja: zacheta wołana równolegle z searchKnowledge, jedno zdanie, to jedyny wyjątek od „tylko to, o co pytano”", () => {
+  assert.match(AGENT_INSTRUCTIONS, /Zachęta \(narzędzie zacheta\):[\s\S]*RÓWNOLEGLE z searchKnowledge, w tym samym kroku/);
+  assert.match(AGENT_INSTRUCTIONS, /ani w trybie roast/);
+  assert.match(AGENT_INSTRUCTIONS, /najwyżej jedną zachętę[\s\S]*jedno zdanie[\s\S]*bez nacisku i obietnic/);
+  assert.match(AGENT_INSTRUCTIONS, /Tylko ten jeden wyjątek wolno\s+od zasady „odpowiadaj tylko na to, o co pytano”/);
+  assert.match(AGENT_INSTRUCTIONS, /poza jedną zachętą z narzędzia zacheta/);
 });
 
 test("zachęty: dokument w docs/baza-wiedzy parsuje się, ma tytuł narzędzia, a narzędzie jest zarejestrowane w trasie z ikoną", async () => {

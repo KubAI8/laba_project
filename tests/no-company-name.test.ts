@@ -27,9 +27,9 @@ test("nazwy „Studio Nova” nie ma w kodzie aplikacji, instrukcjach agenta ani
   }
 });
 
-test("tytuł karty to „Plan Tygodnia” (PRODUCT_NAME), a klucze zapisane w przeglądarce i nazwy pobieranych obrazów też są bez nazwy firmy", async () => {
-  assert.match(await readFile("app/layout.tsx", "utf8"), /title: PRODUCT_NAME,/);
-  assert.match(await readFile("app/login/page.tsx", "utf8"), /title: `Logowanie · \$\{PRODUCT_NAME\}`/);
+test("tytuł karty to „Agent”, a klucze zapisane w przeglądarce i nazwy pobieranych obrazów też są bez nazwy firmy", async () => {
+  assert.match(await readFile("app/layout.tsx", "utf8"), /title: "Agent"/);
+  assert.match(await readFile("app/login/page.tsx", "utf8"), /title: "Logowanie · Agent"/);
   assert.match(await readFile("lib/theme.ts", "utf8"), /THEME_KEY = "agent-theme"/);
   const chat = await readFile("app/chat.tsx", "utf8");
   assert.match(await readFile("app/cost.tsx", "utf8"), /COST_KEY = "agent-koszt-dzis"/);

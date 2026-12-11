@@ -1,4 +1,6 @@
 import { Fragment, type CSSProperties } from "react";
+import { parseAnswer } from "../../lib/answer-format";
+import { MAX_EMAILS } from "../../lib/email-split";
 import { rateLimitPerHour } from "../../lib/rate-limit";
 import {
   AUDIENCE,
@@ -55,10 +57,14 @@ function Typed({ text, start, step }: { text: string; start: number; step: numbe
 const QUESTION_START = 450;
 const QUESTION_STEP = 75;
 const ANSWER_START = QUESTION_START + EXAMPLE_PROMPT.split(" ").length * QUESTION_STEP + 1500;
-const ANSWER_STEP = 55;
+const ANSWER_STEP = 45;
 
+// Odpowiedź w tych samych klasach co w czacie (answer-category, answer-review z nexus.css) i rozłożona tym samym parserem
+// (lib/answer-format.ts), więc na stronie wygląda tak jak w aplikacji.
 function Demo() {
-  const firstWords = EXAMPLE_ANSWER[0].split(" ").length;
+  const { category, lines, review } = parseAnswer(EXAMPLE_ANSWER);
+  const draft = lines.map((line) => line.text).join(" ");
+  const draftEnd = ANSWER_START + draft.split(" ").length * ANSWER_STEP;
   return (
     <figure className="panel pt-demo" aria-label="Przykład rozmowy z agentem">
       <figcaption className="pt-demo-caption">
@@ -75,17 +81,29 @@ function Demo() {
             <i />
             <i />
           </span>
+          {category && (
+            <span className="answer-category pt-appear" title="Kategoria wiadomości" style={vars({ "--d": `${ANSWER_START - 200}ms` })}>
+              <span aria-hidden="true">◈ </span>
+              {category}
+            </span>
+          )}
           <p>
             <span className="pt-sr">Agent: </span>
-            <Typed text={EXAMPLE_ANSWER[0]} start={ANSWER_START} step={ANSWER_STEP} />
+            <Typed text={draft} start={ANSWER_START} step={ANSWER_STEP} />
           </p>
-          <p>
-            <Typed text={EXAMPLE_ANSWER[1]} start={ANSWER_START + firstWords * ANSWER_STEP + 350} step={ANSWER_STEP} />
-          </p>
+          {review && (
+            <span className="answer-review pt-appear" data-review={String(review.needsReview)} style={vars({ "--d": `${draftEnd + 300}ms` })}>
+              <span className="answer-flag">
+                <span aria-hidden="true">{review.needsReview ? "△ " : "✓ "}</span>
+                {review.needsReview ? "Do weryfikacji" : "Bez weryfikacji"}
+              </span>
+              {review.note && <span className="answer-note">{review.note}</span>}
+            </span>
+          )}
         </div>
       </div>
       <div className="pt-composer" aria-hidden="true">
-        <span>Wklej swoje zadania…</span>
+        <span>Wklej wiadomość klienta…</span>
         <span className="pt-composer-send">
           <svg viewBox="0 0 20 20" focusable="false">
             <path d="M10 15V5M5.5 9.5 10 5l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -112,49 +130,69 @@ function Cta({ className = "" }: { className?: string }) {
   );
 }
 
-// Małe ilustracje do kafelków funkcji: same kształty CSS, opisane tekstem kafelka (dla czytnika ekranu są ukryte).
+// Małe ilustracje do kafelków funkcji, z elementów czatu (chip kategorii, linia źródła, status weryfikacji, sigil narzędzia).
+// Tytuły dokumentów, kategorie i priorytety są prawdziwe (docs/baza-wiedzy, lib/email-triage.ts). Dla czytnika ekranu ukryte.
 function FeatureArt({ id }: { id: Feature["id"] }) {
-  if (id === "plan") {
-    const loose = ["raport", "kurs SQL", "mail do promotora", "zakupy", "prezentacja", "pranie", "rozdział 3", "rachunki"];
+  if (id === "szkic") {
+    const documents = ["Cennik", "Promocje i zachęty", "Rezerwacja, zwroty i kontakt", "FAQ: jak wygląda współpraca"];
     return (
-      <div className="pt-art pt-art-plan" aria-hidden="true">
+      <div className="pt-art pt-art-draft" aria-hidden="true">
         <div className="pt-loose">
-          {loose.map((item, index) => (
-            <span key={item} style={vars({ "--i": index })}>
-              {item}
+          {documents.map((title, index) => (
+            <span key={title} style={vars({ "--i": index })}>
+              ▤ {title}
             </span>
           ))}
         </div>
-        <div className="pt-evenings">
-          {[1, 2, 3].map((evening) => (
-            <div key={evening} className="pt-evening" style={vars({ "--i": evening })}>
-              <span className="pt-evening-label">Wieczór {evening}</span>
-              <span className="pt-slot pt-slot-main" />
-              <span className="pt-slot" />
-              <span className="pt-slot" />
-            </div>
-          ))}
+        <div className="pt-mini">
+          <span className="answer-category">◈ support</span>
+          <span className="pt-mini-line" style={vars({ "--w": "92%" })} />
+          <span className="pt-mini-line" style={vars({ "--w": "74%" })} />
+          <span className="answer-source">◈ Źródło: Rezerwacja, zwroty i kontakt</span>
+          <span className="answer-review" data-review="true">
+            <span className="answer-flag">
+              <span>△ </span>Do weryfikacji
+            </span>
+            <span className="answer-note">termin zwrotu</span>
+          </span>
         </div>
       </div>
     );
   }
+  if (id === "wycena") {
+    return (
+      <div className="pt-art pt-art-price" aria-hidden="true">
+        <span className="pt-tool">
+          <span className="pt-tool-sigil">Σ</span> policzCene
+        </span>
+        {[
+          ["netto", "82%"],
+          ["VAT", "18%"],
+          ["brutto", "100%"],
+        ].map(([label, width], index) => (
+          <div key={label} className="pt-price-row" style={vars({ "--i": index, "--w": width })}>
+            <span className="pt-price-label">{label}</span>
+            <span className={index === 2 ? "pt-price-bar pt-price-bar-main" : "pt-price-bar"} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const mails = [
+    ["reklamacja", "wysoki"],
+    ["oferta i ceny", "średni"],
+    ["inne", "niski"],
+  ];
   return (
-    <div className="pt-art pt-art-day" aria-hidden="true">
-      <div className="pt-day">
-        <span className="pt-day-work">praca 9–17</span>
-        <span className="pt-day-free">wieczór</span>
-      </div>
-      <div className="pt-day-scale">
-        <span>8</span>
-        <span>12</span>
-        <span>16</span>
-        <span>20</span>
-      </div>
-      <div className="pt-memory">
-        <span className="pt-memory-label">Zapamiętane</span>
-        <span className="pt-memory-item">godziny pracy: 9–17</span>
-        <span className="pt-memory-item">zajęcia: wtorek 18–20</span>
-      </div>
+    <div className="pt-art pt-art-triage" aria-hidden="true">
+      {mails.map(([category, priority], index) => (
+        <div key={category} className="pt-mail" data-priority={priority} style={vars({ "--i": index })}>
+          <span className="pt-mail-dot" />
+          <span className="pt-mail-category">{category}</span>
+          <span className="pt-mail-priority">{priority}</span>
+        </div>
+      ))}
+      <span className="pt-mail-more">najwyżej {MAX_EMAILS} naraz</span>
     </div>
   );
 }
@@ -256,7 +294,7 @@ export default function Landing() {
           <div className="pt-section-head" data-reveal="up">
             <p className="pt-kicker">Jak to działa</p>
             <h2 id="pt-steps-title" className="pt-h2">
-              Trzy kroki do pierwszego planu
+              Trzy kroki do pierwszego szkicu
             </h2>
           </div>
           <div className="pt-steps-wrap" data-reveal="fade">
@@ -281,7 +319,7 @@ export default function Landing() {
               <h2 id="pt-audience-title" className="pt-h2">
                 Dla kogo to jest
               </h2>
-              <p className="pt-audience-lead">Dla osób, które pracują na etacie i uczą się wieczorami. Na przykład gdy:</p>
+              <p className="pt-audience-lead">Dla osób, które w małej firmie usługowej odpowiadają na wiadomości klientów. Na przykład gdy:</p>
             </div>
             <ul className="pt-situations">
               {AUDIENCE.map((situation, index) => (

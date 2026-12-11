@@ -7,9 +7,7 @@ import { greetingText } from "../lib/greeting.ts";
 const chat = readFileSync(new URL("../app/chat.tsx", import.meta.url), "utf8");
 
 test("powitanie: po imieniu albo z pytaniem o zwracanie się", () => {
-  assert.match(greetingText("Jakub"), /^Cześć, Jakub\. /);
-  assert.match(greetingText("Jakub"), /Wklej zadania na ten tydzień jednym ciągiem/);
-  assert.doesNotMatch(greetingText(null), /!/, "bez wykrzykników (PRODUKT.md)");
+  assert.match(greetingText("Jakub"), /^Cześć, Jakub!/);
   assert.match(greetingText(null), /Jak mam się do Ciebie zwracać\?/);
 });
 

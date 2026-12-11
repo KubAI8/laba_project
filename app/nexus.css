@@ -118,15 +118,6 @@ html::before {
   font-size: 0.8em;
   letter-spacing: 0;
 }
-/* „PLAN TYGODNIA” jest dłuższe niż dawne „AGENT”: na telefonie mniejsze i ciaśniej, żeby nie łamało się na dwie linie. */
-@media (max-width: 600px) {
-  .header .title,
-  .login .title {
-    font-size: 1.3rem;
-    letter-spacing: 0.16em;
-    white-space: nowrap;
-  }
-}
 
 /* Panele: szklane, z narożnikami HUD (8 cienkich linii w tle, które nie przewijają się z treścią) i chłodną poświatą. */
 .panel {
@@ -741,17 +732,6 @@ html[data-boot="pending"] .boot {
   font-size: 13px;
   line-height: 1.4;
   color: var(--muted);
-}
-/* Karta z przykładem produktu („Plan tygodnia”, lib/starter-cards.ts): na całą szerokość, z obrysem w kolorze słońca, żeby było widać,
-   od czego zacząć. Reszta zachowania (najechanie, fokus, wjazd) jak u pozostałych kart. */
-.starter-card-featured {
-  grid-column: 1 / -1;
-  border-color: color-mix(in srgb, var(--solar) 55%, transparent);
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--solar) 14%, transparent), transparent 60%);
-}
-.starter-card-featured .starter-card-prompt {
-  color: var(--text);
-  font-size: 14px;
 }
 .starter-card-hint {
   font-family: var(--mono);

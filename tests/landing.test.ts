@@ -1,8 +1,8 @@
-// Strona powitalna „Plan Tygodnia” pod „/” dla niezalogowanych: dostęp, treść zgodna z PRODUKT.md i z kodem, ruch tylko gdy wolno.
+// Strona powitalna agenta pod „/” dla niezalogowanych: dostęp, treść zgodna z PRODUKT.md i z kodem, ruch tylko gdy wolno.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
-import { AUDIENCE, CLOSING, EXAMPLE_ANSWER, EXAMPLE_PROMPT, FEATURES, FOOTER, HERO, META, PROBLEM, STEPS, faq } from "../lib/landing.ts";
+import { AUDIENCE, CLOSING, EXAMPLE_ANSWER, EXAMPLE_PROMPT, FEATURES, FOOTER, HERO, META, PRODUCT_NAME, PROBLEM, STEPS, faq } from "../lib/landing.ts";
 import { DEFAULT_RATE_LIMIT } from "../lib/rate-limit.ts";
 
 const allText = () =>
@@ -18,7 +18,7 @@ const allText = () =>
     ...Object.values(CLOSING),
     FOOTER,
     EXAMPLE_PROMPT,
-    ...EXAMPLE_ANSWER,
+    EXAMPLE_ANSWER,
   ].join("\n");
 
 test("dostęp: bez logowania przechodzi tylko „/”, a strona decyduje na serwerze: niezalogowany = strona powitalna, zalogowany = czat", () => {
@@ -45,16 +45,24 @@ test("treść: przykładowe pytanie z PRODUKT.md, bez wykrzykników i bez obietn
   const text = allText();
   assert.doesNotMatch(text, /!/, "bez wykrzykników");
   assert.doesNotMatch(text, /co rano|przysyła|powiadomie|e-mailem co/i, "aplikacja niczego sama nie wysyła");
-  assert.doesNotMatch(text, /\b(opini|klient(?!a)|użytkownik(ów|i) już|zł\b|cena)/i, "bez wymyślonych opinii, liczb użytkowników i cen");
+  assert.doesNotMatch(text, /opini|użytkownik(ów|i) już|\d\s*zł\b|Studio Nova/i, "bez wymyślonych opinii, liczb użytkowników, kwot i nazwy firmy");
   assert.ok(FEATURES.length >= 1 && FEATURES.length <= 3);
 });
 
-test("treść ma pokrycie w kodzie: pamięć to zapiszProfil i notatki, limit godzinowy z tej samej funkcji co serwer", () => {
+test("treść ma pokrycie w kodzie: baza wiedzy, policzCene, Triage do 10 maili, brak wysyłania, limit z tej samej funkcji co serwer", async () => {
   const agent = read("app/api/agent/route.ts");
-  assert.match(agent, /zapiszProfil: createProfileTool\(userDb/);
-  assert.match(agent, /notatki: createNotesTool\(userDb/);
+  assert.match(agent, /searchKnowledge: createKnowledgeTool\(/);
+  assert.match(agent, /policzCene/);
+  const { AGENT_RULES } = await import("../lib/agent-rules.ts");
+  assert.match(AGENT_RULES, /Przygotowujesz wyłącznie szkic\. Nie wysyłasz wiadomości/);
+  assert.match(AGENT_RULES, /Nie obiecujesz działań ani wyników \(zwrotu, terminu, rabatu/);
+  const { MAX_EMAILS } = await import("../lib/email-split.ts");
+  assert.equal(MAX_EMAILS, 10);
+  assert.match(FEATURES.find((feature) => feature.id === "triage")!.title, new RegExp(`Do ${MAX_EMAILS} maili`));
+  assert.match(read("app/email-triage/page.tsx"), /if \(!\(await getUser\(\)\)\) redirect\("\/login"\)/);
+  assert.match(read("app/upload/page.tsx"), /Dokumenty dodaje tylko administrator/, "FAQ: bazę uzupełnia administrator");
   assert.match(read("app/landing/landing.tsx"), /faq\(rateLimitPerHour\(\)\)/);
-  assert.match(faq(7)[1].answer, /do 7 zapytań|najwyżej 7 zapytań/);
+  assert.match(faq(7).find((item) => /limity/.test(item.question))!.answer, /najwyżej 7 zapytań/);
   assert.match(read("app/history/history-item.tsx"), /label: "Usuń"/, "FAQ: rozmowy da się usunąć w Historii");
   assert.match(read("app/profile/profile-editor.tsx"), /label: "Usuń"/, "FAQ: zapamiętane informacje da się usunąć w Profilu");
 });
@@ -114,14 +122,23 @@ test("jeden wygląd z aplikacją: tło NEXUS, zmienne motywu, .panel i .btn, men
   assert.match(page, /className="panel pt-demo"/);
   assert.match(page, /className="panel pt-tile-card"/);
   assert.doesNotMatch(page, /pt-backdrop/);
-  assert.match(read("app/chat.tsx"), /<h1 className="title">\{PRODUCT_NAME\}<\/h1>/);
-  assert.match(read("app/login/login-form.tsx"), /<h1 className="title">\{PRODUCT_NAME\}<\/h1>/);
+  // Wzorem jest aplikacja: ta sama nazwa co w nagłówku czatu i na logowaniu.
+  assert.equal(PRODUCT_NAME, "Agent");
+  assert.match(read("app/chat.tsx"), /<h1 className="title">Agent<\/h1>/);
+  assert.match(read("app/login/login-form.tsx"), /<h1 className="title">Agent<\/h1>/);
 });
 
-test("animacja na stronie = prawdziwe zachowanie agenta: ta sama odpowiedź jest wzorem w instrukcji czatu", async () => {
-  const { AGENT_INSTRUCTIONS, EXAMPLE_EXCHANGE } = await import("../lib/chat-instructions.ts");
-  assert.ok(AGENT_INSTRUCTIONS.includes(EXAMPLE_EXCHANGE));
-  assert.ok(EXAMPLE_EXCHANGE.includes(EXAMPLE_PROMPT) && EXAMPLE_EXCHANGE.includes(EXAMPLE_ANSWER.join(" ")));
-  assert.match(AGENT_INSTRUCTIONS, /^Jesteś agentem „Plan Tygodnia”/);
-  assert.match(AGENT_INSTRUCTIONS, /Zadania, które się nie mieszczą, wypisz osobno\s+w części „Na kolejny tydzień”/);
+test("animacja na stronie = prawdziwe zachowanie agenta: pytanie i odpowiedź to „Przykład 1” z instrukcji, w formacie czatu", async () => {
+  const { AGENT_INSTRUCTIONS } = await import("../lib/chat-instructions.ts");
+  const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+  const example = AGENT_INSTRUCTIONS.slice(AGENT_INSTRUCTIONS.indexOf("Przykład 1"), AGENT_INSTRUCTIONS.indexOf("Przykład 2"));
+  assert.ok(flat(example).includes(flat(`Klient: ${EXAMPLE_PROMPT}\n${EXAMPLE_ANSWER}`)), "ta sama odpowiedź co wzór w instrukcji agenta");
+  const { parseAnswer } = await import("../lib/answer-format.ts");
+  const parsed = parseAnswer(EXAMPLE_ANSWER);
+  assert.equal(parsed.category, "sales");
+  assert.equal(parsed.review?.needsReview, true);
+  const page = read("app/landing/landing.tsx");
+  assert.match(page, /parseAnswer\(EXAMPLE_ANSWER\)/, "ten sam parser co w czacie");
+  assert.match(page, /className="answer-category pt-appear"/);
+  assert.match(page, /className="answer-review pt-appear"/);
 });

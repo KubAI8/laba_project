@@ -63,7 +63,7 @@ test("ostatni krok: model mówi, czego brakuje, bez wymyślonych błędów i bez
   const { LAST_STEP_INSTRUCTIONS } = await import("../lib/chat-instructions.ts");
   assert.match(LAST_STEP_INSTRUCTIONS, /zapytaj o nie w kolejnej wiadomości/);
   assert.match(LAST_STEP_INSTRUCTIONS, /nie pisz o błędach ani awariach/);
-  // Ostatni krok zachowuje zasady agenta — nie zastępuje ich.
+  // Ostatni krok zachowuje zasady firmy — nie zastępuje ich.
   assert.ok(LAST_STEP_INSTRUCTIONS.startsWith(AGENT_INSTRUCTIONS));
 });
 
