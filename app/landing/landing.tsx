@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties } from "react";
+import { Fragment } from "react";
 import { parseAnswer } from "../../lib/answer-format";
 import { MAX_EMAILS } from "../../lib/email-split";
 import { rateLimitPerHour } from "../../lib/rate-limit";
@@ -22,6 +22,7 @@ import {
 import InlineScript from "../inline-script";
 import { AccountMenu } from "../site-nav";
 import LandingMotion from "./landing-motion";
+import { vars } from "./vars";
 import "./landing.css";
 
 // Strona powitalna dla niezalogowanych pod „/” (zalogowany widzi tu czat — decyduje app/page.tsx).
@@ -34,7 +35,6 @@ import "./landing.css";
 // wejdzie na ekran. Zabezpieczenie: gdyby skrypt strony się nie wczytał, po 12 s rozmowa i tak się pokaże.
 const DEMO_SCRIPT = `(function(){document.documentElement.setAttribute("data-pt-js","");setTimeout(function(){var d=document.querySelector(".pt-demo");if(d)d.classList.add("pt-in")},12000)})()`;
 
-const vars = (values: Record<string, string | number>) => values as CSSProperties;
 
 // Słowa „piszą się” po kolei: każde ma własne opóźnienie (CSS, tylko przezroczystość i przesunięcie). Spacje zostają w tekście,
 // więc zaznaczenie i czytnik ekranu dostają zwykłe zdanie.

@@ -1,0 +1,103 @@
+// Rolka /rolka: 15 s animacji z treści strony powitalnej — dostęp, czas, treść, ruch tylko transform/opacity, adres ze zmiennej.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { read } from "./helpers.ts";
+import { CLOSING, FEATURES, HERO, PROBLEM } from "../lib/landing.ts";
+import { FEATURE_FIRST, FEATURE_SIGILS, FEATURE_STEP, REEL_SCENES, REEL_SECONDS, seconds, siteLabel } from "../lib/reel.ts";
+
+test("dostęp: bez logowania przechodzi tylko dokładnie „/rolka”, reszta zasad bez zmian", () => {
+  const proxy = read("lib/auth/proxy.ts");
+  assert.match(proxy, /const isReel = path === "\/rolka";/);
+  assert.doesNotMatch(proxy, /isReel = [^;]*startsWith/, "żadnych prefiksów");
+  assert.match(proxy, /if \(!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding && !isReel\)/);
+  assert.match(proxy, /const isLanding = path === "\/";/, "strona powitalna nadal tylko „/”");
+});
+
+test("rolka nie czyta bazy, nie woła modelu i nie sprawdza sesji; nie ma do niej linku w menu", () => {
+  for (const file of ["app/rolka/page.tsx", "app/rolka/reel-player.tsx", "lib/reel.ts"]) {
+    assert.doesNotMatch(read(file), /supabase|getUser|getUserDb|from "ai"|openrouter|fetch\(/i, file);
+  }
+  assert.doesNotMatch(read("app/site-nav.tsx"), /\/rolka/);
+  assert.doesNotMatch(read("lib/landing.ts"), /href[^\n]*\/rolka|"\/rolka"/, "strona powitalna nie linkuje do rolki");
+  assert.match(read("app/rolka/page.tsx"), /robots: \{ index: false, follow: false \}/);
+});
+
+test("czas: sceny 0–3, 3–10, 10–15 s następują bezpośrednio po sobie i kończą się dokładnie po 15 s", () => {
+  assert.equal(REEL_SECONDS, 15);
+  const { problem, features, final } = REEL_SCENES;
+  assert.deepEqual([problem.start, problem.end], [0, 3]);
+  assert.deepEqual([features.start, features.end], [3, 10]);
+  assert.deepEqual([final.start, final.end], [10, 15]);
+  // Trzy funkcje wchodzą jedna po drugiej, wszystkie w scenie funkcji.
+  const times = FEATURES.map((_, index) => FEATURE_FIRST + index * FEATURE_STEP);
+  assert.deepEqual(times, [3.4, 5.4, 7.4]);
+  assert.ok(times.every((time, index) => time >= features.start && time < features.end && (index === 0 || time > times[index - 1])));
+  assert.equal(seconds(3.4), "3.4s");
+  assert.equal(FEATURES.length, 3);
+  for (const feature of FEATURES) assert.ok(FEATURE_SIGILS[feature.id], feature.id);
+});
+
+test("treść pochodzi ze strony powitalnej: problem, trzy funkcje, nazwa, hasło i zaproszenie", () => {
+  const page = read("app/rolka/page.tsx");
+  assert.match(page, /\{PROBLEM\.title\}/);
+  assert.match(page, /FEATURES\.map/);
+  assert.match(page, /\{feature\.title\}/);
+  assert.match(page, /\{feature\.short\}/);
+  assert.match(page, /\{PRODUCT_NAME\}/);
+  assert.match(page, /\{HERO\.titleStart\}/);
+  assert.match(page, /\{HERO\.titleAccent\}/);
+  assert.match(page, /\{CLOSING\.text\}/);
+  assert.equal(page.match(/<h1\b/g)?.length, 1);
+  const text = [PROBLEM.title, ...FEATURES.flatMap((feature) => [feature.title, feature.short]), HERO.titleStart, HERO.titleAccent, CLOSING.text].join("\n");
+  assert.doesNotMatch(text, /!/, "bez wykrzykników");
+});
+
+test("adres z NEXT_PUBLIC_SITE_URL: sam host; brak albo śmieci = tylko nazwa", () => {
+  assert.match(read("app/rolka/page.tsx"), /siteLabel\(process\.env\.NEXT_PUBLIC_SITE_URL\)/);
+  assert.match(read("app/rolka/page.tsx"), /\{address && \(/, "bez adresu nie ma nawet pustej linii");
+  assert.equal(siteLabel("https://agent.example.app/"), "agent.example.app");
+  assert.equal(siteLabel("agent.example.app"), "agent.example.app");
+  assert.equal(siteLabel("http://localhost:3000"), "localhost:3000");
+  assert.equal(siteLabel("https://example.app/agent/"), "example.app/agent");
+  for (const value of [undefined, "", "   ", "http://"]) assert.equal(siteLabel(value), null, String(value));
+});
+
+test("wygląd: pionowy ekran 9:16 dopasowany do okna, bez własnych kolorów, jedna rodzina stylów z aplikacją", () => {
+  const css = read("app/rolka/reel.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /aspect-ratio: 9 \/ 16;/);
+  assert.match(css, /width: min\(100vw, calc\(\(100svh - 2\.6rem\) \* 9 \/ 16\)\);/);
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i, "tylko zmienne aplikacji");
+  for (const token of ["--text", "--muted", "--solar", "--bg", "--title-1", "--surface-strong"]) assert.ok(css.includes(`var(${token})`), token);
+  const page = read("app/rolka/page.tsx");
+  assert.match(page, /className="title reel-name"/, "ten sam znak co w aplikacji");
+  assert.match(page, /className="panel reel-card"/);
+  assert.match(css, /\.reel \.reel-name \{[^}]*animation: none;/, "gradient znaku nie faluje");
+});
+
+test("ruch: tylko transform i opacity, wszystko w bloku ruchu i przy włączonym przełączniku; bez ruchu widać ostatnią planszę", () => {
+  const css = read("app/rolka/reel.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
+  assert.ok(motionAt > 0);
+  const calm = css.slice(0, motionAt);
+  assert.ok(!/animation:(?!\s*none;)/.test(calm), "poza blokiem ruchu nic się nie animuje");
+  assert.match(calm, /\.reel-problem,\s*\.reel-features \{\s*display: none;/, "bez ruchu widać tylko ostatnią planszę");
+  const motion = css.slice(motionAt, css.indexOf("@keyframes"));
+  for (const rule of motion.match(/[^{}]+\{[^{}]*animation:[^{}]*\}/g) ?? []) {
+    assert.match(rule, /html:not\(\[data-motion="off"\]\)/, `animacja tylko przy włączonym ruchu: ${rule.trim().slice(0, 60)}`);
+  }
+  for (const transition of css.match(/transition:[^;]+;/g) ?? []) assert.fail(`rolka nie używa transition: ${transition}`);
+  for (const frames of css.match(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g) ?? []) {
+    for (const property of frames.match(/([a-z-]+):/g) ?? []) assert.ok(["opacity:", "transform:"].includes(property), `${property} w ${frames.slice(0, 24)}`);
+  }
+  assert.match(css, /animation: reel-scene var\(--dur\) linear var\(--start\) both;/, "czasy scen z lib/reel.ts");
+  assert.match(css, /animation: reel-progress var\(--total\) linear both;/, "pasek postępu trwa całe 15 s");
+});
+
+test("odtwarzanie od początku: kliknięcie (przycisk) i klawisz R, pierwsze odtworzenie samo", () => {
+  const player = read("app/rolka/reel-player.tsx");
+  assert.match(player, /key=\{run\}/, "nowy klucz montuje scenę od nowa");
+  assert.match(player, /event\.key\.toLowerCase\(\) !== "r"/);
+  assert.match(player, /event\.metaKey \|\| event\.ctrlKey \|\| event\.altKey/, "Cmd+R (odśwież) nie jest przechwytywane");
+  assert.match(player, /<button type="button" className="reel-replay" onClick=\{replay\}>/);
+  assert.doesNotMatch(player, /useEffect\([^)]*setRun\(/, "bez automatycznego restartu w pętli");
+});

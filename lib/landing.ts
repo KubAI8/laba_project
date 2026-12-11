@@ -41,23 +41,27 @@ export const PROBLEM = {
     "Wklejasz wiadomość i dostajesz szkic z kategorią, źródłem z bazy wiedzy i listą rzeczy do sprawdzenia. Kwoty liczy narzędzie, a decyzje o rabatach i zwrotach zostają u pracownika.",
 };
 
-export type Feature = { id: "szkic" | "wycena" | "triage"; title: string; text: string };
+// short: jedno krótkie zdanie do rolki (/rolka), gdzie na ekranie jest miejsce tylko na hasło.
+export type Feature = { id: "szkic" | "wycena" | "triage"; title: string; text: string; short: string };
 
 export const FEATURES: Feature[] = [
   {
     id: "szkic",
     title: "Szkic z bazy wiedzy",
     text: "Agent odpowiada tylko na podstawie dokumentów firmy i podaje źródło. Gdy czegoś w bazie nie ma, pisze to wprost i oznacza sprawę do sprawdzenia.",
+    short: "Tylko z dokumentów firmy, ze źródłem.",
   },
   {
     id: "wycena",
     title: "Wyceny policzone, nie zgadnięte",
     text: "Cenę i stawkę VAT bierze z cennika, a kwoty liczy narzędziem. Gdy w cenniku nie ma stawki VAT, nie zgaduje jej i podaje tylko to, co w nim jest.",
+    short: "Kwoty liczy narzędzie, nie pamięć.",
   },
   {
     id: "triage",
     title: "Do 10 maili naraz",
     text: "W Triage wklejasz maile oddzielone linią ---. Każdy dostaje kategorię, priorytet i szkic odpowiedzi.",
+    short: "Kategoria, priorytet i szkic dla każdego.",
   },
 ];
 

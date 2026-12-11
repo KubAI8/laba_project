@@ -11,7 +11,7 @@ const allText = () =>
     META.description,
     ...Object.values(HERO),
     ...Object.values(PROBLEM),
-    ...FEATURES.flatMap((feature) => [feature.title, feature.text]),
+    ...FEATURES.flatMap((feature) => [feature.title, feature.text, feature.short]),
     ...STEPS.flatMap((step) => [step.title, step.text]),
     ...AUDIENCE,
     ...faq(DEFAULT_RATE_LIMIT).flatMap((item) => [item.question, item.answer]),

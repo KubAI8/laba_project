@@ -1,0 +1,264 @@
+/* Rolka /rolka (app/rolka/page.tsx): pionowy ekran 9:16 dopasowany do okna, 15 s animacji. Kolory, kroje i ruch jak na stronie
+   powitalnej: zmienne i klasy aplikacji (--text, --muted, --solar, .panel, .title), krzywa ruchu z landing.css. Żadnych własnych
+   kolorów. Rozmiary w jednostkach kontenera (cqw), więc napisy skalują się razem z ekranem.
+   Ruch: wyłącznie transform i opacity, tylko gdy system nie prosi o ograniczenie ruchu i przełącznik „Ruch” nie jest wyłączony
+   (html[data-motion="off"]). Bez ruchu widać od razu ostatnią planszę (nazwa, hasło, adres). */
+.reel {
+  --reel-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.5rem;
+  min-height: 100svh;
+  padding: 0.5rem 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--sans);
+}
+
+/* Ekran 9:16: szerokość to mniejsza z szerokości okna i wysokości okna (bez paska podpowiedzi) przeliczonej na 9:16. */
+.reel-frame {
+  width: min(100vw, calc((100svh - 2.6rem) * 9 / 16));
+}
+.reel-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: 3cqw;
+  background:
+    radial-gradient(120% 60% at 50% -10%, var(--aura-a), transparent 60%),
+    radial-gradient(100% 60% at 100% 110%, var(--aura-b), transparent 60%), var(--bg);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.reel-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5cqw;
+  padding: 9cqw;
+}
+.reel-kicker {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 3.6cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.reel-kicker::before {
+  content: "";
+  width: 9cqw;
+  height: 0.7cqw;
+  flex: none;
+  border-radius: 1cqw;
+  background: var(--solar);
+}
+.reel-big {
+  margin: 0;
+  font-size: 12.5cqw;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* Trzy funkcje: karty .panel jedna pod drugą, każda wchodzi we własnym momencie i zostaje do końca sceny. */
+.reel-list {
+  display: grid;
+  gap: 4cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reel-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5cqw;
+  align-items: center;
+  padding: 5cqw 5.5cqw;
+  border-radius: 4cqw;
+}
+.reel-sigil {
+  display: grid;
+  place-items: center;
+  width: 13cqw;
+  height: 13cqw;
+  border: 1px solid var(--solar);
+  border-radius: 50%;
+  background: var(--surface-strong);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 6cqw;
+}
+.reel-card h3 {
+  margin: 0;
+  font-size: 6.6cqw;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.reel-card p {
+  margin: 1.5cqw 0 0;
+  color: var(--muted);
+  font-size: 4.4cqw;
+  line-height: 1.3;
+}
+
+/* Ostatnia plansza: nazwa (ten sam znak .title co w aplikacji, bez migotania gradientu), hasło, zaproszenie i adres. */
+.reel-final {
+  align-items: center;
+  text-align: center;
+}
+.reel .reel-name {
+  margin: 0;
+  font-size: 15cqw;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
+  animation: none;
+}
+.reel-slogan {
+  margin: 0;
+  font-size: 9.4cqw;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.reel-slogan-accent {
+  background-image: linear-gradient(90deg, var(--title-1), var(--title-2), var(--title-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.reel-cta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 4.6cqw;
+  line-height: 1.3;
+}
+.reel-address {
+  margin: 2cqw 0 0;
+  padding-top: 3cqw;
+  border-top: 0.7cqw solid var(--solar);
+  font-family: var(--mono);
+  font-size: 5.2cqw;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+/* Pasek postępu na dole ekranu: rośnie przez 15 s. */
+.reel-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.9cqw;
+  background: var(--solar);
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Bez ruchu: tylko ostatnia plansza. Poprzednie są ukryte, ale zostają w kodzie strony. */
+.reel-problem,
+.reel-features {
+  display: none;
+}
+
+/* Kliknięcie w dowolne miejsce okna odtwarza od początku (przycisk też dla klawiatury: Tab, Enter, Spacja). */
+.reel-replay {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.reel-replay:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -6px;
+}
+.reel-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.reel-hint {
+  position: relative;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+/* ——— Ruch: tylko gdy wolno ——— */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .reel-problem,
+  html:not([data-motion="off"]) .reel-features {
+    display: flex;
+    animation: reel-scene var(--dur) linear var(--start) both;
+  }
+  /* Ostatnia plansza nie znika: jej elementy wchodzą po kolei i zostają. */
+  html:not([data-motion="off"]) .reel-name,
+  html:not([data-motion="off"]) .reel-slogan,
+  html:not([data-motion="off"]) .reel-cta,
+  html:not([data-motion="off"]) .reel-address {
+    animation: reel-in 0.8s var(--reel-ease) var(--at) both;
+  }
+  html:not([data-motion="off"]) .reel-card {
+    animation: reel-in 0.7s var(--reel-ease) var(--at) both;
+  }
+  html:not([data-motion="off"]) .reel-progress {
+    animation: reel-progress var(--total) linear both;
+  }
+}
+
+@keyframes reel-scene {
+  0% {
+    opacity: 0;
+    transform: translateY(4%);
+  }
+  8% {
+    opacity: 1;
+    transform: none;
+  }
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4%);
+  }
+}
+@keyframes reel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

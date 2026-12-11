@@ -230,9 +230,11 @@ test("powrót: wymiana kodu na sesję, tylko wewnętrzne adresy, anulowanie i b�
 test("proxy nie przekierowuje tras logowania przez dostawcę (wymiana kodu dzieje się przed sesją)", async () => {
   const proxy = await code("lib/auth/proxy.ts");
   assert.match(proxy, /const isAuthFlow = path === "\/auth" \|\| path\.startsWith\("\/auth\/"\);/);
-  assert.match(proxy, /if \(!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding\)/);
+  assert.match(proxy, /if \(!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding && !isReel\)/);
   // Bez logowania przechodzi tylko dokładnie „/” (strona powitalna), a nie wszystko, co się od „/” zaczyna.
   assert.match(proxy, /const isLanding = path === "\/";/);
+  // To samo dla rolki: tylko dokładnie „/rolka”.
+  assert.match(proxy, /const isReel = path === "\/rolka";/);
 });
 
 test("strona logowania: przycisk „Zaloguj przez Google” (formularz POST z next) obok logowania e-mailem, komunikat błędu w pigułce", async () => {

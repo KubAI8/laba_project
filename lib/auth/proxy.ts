@@ -45,8 +45,10 @@ export async function updateSession(request: NextRequest) {
   const isAuthFlow = path === "/auth" || path.startsWith("/auth/");
   // Strona powitalna: tylko dokładnie „/”. O tym, czy pokazać ją, czy czat, decyduje serwer w app/page.tsx (getUser), nie proxy.
   const isLanding = path === "/";
+  // Rolka (app/rolka): publiczna animacja z treści strony powitalnej, bez danych. Tylko dokładnie „/rolka”, bez prefiksu.
+  const isReel = path === "/rolka";
 
-  if (!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding) {
+  if (!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding && !isReel) {
     // Zapamiętujemy, dokąd chciał wejść; po zalogowaniu strona /login odesła go tam (tylko ścieżki wewnątrz aplikacji).
     const loginUrl = new URL("/login", request.url);
     const next = safeNextPath(path + request.nextUrl.search);
