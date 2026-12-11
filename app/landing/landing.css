@@ -89,7 +89,17 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  white-space: nowrap;
   text-decoration: none;
+}
+/* Telefon: znak, „Zaloguj się” i menu Motyw/Ruch w jednej linii. */
+@media (max-width: 420px) {
+  .landing .pt-wordmark {
+    letter-spacing: 0.14em;
+  }
+  .pt-nav-actions {
+    gap: 0.35rem;
+  }
 }
 
 /* Góra strony */

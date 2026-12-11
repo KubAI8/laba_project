@@ -54,7 +54,7 @@ export const FEATURES: Feature[] = [
   {
     id: "pamiec",
     title: "Pamięta Twoje godziny pracy",
-    text: "Napisz raz, kiedy pracujesz, a agent zapamięta to w Twoim profilu. Na prośbę zapisze też notatkę, na przykład o stałych zajęciach.",
+    text: "Napisz raz, kiedy pracujesz i kiedy masz stałe zajęcia, a agent zapamięta to w Twoim profilu i weźmie pod uwagę w planie. Na prośbę zapisze też plan w notatkach.",
   },
 ];
 
