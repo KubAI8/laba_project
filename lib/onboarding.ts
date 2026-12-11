@@ -1,5 +1,5 @@
-// „Odprawa załogi”: pierwsze wejście nowej osoby. Agent wita się jednym zdaniem o tym, w czym pomaga, i zadaje dwa pytania ważne w tym
-// temacie (jak ma brzmieć i jak mocno odlatywać w żartach). Odpowiedzi trafiają do profilu TEJ osoby (/api/profile, klient użytkownika),
+// „Odprawa załogi”: pierwsze wejście nowej osoby. Agent wita się jednym zdaniem o tym, w czym pomaga, i zadaje dwa pytania o swój
+// głos (jak ma brzmieć i jak mocno odlatywać w żartach). Odpowiedzi trafiają do profilu TEJ osoby (/api/profile, klient użytkownika),
 // więc przy następnych wejściach agent już nie pyta: pytania znikają, gdy profil ma obie odpowiedzi. Czysta logika, bez przeglądarki.
 import { missingCorePreferences, type Preferences, type Profile } from "./profile.ts";
 
@@ -17,16 +17,16 @@ export function onboardingFor(profile: Profile): OnboardingKey[] | null {
 
 // Jedno zdanie o tym, w czym agent pomaga, plus zapowiedź dwóch pytań. Powstaje w aplikacji (nie w modelu): jest natychmiast i nic nie kosztuje.
 export function onboardingGreeting(name: string | null): string {
-  const hello = name ? `Cześć, ${name}!` : "Cześć!";
-  return `${hello} Jestem Twoim agentem: liczę wyceny, tłumaczę regulaminy, sprawdzam pogodę i kursy oraz rysuję obrazy, a wszystko z kosmicznym humorem. Dwa szybkie pytania i ustawiam się pod Ciebie.`;
+  const hello = name ? `Cześć, ${name}.` : "Cześć.";
+  return `${hello} Jestem Plan Tygodnia: z listy zadań układam plan z trzema najważniejszymi na każdy wolny wieczór i zapamiętuję godziny pracy oraz stałe terminy. Dwa szybkie pytania i ustawiam się pod Ciebie.`;
 }
 
 export type PersonaOption = { value: string; sigil: string; sample: string };
 export const PERSONA_OPTIONS: PersonaOption[] = [
-  { value: "zblazowany doradca", sigil: "◍", sample: "No dobra, policzę to. Kolejny dzień na stacji, kolejna faktura." },
-  { value: "przesadnie entuzjastyczny coach", sigil: "✦", sample: "TAK! Ta wycena to Twój moment, a ja jestem Twoim kometowym trenerem!" },
-  { value: "kapitan statku kosmicznego", sigil: "▲", sample: "Kapitan melduje: kurs ustalony, cena policzona, możemy odpalać silniki." },
-  { value: "wróżbita-księgowy", sigil: "☽", sample: "Karty mówią: 900 zł brutto. Księgi nie kłamią, gwiazdy też rzadko." },
+  { value: "rzeczowy doradca", sigil: "◍", sample: "Dobrze, ułożę to. Najpierw to, co ma termin w tym tygodniu." },
+  { value: "spokojny trener", sigil: "✦", sample: "Trzy zadania na wieczór wystarczą. Reszta poczeka do przyszłego tygodnia." },
+  { value: "kapitan statku kosmicznego", sigil: "▲", sample: "Kapitan melduje: kurs na tydzień ustalony, trzy zadania na każdą wachtę." },
+  { value: "zwięzły kolega", sigil: "☽", sample: "Wtorek: trzy rzeczy. Czwartek: trzy rzeczy. Reszta za tydzień." },
 ];
 
 export const LEVEL_MIN = 1;
@@ -37,8 +37,8 @@ const LEVEL_TAILS: Record<number, string> = {
   1: "",
   2: "",
   3: " (mrugam porozumiewawczo)",
-  4: " …i konfetti z komet leci na biurko.",
-  5: " …a okazuje się, że całą wycenę zjadł kosmiczny kot!",
+  4: " …a kawa stygnie gdzieś na orbicie.",
+  5: " …a zadania, które się nie zmieściły, odlatują na orbitę do przyszłego tygodnia.",
 };
 
 // Wartości, które zapisuje „Pomiń”: neutralne i widoczne w profilu (można je zmienić na stronie /profile), żeby agent nie pytał w kółko.
@@ -50,7 +50,7 @@ export function voiceSample(persona: string | null, level: number | null): strin
   const tail = level !== null ? (LEVEL_TAILS[level] ?? "") : "";
   const preset = PERSONA_OPTIONS.find((option) => option.value === persona);
   if (preset) return `${preset.sample}${tail}`;
-  if (persona) return `Brzmię jak „${persona}”, ale ceny, terminy i fakty zawsze podam dokładnie.${tail}`;
+  if (persona) return `Brzmię jak „${persona}”, ale dni, terminy i liczby zawsze podam dokładnie.${tail}`;
   return `Pierwszy lot próbny z domyślnym głosem.${tail}`;
 }
 

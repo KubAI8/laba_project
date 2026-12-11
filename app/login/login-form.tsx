@@ -10,6 +10,7 @@ import { BOOT_KEY } from "../../lib/boot";
 import { ACCESS_GLYPHS, ACCESS_LABELS, ACCESS_SR_HINTS, GRANTED_MS, LOGOUT_FLAG, SHAKE_MS, accessFor, retryAfterSeconds, type Access } from "../../lib/access-status";
 import { formatClock } from "../../lib/run-stats";
 import { motionDisabled } from "../../lib/motion";
+import { PRODUCT_NAME } from "../../lib/landing";
 
 type Mode = "login" | "signup";
 
@@ -216,7 +217,7 @@ export default function LoginForm({
       <div className="login-theme">
         <AccountMenu withLogout={false} />
       </div>
-      <h1 className="title">Agent</h1>
+      <h1 className="title">{PRODUCT_NAME}</h1>
       <p className="subtle">Zaloguj się na swoje konto albo załóż nowe.</p>
 
       <div className="login-tabs" role="tablist" aria-label="Logowanie i rejestracja">

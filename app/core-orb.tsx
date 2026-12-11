@@ -38,8 +38,6 @@ export default function CoreOrb() {
     const maybeCanvas = canvasRef.current;
     const maybeContext = maybeCanvas?.getContext("2d");
     if (!maybeCanvas || !maybeContext) return;
-    // Strona powitalna (app/landing) ma własne, granatowe tło: tam nie rysujemy i nie zużywamy baterii.
-    if (document.querySelector("[data-landing]")) return;
     const canvas: HTMLCanvasElement = maybeCanvas;
     const g: CanvasRenderingContext2D = maybeContext;
 

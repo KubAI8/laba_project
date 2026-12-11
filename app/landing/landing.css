@@ -1,54 +1,22 @@
-/* Strona powitalna „Plan Tygodnia” (app/landing/landing.tsx). Charakter z PRODUKT.md: spokojnie, rzeczowo, dużo wolnego miejsca,
-   granat z jednym żółtym akcentem. Kroje i promień z aplikacji (--sans, --mono, --radius z globals.css / nexus.css); żółty to ten sam
-   odcień co --solar w ciemnym motywie NEXUS. Wszystkie nowe kolory są TYLKO w tym bloku.
+/* Strona powitalna „Plan Tygodnia” (app/landing/landing.tsx), zbudowana z elementów aplikacji: te same zmienne motywu (--text, --muted,
+   --border, --surface, --solar…) z app/globals.css i app/nexus.css, panele .panel, przyciski .btn, kroje --sans/--mono i tło NEXUS
+   (siatka, poświaty, sieć neuronowa) pod spodem. Działa w obu motywach. Żółty --solar jest jedynym akcentem i służy do linii,
+   kropek i obramowań — nie do drobnego tekstu (w jasnym motywie ma za mały kontrast).
    Ruch: wyłącznie transform i opacity, tylko gdy system nie prosi o ograniczenie ruchu i przełącznik „Ruch” nie jest wyłączony
    (html[data-motion="off"]). Bez ruchu wszystko jest od razu widoczne. */
-:root {
-  --pt-navy-950: #050b1e;
-  --pt-navy-900: #0a1530;
-  --pt-navy-800: #0f1d40;
-  --pt-navy-700: #1a2d5c;
-  --pt-text: #f3f1ea;
-  --pt-muted: #b3bdd6;
-  --pt-line: rgba(170, 190, 235, 0.13);
-  --pt-line-strong: rgba(170, 190, 235, 0.26);
-  --pt-accent: #ffd36b;
-  --pt-accent-soft: rgba(255, 211, 107, 0.1);
-  --pt-accent-line: rgba(255, 211, 107, 0.38);
-  --pt-on-accent: #0a1530;
-  --pt-glow-blue: rgba(46, 84, 178, 0.42);
-  --pt-glow-sun: rgba(255, 211, 107, 0.11);
-  --pt-shadow: rgba(0, 3, 15, 0.7);
-  --pt-radius: var(--radius, 14px);
-  --pt-radius-lg: 26px;
+.landing {
+  /* Tylko układ i odcienie pochodne od --solar (bez własnej palety). */
+  --pt-accent-line: color-mix(in srgb, var(--solar) 45%, transparent);
+  --pt-accent-soft: color-mix(in srgb, var(--solar) 10%, transparent);
+  --pt-radius-lg: 22px;
   --pt-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --pt-max: 1160px;
   --pt-gutter: clamp(1.25rem, 5vw, 3rem);
-}
-
-/* Na stronie powitalnej tło aplikacji (plamy, gwiazdy, siatka NEXUS i obie animacje canvas) ustępuje granatowi produktu. */
-html:has(.landing) {
-  color-scheme: dark;
-}
-html:has(.landing)::before,
-html:has(.landing)::after,
-html:has(.landing) body::before,
-html:has(.landing) body::after,
-html:has(.landing) .core-orb,
-html:has(.landing) .neural-field {
-  display: none;
-}
-html:has(.landing) body {
-  background: var(--pt-navy-950);
-}
-
-.landing {
   position: relative;
   isolation: isolate;
   min-height: 100vh;
   overflow-x: clip;
-  color: var(--pt-text);
-  background: var(--pt-navy-950);
+  color: var(--text);
   font-family: var(--sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -60,7 +28,7 @@ html:has(.landing) body {
   color: inherit;
 }
 .landing :focus-visible {
-  outline: 2px solid var(--pt-accent);
+  outline: 2px solid var(--focus);
   outline-offset: 4px;
   border-radius: 6px;
 }
@@ -71,47 +39,6 @@ html:has(.landing) body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Tło z głębią: granatowy gradient, siatka tygodnia (7 kolumn) i trzy miękkie poświaty, które bardzo powoli dryfują. */
-.pt-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  background: linear-gradient(180deg, var(--pt-navy-900) 0%, var(--pt-navy-950) 70%);
-}
-.pt-glow {
-  position: absolute;
-  width: 72vmax;
-  height: 72vmax;
-  border-radius: 50%;
-}
-.pt-glow-a {
-  top: -34vmax;
-  left: -26vmax;
-  background: radial-gradient(circle, var(--pt-glow-blue), transparent 62%);
-}
-.pt-glow-b {
-  top: -18vmax;
-  right: -34vmax;
-  background: radial-gradient(circle, var(--pt-glow-sun), transparent 60%);
-}
-.pt-glow-c {
-  bottom: -46vmax;
-  left: 18vw;
-  background: radial-gradient(circle, var(--pt-glow-blue), transparent 60%);
-  opacity: 0.7;
-}
-.pt-weekgrid {
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(90deg, var(--pt-line) 1px, transparent 1px), linear-gradient(var(--pt-line) 1px, transparent 1px);
-  background-size: calc(100% / 7) 100%, 100% 128px;
-  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 0%, transparent 78%);
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 0%, transparent 78%);
-  opacity: 0.7;
 }
 
 /* Szerokość treści: jedna kolumna z dużymi marginesami. */
@@ -141,21 +68,28 @@ html:has(.landing) body {
   letter-spacing: -0.01em;
   text-decoration: none;
 }
-.pt-logo {
-  width: 30px;
-  height: 30px;
-  flex: none;
+/* Znak „Plan Tygodnia”: ta sama klasa .title co w nagłówku czatu i na logowaniu (wersaliki, gradient), tylko mniejsza i bez ruchu. */
+.landing .pt-wordmark {
+  font-size: clamp(0.9rem, 0.8rem + 0.4vw, 1.05rem);
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+  animation: none;
+}
+.pt-wordmark::before {
+  content: "◉";
+  margin-right: 0.5em;
+  letter-spacing: 0;
+}
+.pt-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 .pt-nav-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0.55rem 1.1rem;
-  border: 1px solid var(--pt-line-strong);
-  border-radius: 999px;
-  font-size: 0.95rem;
   text-decoration: none;
-  transition: transform 0.25s var(--pt-ease);
 }
 
 /* Góra strony */
@@ -178,7 +112,7 @@ html:has(.landing) body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: var(--pt-muted);
+  color: var(--muted);
 }
 .pt-eyebrow::before {
   content: "";
@@ -186,12 +120,12 @@ html:has(.landing) body {
   height: 2px;
   flex: none;
   border-radius: 2px;
-  background: var(--pt-accent);
+  background: var(--solar);
 }
 .pt-title {
   margin-block: 1.1rem 1.5rem;
   font-size: clamp(2.6rem, 1.05rem + 6.2vw, 4.8rem);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 0.98;
   letter-spacing: -0.04em;
   text-wrap: balance;
@@ -200,11 +134,16 @@ html:has(.landing) body {
   display: block;
 }
 .pt-title-accent {
-  color: var(--pt-accent);
+  background-image: linear-gradient(90deg, var(--title-1), var(--title-2), var(--title-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .pt-lead {
   max-width: 34ch;
-  color: var(--pt-muted);
+  color: var(--muted);
   font-size: clamp(1.08rem, 0.98rem + 0.45vw, 1.3rem);
   line-height: 1.55;
 }
@@ -217,11 +156,14 @@ html:has(.landing) body {
 }
 .pt-note {
   margin-top: 1.1rem;
-  color: var(--pt-muted);
+  color: var(--muted);
   font-size: 0.92rem;
 }
 
-/* Przyciski i linki */
+/* Przyciski: klasa .btn aplikacji (gradient, poświata). Tu tylko rozmiar, a ruch ograniczony do przesunięcia. */
+.landing .btn {
+  transition: transform 0.25s var(--pt-ease);
+}
 .pt-btn {
   position: relative;
   display: inline-flex;
@@ -229,21 +171,15 @@ html:has(.landing) body {
   gap: 0.6rem;
   min-height: 52px;
   padding: 0.9rem 1.55rem;
-  border-radius: 999px;
-  background: var(--pt-accent);
-  color: var(--pt-on-accent);
-  font-weight: 600;
   font-size: 1.05rem;
   text-decoration: none;
-  box-shadow: 0 14px 34px -14px rgba(255, 211, 107, 0.55);
-  transition: transform 0.25s var(--pt-ease);
 }
 .pt-btn::after {
   content: "";
   position: absolute;
   inset: -6px;
   border: 1px solid var(--pt-accent-line);
-  border-radius: inherit;
+  border-radius: 14px;
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -251,9 +187,6 @@ html:has(.landing) body {
   width: 1.15em;
   height: 1.15em;
   transition: transform 0.25s var(--pt-ease);
-}
-.pt-btn:focus-visible {
-  border-radius: 999px;
 }
 .pt-btn-large {
   min-height: 58px;
@@ -265,15 +198,14 @@ html:has(.landing) body {
   align-items: center;
   min-height: 44px;
   text-decoration: underline;
-  text-decoration-color: var(--pt-line-strong);
+  text-decoration-color: var(--border);
   text-underline-offset: 0.3em;
 }
-.pt-btn:active,
-.pt-nav-link:active {
+.landing .pt-btn:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
 }
 @media (hover: hover) {
-  .pt-btn:hover {
+  .landing .pt-btn:hover:not(:disabled) {
     transform: translateY(-2px);
   }
   .pt-btn:hover::after {
@@ -282,36 +214,29 @@ html:has(.landing) body {
   .pt-btn:hover svg {
     transform: translateX(3px);
   }
-  .pt-nav-link:hover {
-    transform: translateY(-2px);
-  }
-  .pt-text-link:hover,
-  .pt-nav-link:hover {
-    color: var(--pt-accent);
+  .pt-text-link:hover {
+    color: var(--link);
   }
 }
 
 /* Przykład rozmowy */
+/* Karta rozmowy to .panel aplikacji; dymki jak w czacie: użytkownik w gradiencie --user-1/2, agent w tle --msg-ai-bg. */
 .pt-demo {
   margin: 0;
   padding: 1.25rem;
-  border: 1px solid var(--pt-line-strong);
-  border-radius: var(--pt-radius-lg);
-  background: linear-gradient(180deg, rgba(26, 45, 92, 0.72), rgba(10, 21, 48, 0.9));
-  box-shadow: 0 40px 90px -40px var(--pt-shadow);
 }
 .pt-demo-caption {
   display: flex;
   align-items: center;
   gap: 0.55rem;
   padding: 0.15rem 0.25rem 1rem;
-  color: var(--pt-muted);
+  color: var(--muted);
 }
 .pt-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--pt-accent);
+  background: var(--solar);
 }
 .pt-demo-body {
   display: grid;
@@ -327,14 +252,16 @@ html:has(.landing) body {
 .pt-bubble-user {
   justify-self: end;
   border-radius: 18px 18px 6px 18px;
-  background: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, var(--user-1), var(--user-2));
+  color: var(--on-accent);
 }
 .pt-bubble-agent {
   display: grid;
   gap: 0.6rem;
-  border: 1px solid var(--pt-accent-line);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--solar);
   border-radius: 18px 18px 18px 6px;
-  background: var(--pt-accent-soft);
+  background: var(--msg-ai-bg);
 }
 .pt-typing {
   display: none;
@@ -346,10 +273,10 @@ html:has(.landing) body {
   gap: 1rem;
   margin-top: 1.1rem;
   padding: 0.55rem 0.55rem 0.55rem 1.05rem;
-  border: 1px solid var(--pt-line-strong);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: rgba(5, 11, 30, 0.55);
-  color: var(--pt-muted);
+  background: var(--surface-strong);
+  color: var(--muted);
   font-size: 0.95rem;
 }
 .pt-composer-send {
@@ -359,8 +286,8 @@ html:has(.landing) body {
   height: 34px;
   flex: none;
   border-radius: 50%;
-  background: var(--pt-accent);
-  color: var(--pt-on-accent);
+  background: linear-gradient(110deg, var(--btn-1), var(--btn-2));
+  color: var(--on-accent);
 }
 .pt-composer-send svg {
   width: 18px;
@@ -376,12 +303,23 @@ html:has(.landing) body {
   margin-bottom: clamp(2.25rem, 5vw, 3.5rem);
 }
 .pt-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin-bottom: 1rem;
-  color: var(--pt-accent);
+  color: var(--muted);
+}
+.pt-kicker::before {
+  content: "";
+  width: 28px;
+  height: 2px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--solar);
 }
 .pt-h2 {
   font-size: clamp(2rem, 1.05rem + 3.4vw, 3.6rem);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -407,18 +345,17 @@ html:has(.landing) body {
   line-height: 1.6;
 }
 .pt-compare-today {
-  border: 1px dashed var(--pt-line-strong);
-  color: var(--pt-muted);
+  border: 1px dashed var(--border);
+  color: var(--muted);
 }
 .pt-compare-agent {
-  border: 1px solid var(--pt-accent-line);
-  background: linear-gradient(160deg, var(--pt-navy-800), var(--pt-navy-900));
+  border-color: var(--pt-accent-line);
 }
 .pt-label {
-  color: var(--pt-muted);
+  color: var(--muted);
 }
 .pt-label-accent {
-  color: var(--pt-accent);
+  color: var(--text);
 }
 .pt-tangle,
 .pt-straight {
@@ -427,10 +364,10 @@ html:has(.landing) body {
   margin-top: 0.5rem;
 }
 .pt-tangle {
-  color: var(--pt-line-strong);
+  color: var(--border);
 }
 .pt-straight {
-  color: var(--pt-accent);
+  color: var(--solar);
 }
 .pt-compare-arrow {
   display: grid;
@@ -440,7 +377,8 @@ html:has(.landing) body {
   height: 52px;
   border: 1px solid var(--pt-accent-line);
   border-radius: 50%;
-  color: var(--pt-accent);
+  background: var(--surface);
+  color: var(--solar);
 }
 .pt-compare-arrow svg {
   width: 24px;
@@ -459,9 +397,6 @@ html:has(.landing) body {
   gap: 2rem;
   height: 100%;
   padding: clamp(1.5rem, 4vw, 2.25rem);
-  border: 1px solid var(--pt-line);
-  border-radius: var(--pt-radius-lg);
-  background: rgba(15, 29, 64, 0.62);
   transition: transform 0.35s var(--pt-ease);
 }
 .pt-tile-card::before {
@@ -497,7 +432,7 @@ html:has(.landing) body {
 }
 .pt-tile p {
   max-width: 44ch;
-  color: var(--pt-muted);
+  color: var(--muted);
 }
 .pt-art {
   display: grid;
@@ -511,9 +446,9 @@ html:has(.landing) body {
 }
 .pt-loose span {
   padding: 0.3rem 0.65rem;
-  border: 1px solid var(--pt-line);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  color: var(--pt-muted);
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 0.74rem;
   transform: rotate(calc((var(--i) - 3.5) * 0.9deg));
@@ -522,7 +457,7 @@ html:has(.landing) body {
   display: grid;
   gap: 0.7rem;
   padding-top: 1.25rem;
-  border-top: 1px dashed var(--pt-line-strong);
+  border-top: 1px dashed var(--border);
 }
 .pt-evening {
   display: grid;
@@ -531,25 +466,25 @@ html:has(.landing) body {
   align-items: center;
 }
 .pt-evening-label {
-  color: var(--pt-muted);
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 0.74rem;
 }
 .pt-slot {
   height: 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.13);
+  background: var(--border);
 }
 .pt-slot-main {
-  background: var(--pt-accent);
+  background: var(--solar);
 }
 /* Ilustracja „pamięć”: doba od 6 do 24, praca 9–17, wolny wieczór 19–22 */
 .pt-day {
   position: relative;
   height: 52px;
-  border: 1px solid var(--pt-line);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--msg-ai-bg);
 }
 .pt-day span {
   position: absolute;
@@ -565,8 +500,9 @@ html:has(.landing) body {
   white-space: nowrap;
   left: calc(3 / 18 * 100%);
   width: calc(8 / 18 * 100%);
-  background: var(--pt-navy-700);
-  color: var(--pt-muted);
+  border: 1px solid var(--tool-chip-border);
+  background: var(--tool-chip-bg);
+  color: var(--text);
 }
 .pt-day-free {
   left: calc(13 / 18 * 100%);
@@ -574,12 +510,12 @@ html:has(.landing) body {
   min-width: 4.4rem;
   border: 1px solid var(--pt-accent-line);
   background: var(--pt-accent-soft);
-  color: var(--pt-accent);
+  color: var(--text);
 }
 .pt-day-scale {
   position: relative;
   height: 1rem;
-  color: var(--pt-muted);
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 0.7rem;
 }
@@ -597,11 +533,11 @@ html:has(.landing) body {
   align-items: center;
   gap: 0.5rem;
   padding-top: 1.1rem;
-  border-top: 1px dashed var(--pt-line-strong);
+  border-top: 1px dashed var(--border);
 }
 .pt-memory-label {
   margin-right: 0.25rem;
-  color: var(--pt-accent);
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 0.72rem;
   letter-spacing: 0.12em;
@@ -609,16 +545,16 @@ html:has(.landing) body {
 }
 .pt-memory-item {
   padding: 0.35rem 0.75rem;
-  border: 1px solid var(--pt-line-strong);
+  border: 1px solid var(--tool-chip-border);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--tool-chip-bg);
   font-family: var(--mono);
   font-size: 0.76rem;
 }
 .pt-audience-lead {
   max-width: 30ch;
   margin-top: 1.25rem;
-  color: var(--pt-muted);
+  color: var(--muted);
   font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem);
 }
 
@@ -639,7 +575,7 @@ html:has(.landing) body {
   bottom: 28px;
   left: 27px;
   width: 2px;
-  background: linear-gradient(180deg, var(--pt-accent), var(--pt-accent-line));
+  background: linear-gradient(180deg, var(--solar), var(--pt-accent-line));
   transform-origin: top;
 }
 .pt-step {
@@ -658,10 +594,10 @@ html:has(.landing) body {
   place-items: center;
   width: 56px;
   height: 56px;
-  border: 1px solid var(--pt-accent);
+  border: 1px solid var(--solar);
   border-radius: 50%;
-  background: var(--pt-navy-900);
-  color: var(--pt-accent);
+  background: var(--surface-strong);
+  color: var(--text);
   font-family: var(--mono);
   font-size: 1.1rem;
 }
@@ -673,7 +609,7 @@ html:has(.landing) body {
 }
 .pt-step p {
   max-width: 30ch;
-  color: var(--pt-muted);
+  color: var(--muted);
 }
 
 /* Dla kogo: trzy sytuacje jako duże zdania, schodkami */
@@ -691,21 +627,21 @@ html:has(.landing) body {
 .pt-situations li {
   position: relative;
   padding: 1.6rem 0 1.6rem 3.4rem;
-  border-top: 1px solid var(--pt-line);
+  border-top: 1px solid var(--border);
   font-size: clamp(1.25rem, 1.02rem + 0.95vw, 1.75rem);
   line-height: 1.35;
   letter-spacing: -0.015em;
   counter-increment: situation;
 }
 .pt-situations li:last-child {
-  border-bottom: 1px solid var(--pt-line);
+  border-bottom: 1px solid var(--border);
 }
 .pt-situations li::before {
   content: "0" counter(situation);
   position: absolute;
   top: 1.95rem;
   left: 0;
-  color: var(--pt-accent);
+  color: var(--muted);
   font-family: var(--mono);
   font-size: 0.85rem;
   letter-spacing: 0.08em;
@@ -717,10 +653,10 @@ html:has(.landing) body {
   gap: 0.5rem;
 }
 .pt-faq-item {
-  border-top: 1px solid var(--pt-line);
+  border-top: 1px solid var(--border);
 }
 .pt-faq-item:last-child {
-  border-bottom: 1px solid var(--pt-line);
+  border-bottom: 1px solid var(--border);
 }
 .pt-faq-item summary {
   display: flex;
@@ -739,7 +675,7 @@ html:has(.landing) body {
 }
 @media (hover: hover) {
   .pt-faq-item summary:hover {
-    color: var(--pt-accent);
+    color: var(--link);
   }
 }
 .pt-faq-icon {
@@ -757,7 +693,7 @@ html:has(.landing) body {
   width: 16px;
   height: 2px;
   border-radius: 2px;
-  background: var(--pt-accent);
+  background: var(--solar);
   transition: transform 0.3s var(--pt-ease);
 }
 .pt-faq-icon::after {
@@ -769,7 +705,7 @@ html:has(.landing) body {
 .pt-faq-item p {
   max-width: 60ch;
   padding: 0 0.25rem 1.5rem;
-  color: var(--pt-muted);
+  color: var(--muted);
   line-height: 1.65;
 }
 
@@ -782,11 +718,6 @@ html:has(.landing) body {
   justify-items: center;
   gap: 1.1rem;
   padding: clamp(3.25rem, 9vw, 6.5rem) clamp(1.5rem, 5vw, 4rem);
-  border: 1px solid var(--pt-line-strong);
-  border-radius: 32px;
-  background:
-    radial-gradient(ellipse 70% 80% at 50% 0%, var(--pt-glow-sun), transparent 70%),
-    linear-gradient(180deg, var(--pt-navy-800), var(--pt-navy-900));
   text-align: center;
 }
 .pt-closing-title {
@@ -797,7 +728,7 @@ html:has(.landing) body {
   text-wrap: balance;
 }
 .pt-closing-inner p {
-  color: var(--pt-muted);
+  color: var(--muted);
   font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem);
 }
 .pt-closing-inner .pt-btn {
@@ -810,12 +741,12 @@ html:has(.landing) body {
   justify-content: space-between;
   gap: 1rem 2rem;
   padding-block: 2.25rem 3rem;
-  border-top: 1px solid var(--pt-line);
-  color: var(--pt-muted);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
   font-size: 0.92rem;
 }
 .pt-footer .pt-brand {
-  color: var(--pt-text);
+  color: var(--text);
 }
 .pt-footer p {
   flex: 1 1 18rem;
@@ -844,7 +775,7 @@ html:has(.landing) body {
     right: calc((100% - 4rem) / 3 - 28px);
     width: auto;
     height: 2px;
-    background: linear-gradient(90deg, var(--pt-accent), var(--pt-accent-line));
+    background: linear-gradient(90deg, var(--solar), var(--pt-accent-line));
     transform-origin: left;
   }
   .pt-step {
@@ -891,16 +822,6 @@ html:has(.landing) body {
 
 /* ——— Ruch: tylko gdy wolno ——— */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="off"]) .pt-glow-a {
-    animation: pt-drift 46s ease-in-out infinite alternate;
-  }
-  html:not([data-motion="off"]) .pt-glow-b {
-    animation: pt-drift 58s ease-in-out infinite alternate-reverse;
-  }
-  html:not([data-motion="off"]) .pt-glow-c {
-    animation: pt-drift 52s ease-in-out infinite alternate;
-  }
-
   /* Wejście góry strony po załadowaniu: linijka po linijce */
   html:not([data-motion="off"]) .pt-hero-copy > *,
   html:not([data-motion="off"]) .pt-title-line {
@@ -952,7 +873,7 @@ html:has(.landing) body {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--pt-accent);
+    background: var(--solar);
   }
   html[data-pt-js]:not([data-motion="off"]) .pt-demo.pt-in .pt-typing {
     animation: pt-typing 1.3s ease forwards;
@@ -1068,8 +989,4 @@ html:has(.landing) body {
     opacity: 1;
     transform: translateY(-4px);
   }
-}
-@keyframes pt-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(6vmax, 4vmax, 0); }
 }

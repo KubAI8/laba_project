@@ -46,9 +46,10 @@ test("gdy profilu nie udało się wczytać, nie pytamy (i tak nie dałoby się z
 
 test("powitanie: jedno zdanie o tym, w czym agent pomaga, imię gdy jest, i zapowiedź dwóch pytań", () => {
   const named = onboardingGreeting("Kuba");
-  assert.match(named, /^Cześć, Kuba! /);
-  assert.match(onboardingGreeting(null), /^Cześć! /);
-  for (const topic of ["wyceny", "regulaminy", "pogodę", "kursy", "obrazy"]) assert.ok(named.includes(topic), topic);
+  assert.match(named, /^Cześć, Kuba\. /);
+  assert.match(onboardingGreeting(null), /^Cześć\. /);
+  for (const topic of ["Plan Tygodnia", "trzema najważniejszymi", "godziny pracy", "stałe terminy"]) assert.ok(named.includes(topic), topic);
+  assert.doesNotMatch(named, /!|wycen|regulamin|kosmiczn/, "spokojnie i bez dawnej roli firmowej");
   assert.match(named, /Dwa szybkie pytania/);
   assert.equal((named.match(/\?/g) ?? []).length, 0, "pytania zadaje karta, nie samo powitanie");
   assert.doesNotMatch(named, /Studio Nova/, "bez nazwy firmy: to była pozostałość, o którą pytał użytkownik");
@@ -71,11 +72,12 @@ test("próbka głosu: każda rola ma własną, a poziom absurdu dokłada coraz w
   const high = voiceSample(role, 5);
   assert.equal(low, voiceSample(role, 2), "poziomy 1–2 bez dodatków");
   assert.ok(mid.length > low.length && high.length > mid.length, "im wyższy poziom, tym dłuższa próbka");
-  assert.match(high, /kosmiczny kot/);
+  assert.match(high, /na orbitę/);
+  for (const option of PERSONA_OPTIONS) assert.doesNotMatch(voiceSample(option.value, 5), /!/, "próbki bez wykrzykników");
 });
 
 test("własna rola: próbka mówi, że fakty i liczby zostają dokładne; bez roli neutralna", () => {
-  assert.match(voiceSample("pirat-księgowy", 3), /„pirat-księgowy”, ale ceny, terminy i fakty zawsze podam dokładnie/);
+  assert.match(voiceSample("pirat-księgowy", 3), /„pirat-księgowy”, ale dni, terminy i liczby zawsze podam dokładnie/);
   assert.match(voiceSample(null, 5), /domyślnym głosem/);
 });
 

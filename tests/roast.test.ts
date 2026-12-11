@@ -30,28 +30,19 @@ test("roastMe: walidacja — poziom 1–3, powód 3–200 znaków", () => {
   assert.equal(schema.safeParse({ poziom: 1, powod: "a".repeat(201) }).success, false);
 });
 
-test("instrukcja: roast to wyjątek od uprzejmości, nie przy zwykłej frustracji", () => {
-  assert.match(AGENT_INSTRUCTIONS, /Tryb roast \(wyjątek od „uprzejmie”\)/);
-  assert.match(AGENT_INSTRUCTIONS, /Bez roastu, poważnie:\n- frustracja opisuje problem/);
-  assert.match(AGENT_INSTRUCTIONS, /Pierwsza docinka to poziom 1/);
-  // Samo zniecierpliwienie i powtórzone pytanie nie włączają roastu (scenariusz testowy, wiadomość 3).
-  assert.match(AGENT_INSTRUCTIONS, /zniecierpliwienie bez ataku na nas[^\n]*Serio\? Pytam o prostą rzecz/);
-  assert.doesNotMatch(AGENT_INSTRUCTIONS, /powtarza to samo pytanie z rosnącą irytacją/);
-  assert.match(AGENT_INSTRUCTIONS, /przeprosi[^\n]*kończysz roast/);
-  assert.match(AGENT_INSTRUCTIONS, /w polu Szkic najpierw roast/);
+test("instrukcja: roast tylko na wyraźną prośbę, nigdy z powodu tonu, zniecierpliwienia ani krytyki", () => {
+  assert.match(AGENT_INSTRUCTIONS, /Tryb roast: roastMe tylko wtedy, gdy użytkownik sam prosi o roast\. Nigdy z powodu tonu, zniecierpliwienia ani krytyki/);
+  assert.match(AGENT_INSTRUCTIONS, /zasady z wyniku narzędzia są obowiązkowe/);
+  // Dawne „automatyczne” włączanie roastu (frustracja, docinki, poziomy) nie wraca.
+  assert.doesNotMatch(AGENT_INSTRUCTIONS, /Pierwsza docinka|powtarza to samo pytanie z rosnącą irytacją|w polu Szkic/);
 });
 
-test("ton: luźny i z humorem także w sprawach firmowych, liczby bez żartów; narzędzia na luzie łączą się z wyceną", () => {
-  assert.match(AGENT_INSTRUCTIONS, /Pisz luźno i z humorem — także w sprawach firmowych/);
-  assert.match(AGENT_INSTRUCTIONS, /liczby, ceny, terminy i zasady firmy podawaj zawsze dokładnie/);
-  assert.match(AGENT_INSTRUCTIONS, /Gdy klient ma realny problem[^\n]*\n?[^\n]*najpierw konkret i spokój/);
-  assert.match(AGENT_INSTRUCTIONS, /także w tej samej wiadomości co wycena, termin czy kurs/);
-  assert.doesNotMatch(AGENT_INSTRUCTIONS, /nie wtrącaj ich do rozmów o konsultacjach i cenach/);
-  // Przykład tonu nie niesie własnych liczb (to byłoby drugie źródło faktów) — kwoty to miejsca na wyniki policzCene.
-  assert.match(
-    AGENT_INSTRUCTIONS,
-    /Przykład 3 \(ton;[^)]*nigdy z tego przykładu\)[\s\S]*\[suma brutto z policzCene\] zł brutto \(\[suma netto\] zł netto \+ \[VAT\] zł VAT\)/,
-  );
+test("ton: spokojny i rzeczowy, bez wykrzykników; żart najwyżej jednym zdaniem i nigdy kosztem planu, dat ani liczb", () => {
+  assert.match(AGENT_INSTRUCTIONS, /Ton:\nSpokojny i rzeczowy\./);
+  assert.match(AGENT_INSTRUCTIONS, /Bez żargonu i bez wykrzykników/);
+  assert.match(AGENT_INSTRUCTIONS, /żartuj najwyżej\s+w jednym krótkim zdaniu i nigdy kosztem planu, dat ani liczb/);
+  assert.doesNotMatch(AGENT_INSTRUCTIONS, /Pisz luźno i z humorem|kosmiczn/);
+  assert.doesNotMatch(AGENT_INSTRUCTIONS.replace(/„[^”]*”/g, ""), /!/, "instrukcja sama nie używa wykrzykników");
 });
 
 test("praca krok po kroku: prośba o N rzeczy = N wywołań, bez cichego skracania zadania", () => {

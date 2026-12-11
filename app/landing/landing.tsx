@@ -18,12 +18,15 @@ import {
   type Feature,
 } from "../../lib/landing";
 import InlineScript from "../inline-script";
+import { AccountMenu } from "../site-nav";
 import LandingMotion from "./landing-motion";
 import "./landing.css";
 
 // Strona powitalna dla niezalogowanych pod „/” (zalogowany widzi tu czat — decyduje app/page.tsx).
 // Komponent serwerowy bez bazy i bez modelu: cała treść jest w HTML, więc strona jest czytelna także bez JavaScriptu i bez ruchu.
 // Linki to zwykłe <a> (pełne przejście), żeby ekran logowania startował od zera, jak po wejściu z adresu.
+// Wygląd z elementów aplikacji (znak .title, .panel, .btn, menu Motyw/Ruch, tło NEXUS z layoutu), więc strona powitalna, logowanie
+// i czat wyglądają jak jedna aplikacja.
 
 // Wykonuje się przy wczytaniu HTML, przed pierwszym malowaniem: od tej chwili CSS może schować słowa rozmowy do czasu, aż karta
 // wejdzie na ekran. Zabezpieczenie: gdyby skrypt strony się nie wczytał, po 12 s rozmowa i tak się pokaże.
@@ -57,7 +60,7 @@ const ANSWER_STEP = 55;
 function Demo() {
   const firstWords = EXAMPLE_ANSWER[0].split(" ").length;
   return (
-    <figure className="pt-demo" aria-label="Przykład rozmowy z agentem">
+    <figure className="panel pt-demo" aria-label="Przykład rozmowy z agentem">
       <figcaption className="pt-demo-caption">
         <span className="pt-dot" aria-hidden="true" /> Przykład
       </figcaption>
@@ -93,20 +96,14 @@ function Demo() {
   );
 }
 
-function Logo() {
-  return (
-    <svg className="pt-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
-      <rect x="8" y="9" width="16" height="3" rx="1.5" fill="var(--pt-accent)" />
-      <rect x="8" y="15" width="12" height="3" rx="1.5" fill="currentColor" fillOpacity="0.75" />
-      <rect x="8" y="21" width="9" height="3" rx="1.5" fill="currentColor" fillOpacity="0.45" />
-    </svg>
-  );
+// Znak produktu: ta sama klasa .title co nagłówek czatu i ekran logowania.
+function Wordmark() {
+  return <span className="title pt-wordmark">{PRODUCT_NAME}</span>;
 }
 
 function Cta({ className = "" }: { className?: string }) {
   return (
-    <a className={`pt-btn ${className}`} href={SIGNUP_HREF}>
+    <a className={`btn pt-btn ${className}`} href={SIGNUP_HREF}>
       <span>{CTA_LABEL}</span>
       <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
         <path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -167,21 +164,17 @@ export default function Landing() {
   return (
     <div className="landing" data-landing="">
       <InlineScript html={DEMO_SCRIPT} />
-      <div className="pt-backdrop" aria-hidden="true">
-        <span className="pt-glow pt-glow-a" />
-        <span className="pt-glow pt-glow-b" />
-        <span className="pt-glow pt-glow-c" />
-        <span className="pt-weekgrid" />
-      </div>
 
       <header className="pt-nav">
         <a className="pt-brand" href="/">
-          <Logo />
-          <span>{PRODUCT_NAME}</span>
+          <Wordmark />
         </a>
-        <a className="pt-nav-link" href={LOGIN_HREF}>
-          Zaloguj się
-        </a>
+        <div className="pt-nav-actions">
+          <a className="btn btn-ghost btn-small pt-nav-link" href={LOGIN_HREF}>
+            Zaloguj się
+          </a>
+          <AccountMenu withLogout={false} />
+        </div>
       </header>
 
       <main id="tresc">
@@ -227,7 +220,7 @@ export default function Landing() {
                 <path d="M8 20h22M23 12l8 8-8 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            <div className="pt-compare-card pt-compare-agent" data-reveal="right">
+            <div className="panel pt-compare-card pt-compare-agent" data-reveal="right">
               <p className="pt-label pt-label-accent">Z agentem</p>
               <p>{PROBLEM.withAgent}</p>
               <svg className="pt-straight" viewBox="0 0 220 60" aria-hidden="true" focusable="false">
@@ -247,7 +240,7 @@ export default function Landing() {
           <div className="pt-bento">
             {FEATURES.map((feature, index) => (
               <article key={feature.id} className={`pt-tile pt-tile-${feature.id}`} data-reveal="rise" style={vars({ "--i": index })}>
-                <div className="pt-tile-card">
+                <div className="panel pt-tile-card">
                   <FeatureArt id={feature.id} />
                   <div className="pt-tile-text">
                     <h3>{feature.title}</h3>
@@ -323,7 +316,7 @@ export default function Landing() {
         </section>
 
         <section className="pt-closing" aria-labelledby="pt-closing-title">
-          <div className="pt-closing-inner" data-reveal="rise">
+          <div className="panel pt-closing-inner" data-reveal="rise">
             <h2 id="pt-closing-title" className="pt-closing-title">
               {CLOSING.title}
             </h2>
@@ -335,8 +328,7 @@ export default function Landing() {
 
       <footer className="pt-footer">
         <a className="pt-brand" href="/">
-          <Logo />
-          <span>{PRODUCT_NAME}</span>
+          <Wordmark />
         </a>
         <p>{FOOTER}</p>
         <a className="pt-text-link" href={LOGIN_HREF}>

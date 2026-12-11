@@ -3,12 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
 import { STARTER_CARDS } from "../lib/starter-cards.ts";
-import { MAX_IMAGE_PROMPT_LENGTH } from "../lib/images.ts";
 import { EXAMPLE_PROMPT } from "../lib/landing.ts";
 
 
-test("karty: przykład produktu na początku, potem cztery polecenia ze świata firmy, unikalne, z sigilem i tytułem, opis obrazu mieści się w limicie generatora", () => {
-  assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["plan-tygodnia", "cennik", "promocje", "zasady", "obraz"]);
+test("karty: przykład produktu na początku, potem cztery polecenia „Plan Tygodnia”, unikalne, z sigilem i tytułem, bez dawnych kart firmowych", () => {
+  assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["plan-tygodnia", "lista", "pamiec", "swieta", "notatka"]);
   const plan = STARTER_CARDS[0];
   assert.equal(plan.prompt, EXAMPLE_PROMPT, "to samo pytanie co na stronie powitalnej");
   assert.equal(plan.featured, true);
@@ -17,10 +16,10 @@ test("karty: przykład produktu na początku, potem cztery polecenia ze świata 
   assert.equal(new Set(STARTER_CARDS.map((card) => card.prompt)).size, STARTER_CARDS.length);
   for (const card of STARTER_CARDS) {
     assert.ok(card.prompt.trim().length > 5 && card.title.trim() !== "" && [...card.sigil].length === 1, card.id);
+    assert.doesNotMatch(card.prompt, /cennik|promocj|regulamin|konsultac|!/i, card.id);
   }
-  const image = STARTER_CARDS.find((card) => card.id === "obraz")!;
-  assert.ok(image.prompt.length <= MAX_IMAGE_PROMPT_LENGTH, "opis obrazu nie przekracza limitu");
-  assert.ok(image.hint, "karta obrazu podpowiada, że generowanie jest w menu „+”");
+  // Karta pamięci mówi o stałych terminach — tych, które instrukcja każe zapisywać w profilu.
+  assert.match(STARTER_CARDS.find((card) => card.id === "pamiec")!.prompt, /Pracuję od 9 do 17[\s\S]*Zapamiętaj/);
 });
 
 test("czat: karty tylko w pustej rozmowie (po powitaniu), kliknięcie wstawia tekst do pola i ustawia kursor, niczego nie wysyła", () => {

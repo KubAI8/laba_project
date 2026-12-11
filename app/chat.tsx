@@ -37,6 +37,7 @@ import { formatRunStats, stopMessage } from "../lib/run-stats";
 import type { StopReason } from "../lib/agent-limits";
 import type { Cost } from "../lib/cost-format";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_PROMPT_LENGTH } from "../lib/images";
+import { PRODUCT_NAME } from "../lib/landing";
 
 type ChatMetadata = {
   fetchedAt?: number;
@@ -525,7 +526,7 @@ export default function Chat({
       <BootSequence lines={bootLines} />
       <div className="header">
         <div>
-          <h1 className="title">Agent</h1>
+          <h1 className="title">{PRODUCT_NAME}</h1>
           <DailyCostCounter />
           {phase && <PhasePill phase={phase} steps={panelSteps.length} durationMs={lastAssistant?.metadata?.durationMs} />}
         </div>

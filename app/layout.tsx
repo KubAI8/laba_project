@@ -14,6 +14,7 @@ import NeuralField from "./neural-field";
 import { AdminProvider } from "./admin-context";
 import { getUser } from "../lib/auth/user";
 import { isAdminEmail } from "../lib/admin-emails";
+import { PRODUCT_NAME } from "../lib/landing";
 
 // Kroje NEXUS 2100: Space Grotesk (geometryczny, „techniczny” tekst) i JetBrains Mono (znaczniki systemu). next/font pobiera je przy
 // budowaniu i serwuje z naszej domeny, więc przeglądarka nie łączy się z Google; latin-ext = polskie znaki.
@@ -21,7 +22,7 @@ const sans = Space_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-nexus-mono", display: "swap" });
 
 export const metadata = {
-  title: "Agent",
+  title: PRODUCT_NAME,
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
