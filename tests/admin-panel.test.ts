@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { read } from "./helpers.ts";
-import { buildDashboard, buildUserRows, dayOf, estimateCost, lastDays, windowStart } from "../lib/admin-stats.ts";
+import { buildDashboard, buildUserRows, dayOf, estimateCost, lastDays, parsePeriod, windowStart } from "../lib/admin-stats.ts";
 import { MODEL_PRICES } from "../lib/model-prices.ts";
 import { BAN_DURATION, changeBlock } from "../lib/admin-users.ts";
 import { ACCOUNT_BLOCKED_MESSAGE, accountBlocked, consumeQuota } from "../lib/rate-limit.ts";
@@ -55,7 +55,7 @@ test("dashboard: dzień bez danych to zero (a nie przerwa), tokeny i aktywni uż
 test("koszt: szacunek z tokenów i ceny; model bez ceny to „brak danych” (null), nigdy zero", () => {
   const rows = [{ model: "m/x", input_tokens: 1_000_000, output_tokens: 1_000_000 }];
   assert.equal(estimateCost(rows, PRICES).usd, 4);
-  assert.deepEqual(estimateCost([{ model: "nieznany", input_tokens: 10, output_tokens: 5 }], PRICES), { usd: null, missing: ["nieznany"] });
+  assert.deepEqual(estimateCost([{ model: "nieznany", input_tokens: 10, output_tokens: 5 }], PRICES), { usd: null, missing: ["nieznany"], calls: 1, unknownCalls: 1 });
   assert.equal(estimateCost([{ model: null, input_tokens: 10, output_tokens: 0 }], PRICES).usd, null);
   assert.equal(estimateCost([], PRICES).usd, 0, "bez żadnych wywołań naprawdę nic nie kosztowało");
   assert.equal(estimateCost([{ model: "nieznany", input_tokens: 0, output_tokens: 0 }], PRICES).usd, 0, "wiersz bez tokenów nie wymaga ceny");
@@ -249,7 +249,7 @@ test("dashboard: cztery kafelki z podpisem źródła i okresu, wykresy Recharts 
   const page = read("app/admin/dashboard/page.tsx");
   for (const source of ["api_usage", "conversations", "auth.users", "OpenRouter"]) assert.ok(page.includes(source), source);
   assert.equal(page.match(/className="panel admin-tile"/g)?.length, 4);
-  assert.match(page, /ostatnie 7 dni/i);
+  assert.match(page, /ostatnie \{period\} dni/i);
   assert.match(page, /"brak danych"/);
   assert.match(read("app/admin/dashboard/charts.tsx"), /^"use client";[\s\S]*from "recharts"/);
   assert.match(read("app/admin/admin.css"), /\.admin-table-scroll \{[^}]*overflow-x: auto;/);
@@ -301,4 +301,106 @@ test("podpis źródła z internetu nie wywala czatu na niepełnym adresie", asyn
   assert.equal(sourceLabel({ title: null, url: "https://www.nbp.pl/kursy" }), "www.nbp.pl");
   assert.equal(sourceLabel({ title: undefined, url: "nbp.pl/kursy" }), "nbp.pl/kursy", "bez „https://” zamiast wyjątku Invalid URL");
   for (const file of ["app/chat.tsx", "app/answer-panel.tsx"]) assert.doesNotMatch(read(file), /new URL\(source\.url\)/, file);
+});
+
+test("okres 7 / 30 dni: tylko dozwolone wartości z adresu, kafelki i wykresy liczone z tego samego okna", () => {
+  assert.equal(parsePeriod("30"), 30);
+  assert.equal(parsePeriod("7"), 7);
+  for (const bad of [undefined, "", "0", "365", "-1", "7; drop table", "30.5"]) assert.equal(parsePeriod(bad), 7, String(bad));
+  assert.equal(parsePeriod(["30"]), 30, "pierwsza wartość, gdy parametr podano kilka razy");
+  assert.equal(lastDays(NOW, 30).length, 30);
+  assert.equal(windowStart(NOW, 30), new Date(lastDays(NOW, 30)[0].start).toISOString());
+  const usage = [
+    { user_id: A, created_at: "2026-12-11T08:00:00Z", model: "m/x", input_tokens: 100, output_tokens: 10 },
+    { user_id: B, created_at: "2026-11-20T08:00:00Z", model: "m/x", input_tokens: 50, output_tokens: 5 },
+    { user_id: B, created_at: "2026-10-01T08:00:00Z", model: "m/x", input_tokens: 999, output_tokens: 999 },
+  ];
+  const week = buildDashboard({ now: NOW, accountDates: [], usage, conversations: [], prices: PRICES });
+  const month = buildDashboard({ now: NOW, accountDates: [], usage, conversations: [], prices: PRICES, period: 30 });
+  assert.equal(week.days.length, 7);
+  assert.equal(month.days.length, 30);
+  assert.equal(week.tiles.tokens, 110, "7 dni: tylko dzisiejsze wywołanie");
+  assert.equal(month.tiles.tokens, 165, "30 dni: dwa wywołania, wiersz sprzed okna nie wpada");
+  assert.equal(month.tiles.activeUsers, 2);
+  assert.equal(month.series.tokens.length, 30);
+  assert.equal(month.series.tokens.reduce((a, b) => a + b, 0), month.tiles.tokens, "wykres i kafelek to ta sama suma");
+  const page = read("app/admin/dashboard/page.tsx");
+  assert.match(page, /parsePeriod\(\(await searchParams\)\.okres\)/);
+  assert.match(page, /loadDashboard\(db, Date\.now\(\), period\)/);
+  for (const option of ["PERIODS.map"]) assert.ok(page.includes(option));
+  assert.ok(page.indexOf("guardAdminPage(") < page.indexOf("searchParams)"), "adres strony czytany dopiero po bramce administratora");
+});
+
+test("tokeny wejściowe i wyjściowe osobno: kafelek, wykres i suma się zgadzają", () => {
+  const dash = buildDashboard({
+    now: NOW,
+    accountDates: [],
+    usage: [
+      { user_id: A, created_at: "2026-12-11T08:00:00Z", model: "m/x", input_tokens: 1000, output_tokens: 300 },
+      { user_id: B, created_at: "2026-12-10T08:00:00Z", model: "m/x", input_tokens: 40, output_tokens: 60 },
+    ],
+    conversations: [],
+    prices: PRICES,
+  });
+  assert.deepEqual([dash.tiles.inputTokens, dash.tiles.outputTokens, dash.tiles.tokens], [1040, 360, 1400]);
+  assert.deepEqual(dash.series.inputTokens.slice(-2), [40, 1000]);
+  assert.deepEqual(dash.series.outputTokens.slice(-2), [60, 300]);
+  const page = read("app/admin/dashboard/page.tsx");
+  assert.match(page, /Wejściowe: \{number\(tiles\.inputTokens\)\}, wyjściowe: \{number\(tiles\.outputTokens\)\}/);
+  const charts = read("app/admin/dashboard/charts.tsx");
+  assert.match(charts, /dataKey="wejscie"[^>]*stackId="tokeny"/);
+  assert.match(charts, /dataKey="wyjscie"[^>]*stackId="tokeny"/);
+});
+
+test("koszt częściowo nieznany: kwota z tego, co wyceniono, i opis, ilu wywołań to nie dotyczy; wszystko nieznane = „brak danych”", () => {
+  const rows = [
+    { model: "m/x", input_tokens: 1_000_000, output_tokens: 0 },
+    { model: "m/x", input_tokens: 1_000_000, output_tokens: 0 },
+    { model: "nieznany", input_tokens: 500, output_tokens: 500 },
+    { model: null, input_tokens: 1, output_tokens: 0 },
+    { model: "m/x", input_tokens: 0, output_tokens: 0 },
+  ];
+  const mixed = estimateCost(rows, PRICES);
+  assert.equal(mixed.usd, 2, "dwa wyceniane wywołania po 1 USD");
+  assert.deepEqual([mixed.calls, mixed.unknownCalls], [4, 2], "wiersz bez tokenów nie jest wywołaniem z kosztem");
+  assert.deepEqual(mixed.missing, ["(brak nazwy modelu)", "nieznany"]);
+  assert.equal(estimateCost([rows[2], rows[3]], PRICES).usd, null);
+  const dash = buildDashboard({ now: NOW, accountDates: [], conversations: [], prices: PRICES, usage: rows.map((row) => ({ ...row, user_id: A, created_at: "2026-12-11T08:00:00Z" })) });
+  assert.deepEqual([dash.tiles.costUsd, dash.tiles.costCalls, dash.tiles.costUnknownCalls], [2, 4, 2]);
+  const page = read("app/admin/dashboard/page.tsx");
+  assert.match(page, /Nie znamy kosztu dla \$\{number\(unknown\)\} z \$\{number\(tiles\.costCalls\)\} wywołań/);
+  assert.match(page, /więc kwota ich nie zawiera/);
+});
+
+test("dostęp do danych dashboardu: konto spoza ADMIN_EMAILS i osoba niezalogowana nie dostają ani strony, ani żadnego odczytu danych", async () => {
+  // Bramka (admin-page.tsx) zwraca stronę odmowy albo przekierowanie PRZED odczytem; strona nie ma innej drogi do danych.
+  const shell = read("app/admin/admin-page.tsx");
+  assert.ok(shell.indexOf('redirect("/login")') < shell.indexOf("getAdminUser()"), "najpierw logowanie, potem lista administratorów");
+  assert.match(shell, /if \(admin\) return \{ admin \};[\s\S]*recordEvent\("brak dostępu"[\s\S]*denied:/);
+  for (const file of ["app/admin/dashboard/page.tsx", "app/admin/users/page.tsx"]) {
+    const page = read(file);
+    const lines = page.split("\n");
+    const gate = lines.findIndex((line) => line.includes("guardAdminPage("));
+    const returned = lines.findIndex((line, index) => index > gate && line.includes("if (gate.denied) return gate.denied;"));
+    assert.ok(gate > 0 && returned === gate + 1, `${file}: odmowa zwracana od razu po bramce`);
+    for (const dataCall of ["getSupabase()", "loadDashboard(", "loadUserRows(", "searchParams"]) {
+      const at = lines.findIndex((line, index) => index > returned && line.includes(dataCall));
+      const before = lines.findIndex((line, index) => index < returned && index > 12 && line.includes(dataCall));
+      assert.equal(before, -1, `${file}: ${dataCall} nie występuje przed bramką`);
+      assert.ok(at === -1 || at > returned);
+    }
+  }
+  // Jedyne miejsca, które czytają dane panelu: te dwie strony i akcja blokady (każda za bramką). Żaden endpoint API ani plik kliencki.
+  const readers: string[] = [];
+  for (const dir of ["app", "lib"]) {
+    for (const name of await readdir(dir, { recursive: true })) {
+      if (!/\.tsx?$/.test(name)) continue;
+      const source = await readFile(`${dir}/${name}`, "utf8");
+      if (/loadDashboard\(|loadUserRows\(|loadAccounts\(|from "\.\.\/(\.\.\/)*lib\/admin-data"/.test(source) && !name.endsWith("admin-data.ts")) readers.push(`${dir}/${name}`);
+    }
+  }
+  assert.deepEqual(readers.sort(), ["app/admin/dashboard/page.tsx", "app/admin/users/page.tsx"]);
+  assert.ok(!(await readdir("app/api", { recursive: true })).some((name) => /admin/i.test(name)), "brak endpointu API z danymi panelu");
+  // Przekierowanie niezalogowanych robi proxy dla każdego adresu /admin/... (także z parametrem ?okres=).
+  assert.doesNotMatch(read("lib/auth/proxy.ts"), /admin/i);
 });

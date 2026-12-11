@@ -58,8 +58,8 @@ async function rpcRows<T>(db: SupabaseClient, name: string, args?: Record<string
   return (data ?? []) as T[];
 }
 
-export async function loadDashboard(db: SupabaseClient, now: number = Date.now()) {
-  const since = windowStart(now);
+export async function loadDashboard(db: SupabaseClient, now: number = Date.now(), period: number = 7) {
+  const since = windowStart(now, period);
   const [accounts, usage, days, openRouter] = await Promise.all([
     loadAccounts(db),
     loadUsage(db, since),
@@ -73,6 +73,7 @@ export async function loadDashboard(db: SupabaseClient, now: number = Date.now()
     conversations: days ? days.map((row) => ({ day: String(row.day).slice(0, 10), n: Number(row.n) })) : null,
     // Ceny z OpenRouter, a ręczne wpisy z lib/model-prices.ts je nadpisują.
     prices: { ...(openRouter ?? {}), ...MODEL_PRICES },
+    period,
   });
 }
 

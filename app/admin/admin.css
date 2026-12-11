@@ -7,6 +7,16 @@
 .admin .tabs {
   margin-bottom: 16px;
 }
+.admin-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.admin-period .tabs,
+.admin-period .profile-hint {
+  margin: 0;
+}
 .admin-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -5,13 +5,16 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 // Wykresy dzień po dniu (Recharts działa w przeglądarce, więc to komponent kliencki). Dane liczy serwer i przekazuje tu gotowe liczby —
 // ten plik nie dotyka bazy ani klucza secret. Kolory to zmienne motywu aplikacji (jasny i ciemny).
 export type ChartData = {
+  period: number;
   labels: string[];
   newAccounts: number[] | null;
   activeUsers: number[];
   conversations: number[] | null;
-  tokens: number[];
+  inputTokens: number[];
+  outputTokens: number[];
   costUsd: (number | null)[];
   costMissing: string[];
+  costUnknownCalls: number;
 };
 
 const number = (value: unknown) => (typeof value === "number" ? value.toLocaleString("pl-PL") : "brak danych");
@@ -48,20 +51,23 @@ export default function Charts({ data }: { data: ChartData }) {
   const rows = data.labels.map((label, i) => ({
     label,
     short: label.replace(/^[^,]*,\s*/, ""), // na osi sama data (dd.mm), pełny opis z dniem tygodnia w dymku
-
     aktywni: data.activeUsers[i],
     nowe: data.newAccounts?.[i] ?? null,
     rozmowy: data.conversations?.[i] ?? null,
-    tokeny: data.tokens[i],
+    wejscie: data.inputTokens[i],
+    wyjscie: data.outputTokens[i],
     koszt: data.costUsd[i],
   }));
-  const allCostUnknown = data.costUsd.every((value) => value === null);
+  // 7 dni: podpisana każda doba; 30 dni: co piąta, żeby daty się nie nakładały (pełny opis dnia jest w dymku).
+  const xInterval = data.period > 7 ? 4 : 0;
+  // Nic nie policzone (same zera i „brak danych”), a są wywołania bez ceny: zamiast pustego wykresu piszemy, czego brakuje.
+  const allCostUnknown = data.costUsd.every((value) => !value);
   return (
     <div className="admin-charts">
       <Frame title="Użytkownicy" note="Aktywni (mieli wywołanie agenta) i nowe konta, dzień po dniu.">
         <BarChart data={rows} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={xInterval} tick={axis} stroke="var(--border)" />
           <YAxis allowDecimals={false} tick={axis} stroke="var(--border)" />
           <Tooltip formatter={number} {...tooltip} />
           <Legend wrapperStyle={{ color: "var(--muted)", fontSize: 12 }} />
@@ -77,26 +83,30 @@ export default function Charts({ data }: { data: ChartData }) {
       >
         <BarChart data={rows} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={xInterval} tick={axis} stroke="var(--border)" />
           <YAxis allowDecimals={false} tick={axis} stroke="var(--border)" />
           <Tooltip formatter={number} {...tooltip} />
           <Bar dataKey="rozmowy" name="Rozmowy" fill="var(--plasma)" radius={[4, 4, 0, 0]} />
         </BarChart>
       </Frame>
 
-      <Frame title="Tokeny" note="Suma tokenów wejścia i wyjścia, dzień po dniu (źródło: kafelek „Tokeny” wyżej).">
+      <Frame title="Tokeny" note="Tokeny wejściowe i wyjściowe, dzień po dniu (źródło: kafelek „Tokeny” wyżej).">
         <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={xInterval} tick={axis} stroke="var(--border)" />
           <YAxis tick={axis} stroke="var(--border)" />
           <Tooltip formatter={number} {...tooltip} />
-          <Bar dataKey="tokeny" name="Tokeny" fill="var(--ion)" radius={[4, 4, 0, 0]} />
+          <Legend wrapperStyle={{ color: "var(--muted)", fontSize: 12 }} />
+          <Bar dataKey="wejscie" name="Wejściowe" stackId="tokeny" fill="var(--ion)" />
+          <Bar dataKey="wyjscie" name="Wyjściowe" stackId="tokeny" fill="var(--plasma)" radius={[4, 4, 0, 0]} />
         </BarChart>
       </Frame>
 
       <Frame
         title="Koszty (szacunek)"
-        note="Szacunek z tokenów i cen modeli z OpenRouter (USD)."
+        note={`Szacunek z tokenów i cen modeli z OpenRouter (USD).${
+          data.costUnknownCalls > 0 ? ` Bez ${data.costUnknownCalls.toLocaleString("pl-PL")} wywołań, dla których nie znamy ceny.` : ""
+        }`}
         empty={
           allCostUnknown && data.costMissing.length
             ? `Brak danych: nie znaleziono ceny w OpenRouter dla modelu: ${data.costMissing.join(", ")}.`
@@ -105,7 +115,7 @@ export default function Charts({ data }: { data: ChartData }) {
       >
         <BarChart data={rows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="short" interval={0} tick={axis} stroke="var(--border)" />
+          <XAxis dataKey="short" interval={xInterval} tick={axis} stroke="var(--border)" />
           <YAxis tick={axis} stroke="var(--border)" />
           <Tooltip formatter={usd} {...tooltip} />
           <Bar dataKey="koszt" name="Koszt (szacunek)" fill="var(--solar)" radius={[4, 4, 0, 0]} />
