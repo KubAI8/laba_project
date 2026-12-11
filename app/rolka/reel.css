@@ -1,8 +1,9 @@
-/* Rolka /rolka (app/rolka/page.tsx): pionowy ekran 9:16 dopasowany do okna, 15 s animacji. Kolory, kroje i ruch jak na stronie
-   powitalnej: zmienne i klasy aplikacji (--text, --muted, --solar, .panel, .title), krzywa ruchu z landing.css. Żadnych własnych
-   kolorów. Rozmiary w jednostkach kontenera (cqw), więc napisy skalują się razem z ekranem.
-   Ruch: wyłącznie transform i opacity, tylko gdy system nie prosi o ograniczenie ruchu i przełącznik „Ruch” nie jest wyłączony
-   (html[data-motion="off"]). Bez ruchu widać od razu ostatnią planszę (nazwa, hasło, adres). */
+/* Rolka /rolka (app/rolka/page.tsx): pionowy ekran 9:16 dopasowany do okna, 15 s animacji. Kolory, kroje i krzywa ruchu jak na stronie
+   powitalnej: zmienne i klasy aplikacji (--text, --muted, --solar, .panel, .title). Żadnych własnych kolorów. Rozmiary w jednostkach
+   kontenera (cqw), więc napisy skalują się razem z ekranem.
+   Ruch: wyłącznie transform i opacity. Rolka gra ZAWSZE, także przy „Ogranicz ruch” w systemie i przy wyłączonym przełączniku „Ruch”
+   w aplikacji: jest po to, żeby ją nagrać, a nie czytać. Reguły ruchu mają `!important` i wyższą specyficzność, bo globals.css
+   i nexus.css wyłączają animacje wszystkim elementom naraz. */
 .reel {
   --reel-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   position: relative;
@@ -123,7 +124,6 @@
   font-size: 15cqw;
   letter-spacing: 0.22em;
   padding-left: 0.22em;
-  animation: none;
 }
 .reel-slogan {
   margin: 0;
@@ -167,12 +167,6 @@
   transform-origin: left;
 }
 
-/* Bez ruchu: tylko ostatnia plansza. Poprzednie są ukryte, ale zostają w kodzie strony. */
-.reel-problem,
-.reel-features {
-  display: none;
-}
-
 /* Kliknięcie w dowolne miejsce okna odtwarza od początku (przycisk też dla klawiatury: Tab, Enter, Spacja). */
 .reel-replay {
   position: fixed;
@@ -204,26 +198,23 @@
   pointer-events: none;
 }
 
-/* ——— Ruch: tylko gdy wolno ——— */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="off"]) .reel-problem,
-  html:not([data-motion="off"]) .reel-features {
-    display: flex;
-    animation: reel-scene var(--dur) linear var(--start) both;
-  }
-  /* Ostatnia plansza nie znika: jej elementy wchodzą po kolei i zostają. */
-  html:not([data-motion="off"]) .reel-name,
-  html:not([data-motion="off"]) .reel-slogan,
-  html:not([data-motion="off"]) .reel-cta,
-  html:not([data-motion="off"]) .reel-address {
-    animation: reel-in 0.8s var(--reel-ease) var(--at) both;
-  }
-  html:not([data-motion="off"]) .reel-card {
-    animation: reel-in 0.7s var(--reel-ease) var(--at) both;
-  }
-  html:not([data-motion="off"]) .reel-progress {
-    animation: reel-progress var(--total) linear both;
-  }
+/* ——— Ruch ——— */
+html .reel .reel-problem,
+html .reel .reel-features {
+  animation: reel-scene var(--dur) linear var(--start) both !important;
+}
+/* Ostatnia plansza nie znika: jej elementy wchodzą po kolei i zostają. */
+html .reel .reel-name,
+html .reel .reel-slogan,
+html .reel .reel-cta,
+html .reel .reel-address {
+  animation: reel-in 0.8s var(--reel-ease) var(--at) both !important;
+}
+html .reel .reel-card {
+  animation: reel-in 0.7s var(--reel-ease) var(--at) both !important;
+}
+html .reel .reel-progress {
+  animation: reel-progress var(--total) linear both !important;
 }
 
 @keyframes reel-scene {

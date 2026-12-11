@@ -71,26 +71,26 @@ test("wygląd: pionowy ekran 9:16 dopasowany do okna, bez własnych kolorów, je
   const page = read("app/rolka/page.tsx");
   assert.match(page, /className="title reel-name"/, "ten sam znak co w aplikacji");
   assert.match(page, /className="panel reel-card"/);
-  assert.match(css, /\.reel \.reel-name \{[^}]*animation: none;/, "gradient znaku nie faluje");
+  assert.doesNotMatch(css, /shimmer/, "gradient znaku nie faluje: znak tylko wchodzi (opacity, transform)");
 });
 
-test("ruch: tylko transform i opacity, wszystko w bloku ruchu i przy włączonym przełączniku; bez ruchu widać ostatnią planszę", () => {
+test("ruch: tylko transform i opacity, gra zawsze (także przy „Ogranicz ruch” i wyłączonym „Ruch”), mimo globalnych reguł z !important", () => {
   const css = read("app/rolka/reel.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
-  assert.ok(motionAt > 0);
-  const calm = css.slice(0, motionAt);
-  assert.ok(!/animation:(?!\s*none;)/.test(calm), "poza blokiem ruchu nic się nie animuje");
-  assert.match(calm, /\.reel-problem,\s*\.reel-features \{\s*display: none;/, "bez ruchu widać tylko ostatnią planszę");
-  const motion = css.slice(motionAt, css.indexOf("@keyframes"));
-  for (const rule of motion.match(/[^{}]+\{[^{}]*animation:[^{}]*\}/g) ?? []) {
-    assert.match(rule, /html:not\(\[data-motion="off"\]\)/, `animacja tylko przy włączonym ruchu: ${rule.trim().slice(0, 60)}`);
+  // Globalne reguły wyłączające animacje: `*` (specyficzność 0) oraz `html[data-motion="off"] *` (0,1,1) — rolka musi je przebić.
+  assert.match(read("app/globals.css"), /prefers-reduced-motion: reduce\) \{\s*\*,[\s\S]*?animation: none !important;/);
+  assert.match(read("app/nexus.css"), /html\[data-motion="off"\] \*,/);
+  for (const rule of css.match(/[^{}]+\{[^{}]*animation:[^{}]*\}/g) ?? []) {
+    assert.match(rule, /^\s*(html \.reel [.\w-]+,?\s*)+\{/, `selektor wyższy niż html[data-motion="off"] *: ${rule.trim().slice(0, 50)}`);
+    assert.match(rule, /animation:[^;]*!important;/, `animacja z !important: ${rule.trim().slice(0, 50)}`);
   }
+  assert.doesNotMatch(css, /prefers-reduced-motion|data-motion/, "rolka nie zależy od tych ustawień");
+  assert.doesNotMatch(css, /display: none/, "żadna plansza nie jest ukryta na stałe");
   for (const transition of css.match(/transition:[^;]+;/g) ?? []) assert.fail(`rolka nie używa transition: ${transition}`);
   for (const frames of css.match(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g) ?? []) {
     for (const property of frames.match(/([a-z-]+):/g) ?? []) assert.ok(["opacity:", "transform:"].includes(property), `${property} w ${frames.slice(0, 24)}`);
   }
-  assert.match(css, /animation: reel-scene var\(--dur\) linear var\(--start\) both;/, "czasy scen z lib/reel.ts");
-  assert.match(css, /animation: reel-progress var\(--total\) linear both;/, "pasek postępu trwa całe 15 s");
+  assert.match(css, /animation: reel-scene var\(--dur\) linear var\(--start\) both !important;/, "czasy scen z lib/reel.ts");
+  assert.match(css, /animation: reel-progress var\(--total\) linear both !important;/, "pasek postępu trwa całe 15 s");
 });
 
 test("odtwarzanie od początku: kliknięcie (przycisk) i klawisz R, pierwsze odtworzenie samo", () => {
