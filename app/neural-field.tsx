@@ -65,6 +65,8 @@ export default function NeuralField() {
     const maybeCanvas = canvasRef.current;
     const maybeContext = maybeCanvas?.getContext("2d");
     if (!maybeCanvas || !maybeContext) return;
+    // Strona powitalna (app/landing) ma własne, granatowe tło: tam nie rysujemy i nie zużywamy baterii.
+    if (document.querySelector("[data-landing]")) return;
     // Jawnie niepuste: zawężenie typu z powyższego warunku nie sięga do funkcji zadeklarowanych niżej.
     const canvas: HTMLCanvasElement = maybeCanvas;
     const g: CanvasRenderingContext2D = maybeContext;

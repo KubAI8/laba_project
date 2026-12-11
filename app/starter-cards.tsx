@@ -11,7 +11,7 @@ export default function StarterCards({ onPick, disabled }: { onPick: (prompt: st
         <button
           key={card.id}
           type="button"
-          className="starter-card"
+          className={card.featured ? "starter-card starter-card-featured" : "starter-card"}
           style={{ "--i": index } as CSSProperties}
           disabled={disabled}
           onClick={() => onPick(card.prompt)}

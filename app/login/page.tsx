@@ -13,5 +13,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const next = safeNextPath(params.next) ?? DEFAULT_AFTER_LOGIN;
   if (await getUser()) redirect(next);
   // ?blad= ustawia trasa /auth/callback po nieudanym albo anulowanym logowaniu przez Google. Pokazujemy tylko komunikat z naszej listy.
-  return <LoginForm next={next} oauthError={oauthErrorMessage(params.blad)} />;
+  // ?konto=nowe (przycisk „Zacznij za darmo” na stronie powitalnej) otwiera od razu zakładanie konta.
+  return <LoginForm next={next} oauthError={oauthErrorMessage(params.blad)} initialMode={params.konto === "nowe" ? "signup" : "login"} />;
 }

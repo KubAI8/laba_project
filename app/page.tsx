@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import type { UIMessage } from "ai";
-import { redirect } from "next/navigation";
 import { getUser } from "../lib/auth/user";
 import { getUserDb } from "../lib/auth/user-db";
 import { tomorrowWarsaw } from "../lib/travel";
@@ -11,6 +10,8 @@ import { answersFrom, onboardingFor } from "../lib/onboarding";
 import { countDocuments as countStoredDocuments } from "../lib/knowledge";
 import { bootLines, profileState } from "../lib/boot";
 import Chat from "./chat";
+import Landing from "./landing/landing";
+import { META } from "../lib/landing";
 
 async function countDocuments(supabase: ReturnType<typeof getSupabase>): Promise<number | null> {
   if (!supabase) return null;
@@ -22,10 +23,16 @@ async function countDocuments(supabase: ReturnType<typeof getSupabase>): Promise
   }
 }
 
-// Komponent serwerowy: decyzję „czat czy logowanie” podejmuje serwer, nie przeglądarka.
+// Tytuł i opis: niezalogowany widzi stronę powitalną produktu, zalogowany czat z dotychczasowym tytułem z layoutu („Agent”).
+export async function generateMetadata() {
+  return (await getUser()) ? {} : { title: META.title, description: META.description };
+}
+
+// Komponent serwerowy: decyzję „czat czy strona powitalna” podejmuje serwer, nie przeglądarka.
+// Niezalogowany dostaje stronę powitalną ZANIM cokolwiek zostanie odczytane z bazy (strona nie czyta bazy i nie woła modelu).
 // ?c=<id> otwiera wskazaną rozmowę (z /history); bez niego wraca ostatnia.
 export default async function Home({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
-  if (!(await getUser())) redirect("/login");
+  if (!(await getUser())) return <Landing />;
 
   const requested = (await searchParams).c;
   let conversationId: string | undefined;

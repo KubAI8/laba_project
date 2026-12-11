@@ -43,8 +43,10 @@ export async function updateSession(request: NextRequest) {
   const isLogin = path === "/login" || path.startsWith("/login/");
   // Logowanie przez Google (/auth/google, /auth/callback) dzieje się, zanim jest sesja: przekierowanie na /login przerwałoby wymianę kodu.
   const isAuthFlow = path === "/auth" || path.startsWith("/auth/");
+  // Strona powitalna: tylko dokładnie „/”. O tym, czy pokazać ją, czy czat, decyduje serwer w app/page.tsx (getUser), nie proxy.
+  const isLanding = path === "/";
 
-  if (!signedIn && !isApi && !isLogin && !isAuthFlow) {
+  if (!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding) {
     // Zapamiętujemy, dokąd chciał wejść; po zalogowaniu strona /login odesła go tam (tylko ścieżki wewnątrz aplikacji).
     const loginUrl = new URL("/login", request.url);
     const next = safeNextPath(path + request.nextUrl.search);

@@ -4,10 +4,15 @@ import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
 import { STARTER_CARDS } from "../lib/starter-cards.ts";
 import { MAX_IMAGE_PROMPT_LENGTH } from "../lib/images.ts";
+import { EXAMPLE_PROMPT } from "../lib/landing.ts";
 
 
-test("karty: cztery polecenia ze świata firmy, unikalne, z sigilem i tytułem, opis obrazu mieści się w limicie generatora", () => {
-  assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["cennik", "promocje", "zasady", "obraz"]);
+test("karty: przykład produktu na początku, potem cztery polecenia ze świata firmy, unikalne, z sigilem i tytułem, opis obrazu mieści się w limicie generatora", () => {
+  assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["plan-tygodnia", "cennik", "promocje", "zasady", "obraz"]);
+  const plan = STARTER_CARDS[0];
+  assert.equal(plan.prompt, EXAMPLE_PROMPT, "to samo pytanie co na stronie powitalnej");
+  assert.equal(plan.featured, true);
+  assert.equal(STARTER_CARDS.filter((card) => card.featured).length, 1, "wyróżniona jest tylko jedna karta");
   assert.equal(new Set(STARTER_CARDS.map((card) => card.id)).size, STARTER_CARDS.length);
   assert.equal(new Set(STARTER_CARDS.map((card) => card.prompt)).size, STARTER_CARDS.length);
   for (const card of STARTER_CARDS) {
@@ -37,6 +42,8 @@ test("style: dwie kolumny (jedna na telefonie), poświata po najechaniu i fokus,
   assert.match(css, /\.starter-cards \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.match(css, /@media \(max-width: 480px\) \{\s*\.starter-cards \{\s*grid-template-columns: minmax\(0, 1fr\);/);
   assert.match(css, /\.starter-card:focus-visible \{\s*outline: 2px solid var\(--focus\);/);
+  assert.match(css, /\.starter-card-featured \{\s*grid-column: 1 \/ -1;/, "przykład produktu na całą szerokość siatki");
+  assert.match(read("app/starter-cards.tsx"), /card\.featured \? "starter-card starter-card-featured" : "starter-card"/);
   assert.match(css, /\.starter-card-prompt \{[^}]*color: var\(--muted\);/, "szary tekst z tokenu o sprawdzonym kontraście");
   const motionAt = css.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.match(css.slice(motionAt), /\.starter-card \{\s*opacity: 0;\s*animation: starter-in 0\.45s ease forwards;\s*animation-delay: calc\(var\(--i\) \* 90ms\);/);

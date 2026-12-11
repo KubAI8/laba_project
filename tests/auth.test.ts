@@ -117,15 +117,17 @@ test("strony są dynamiczne: cookies() czytane pierwsze i poza try/catch, żeby 
   assert.ok(code.indexOf("await createClient()") < code.indexOf("try {"), "createClient() poza try/catch w getUser");
 });
 
-test("strony: każda poza /login przekierowuje niezalogowanego, zanim przeczyta dane", async () => {
+test("strony: każda poza /login przekierowuje niezalogowanego (a „/” pokazuje mu stronę powitalną), zanim przeczyta dane", async () => {
   for (const file of ["app/page.tsx", "app/dashboard/page.tsx", "app/history/page.tsx", "app/profile/page.tsx", "app/upload/page.tsx", "app/email-triage/page.tsx", "app/misje/page.tsx", "app/briefings/page.tsx"]) {
     const source = await readFile(file, "utf8");
     // Dwie równoważne formy: samo sprawdzenie albo zapamiętanie użytkownika (strona profilu potrzebuje jego e-maila do sekcji hasła).
+    // „/” zamiast przekierowania pokazuje niezalogowanemu stronę powitalną — też zanim cokolwiek przeczyta z bazy.
     const gate = Math.max(
       source.indexOf('if (!(await getUser())) redirect("/login");'),
+      file === "app/page.tsx" ? source.indexOf("if (!(await getUser())) return <Landing />;") : -1,
       source.indexOf('const user = await getUser();\n  if (!user) redirect("/login");'),
     );
-    assert.ok(gate > 0, `${file} przekierowuje na /login`);
+    assert.ok(gate > 0, `${file} przekierowuje na /login (albo „/” pokazuje stronę powitalną)`);
     for (const touch of ["getSupabase()", "getUserDb()", "loadProfile(", "readProfile(", "listDocuments(", "listConversations(", "listBriefings("]) {
       const at = source.indexOf(touch);
       assert.ok(at === -1 || at > gate, `${file}: ${touch} dopiero po sprawdzeniu użytkownika`);

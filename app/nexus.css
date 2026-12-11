@@ -733,6 +733,17 @@ html[data-boot="pending"] .boot {
   line-height: 1.4;
   color: var(--muted);
 }
+/* Karta z przykładem produktu („Plan tygodnia”, lib/starter-cards.ts): na całą szerokość, z obrysem w kolorze słońca, żeby było widać,
+   od czego zacząć. Reszta zachowania (najechanie, fokus, wjazd) jak u pozostałych kart. */
+.starter-card-featured {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--solar) 55%, transparent);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--solar) 14%, transparent), transparent 60%);
+}
+.starter-card-featured .starter-card-prompt {
+  color: var(--text);
+  font-size: 14px;
+}
 .starter-card-hint {
   font-family: var(--mono);
   font-size: 10px;

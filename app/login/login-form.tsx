@@ -13,9 +13,17 @@ import { motionDisabled } from "../../lib/motion";
 
 type Mode = "login" | "signup";
 
-export default function LoginForm({ next = DEFAULT_AFTER_LOGIN, oauthError = null }: { next?: string; oauthError?: string | null }) {
+export default function LoginForm({
+  next = DEFAULT_AFTER_LOGIN,
+  oauthError = null,
+  initialMode = "login",
+}: {
+  next?: string;
+  oauthError?: string | null;
+  initialMode?: Mode;
+}) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isBusy, setIsBusy] = useState(false);
