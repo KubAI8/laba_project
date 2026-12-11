@@ -17,5 +17,5 @@ export const STARTER_CARDS: StarterCard[] = [
   },
   { id: "pamiec", sigil: "◍", title: "Godziny pracy", prompt: "Pracuję od 9 do 17, a w środy mam zajęcia od 18 do 20. Zapamiętaj to." },
   { id: "swieta", sigil: "◈", title: "Wolne dni", prompt: "Czy w przyszłym tygodniu wypada jakieś święto?" },
-  { id: "notatka", sigil: "▣", title: "Zapisz plan", prompt: "Zapisz ten plan w notatkach.", hint: "po ułożeniu planu" },
+  { id: "notatki", sigil: "▣", title: "Notatki", prompt: "Pokaż moje notatki." },
 ];

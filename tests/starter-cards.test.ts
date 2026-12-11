@@ -7,7 +7,7 @@ import { EXAMPLE_PROMPT } from "../lib/landing.ts";
 
 
 test("karty: przykład produktu na początku, potem cztery polecenia „Plan Tygodnia”, unikalne, z sigilem i tytułem, bez dawnych kart firmowych", () => {
-  assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["plan-tygodnia", "lista", "pamiec", "swieta", "notatka"]);
+  assert.deepEqual(STARTER_CARDS.map((card) => card.id), ["plan-tygodnia", "lista", "pamiec", "swieta", "notatki"]);
   const plan = STARTER_CARDS[0];
   assert.equal(plan.prompt, EXAMPLE_PROMPT, "to samo pytanie co na stronie powitalnej");
   assert.equal(plan.featured, true);

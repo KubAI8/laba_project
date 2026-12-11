@@ -118,6 +118,15 @@ html::before {
   font-size: 0.8em;
   letter-spacing: 0;
 }
+/* „PLAN TYGODNIA” jest dłuższe niż dawne „AGENT”: na telefonie mniejsze i ciaśniej, żeby nie łamało się na dwie linie. */
+@media (max-width: 600px) {
+  .header .title,
+  .login .title {
+    font-size: 1.3rem;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+  }
+}
 
 /* Panele: szklane, z narożnikami HUD (8 cienkich linii w tle, które nie przewijają się z treścią) i chłodną poświatą. */
 .panel {
