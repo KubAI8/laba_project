@@ -11,7 +11,10 @@ export const REEL_SCENES = {
 } as const;
 
 // Trzy funkcje wchodzą jedna po drugiej, co 2 s, zaczynając chwilę po początku sceny.
-export const FEATURE_FIRST = 3.4;
+// Wyjście sceny trwa krótko (0,35 s), żeby następna wchodziła od razu; wejścia są szybkie (0,4–0,5 s) i ustawione w reel.css.
+export const SCENE_OUT = 0.35;
+
+export const FEATURE_FIRST = 3.3;
 export const FEATURE_STEP = 2;
 
 // Sigile funkcji — te same znaki co w aplikacji: ▤ baza wiedzy (krok narzędzia), Σ policzCene, ☰ Triage (menu).

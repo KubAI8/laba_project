@@ -30,9 +30,9 @@ test("czas: sceny 0–3, 3–10, 10–15 s następują bezpośrednio po sobie i 
   assert.deepEqual([final.start, final.end], [10, 15]);
   // Trzy funkcje wchodzą jedna po drugiej, wszystkie w scenie funkcji.
   const times = FEATURES.map((_, index) => FEATURE_FIRST + index * FEATURE_STEP);
-  assert.deepEqual(times, [3.4, 5.4, 7.4]);
+  assert.deepEqual(times, [3.3, 5.3, 7.3]);
   assert.ok(times.every((time, index) => time >= features.start && time < features.end && (index === 0 || time > times[index - 1])));
-  assert.equal(seconds(3.4), "3.4s");
+  assert.equal(seconds(3.3), "3.3s");
   assert.equal(FEATURES.length, 3);
   for (const feature of FEATURES) assert.ok(FEATURE_SIGILS[feature.id], feature.id);
 });
@@ -80,16 +80,18 @@ test("ruch: tylko transform i opacity, gra zawsze (także przy „Ogranicz ruch�
   assert.match(read("app/globals.css"), /prefers-reduced-motion: reduce\) \{\s*\*,[\s\S]*?animation: none !important;/);
   assert.match(read("app/nexus.css"), /html\[data-motion="off"\] \*,/);
   for (const rule of css.match(/[^{}]+\{[^{}]*animation:[^{}]*\}/g) ?? []) {
-    assert.match(rule, /^\s*(html \.reel [.\w-]+,?\s*)+\{/, `selektor wyższy niż html[data-motion="off"] *: ${rule.trim().slice(0, 50)}`);
+    assert.match(rule, /^\s*(html \.reel [.\w: -]+,?\s*)+\{/, `selektor wyższy niż html[data-motion="off"] *: ${rule.trim().slice(0, 50)}`);
     assert.match(rule, /animation:[^;]*!important;/, `animacja z !important: ${rule.trim().slice(0, 50)}`);
   }
   assert.doesNotMatch(css, /prefers-reduced-motion|data-motion/, "rolka nie zależy od tych ustawień");
   assert.doesNotMatch(css, /display: none/, "żadna plansza nie jest ukryta na stałe");
+  assert.doesNotMatch(css, /!important\s*,/, "!important stoi na końcu deklaracji, nie w środku listy animacji");
   for (const transition of css.match(/transition:[^;]+;/g) ?? []) assert.fail(`rolka nie używa transition: ${transition}`);
   for (const frames of css.match(/@keyframes [\w-]+ \{[\s\S]*?\n\}/g) ?? []) {
     for (const property of frames.match(/([a-z-]+):/g) ?? []) assert.ok(["opacity:", "transform:"].includes(property), `${property} w ${frames.slice(0, 24)}`);
   }
-  assert.match(css, /animation: reel-scene var\(--dur\) linear var\(--start\) both !important;/, "czasy scen z lib/reel.ts");
+  assert.match(css, /reel-scene-in 0\.45s var\(--reel-ease\) var\(--start\) both,/, "wejście sceny o czasie z lib/reel.ts");
+  assert.match(css, /reel-scene-out 0\.35s ease-in var\(--out\) forwards !important/, "szybkie wyjście, żeby następna scena wchodziła od razu");
   assert.match(css, /animation: reel-progress var\(--total\) linear both !important;/, "pasek postępu trwa całe 15 s");
 });
 

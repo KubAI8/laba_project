@@ -35,6 +35,27 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 
+/* Głębia: dwie duże, miękkie poświaty za treścią powoli dryfują przez całe 15 s (tylko transform), a treść wchodzi przed nimi. */
+.reel-stage::before,
+.reel-stage::after {
+  content: "";
+  position: absolute;
+  width: 120%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.reel-stage::before {
+  top: -35%;
+  left: -45%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--solar) 16%, transparent), transparent 62%);
+}
+.reel-stage::after {
+  right: -50%;
+  bottom: -40%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ion) 18%, transparent), transparent 62%);
+}
+
 .reel-scene {
   position: absolute;
   inset: 0;
@@ -201,38 +222,88 @@
 /* ——— Ruch ——— */
 html .reel .reel-problem,
 html .reel .reel-features {
-  animation: reel-scene var(--dur) linear var(--start) both !important;
+  animation:
+    reel-scene-in 0.45s var(--reel-ease) var(--start) both,
+    reel-scene-out 0.35s ease-in var(--out) forwards !important;
 }
 /* Ostatnia plansza nie znika: jej elementy wchodzą po kolei i zostają. */
 html .reel .reel-name,
 html .reel .reel-slogan,
 html .reel .reel-cta,
 html .reel .reel-address {
-  animation: reel-in 0.8s var(--reel-ease) var(--at) both !important;
+  animation: reel-in 0.5s var(--reel-ease) var(--at) both !important;
 }
+/* Karty: wjeżdżają z lekkim powiększeniem, a znak wyskakuje chwilę po nich. */
 html .reel .reel-card {
-  animation: reel-in 0.7s var(--reel-ease) var(--at) both !important;
+  animation: reel-card 0.45s var(--reel-ease) var(--at) both !important;
+}
+html .reel .reel-card .reel-sigil {
+  animation: reel-pop 0.45s var(--reel-ease) calc(var(--at) + 0.12s) both !important;
 }
 html .reel .reel-progress {
   animation: reel-progress var(--total) linear both !important;
 }
+html .reel .reel-stage::before {
+  animation: reel-drift-a var(--total) ease-in-out both !important;
+}
+html .reel .reel-stage::after {
+  animation: reel-drift-b var(--total) ease-in-out both !important;
+}
 
-@keyframes reel-scene {
-  0% {
+@keyframes reel-scene-in {
+  from {
     opacity: 0;
-    transform: translateY(4%);
+    transform: translateY(6%) scale(0.97);
   }
-  8% {
+  to {
     opacity: 1;
     transform: none;
   }
-  92% {
+}
+@keyframes reel-scene-out {
+  from {
     opacity: 1;
     transform: none;
   }
-  100% {
+  to {
     opacity: 0;
-    transform: translateY(-4%);
+    transform: translateY(-4%) scale(1.02);
+  }
+}
+@keyframes reel-card {
+  from {
+    opacity: 0;
+    transform: translateY(14%) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reel-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reel-drift-a {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(30%, 22%, 0);
+  }
+}
+@keyframes reel-drift-b {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-26%, -20%, 0);
   }
 }
 @keyframes reel-in {

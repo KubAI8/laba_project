@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CLOSING, FEATURES, HERO, PRODUCT_NAME, PROBLEM } from "../../lib/landing";
-import { FEATURE_FIRST, FEATURE_SIGILS, FEATURE_STEP, REEL_SCENES, REEL_SECONDS, seconds, siteLabel } from "../../lib/reel";
+import { FEATURE_FIRST, FEATURE_SIGILS, FEATURE_STEP, REEL_SCENES, REEL_SECONDS, SCENE_OUT, seconds, siteLabel } from "../../lib/reel";
 import { vars } from "../landing/vars";
 import ReelPlayer from "./reel-player";
 import "./reel.css";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function ReelPage() {
   const address = siteLabel(process.env.NEXT_PUBLIC_SITE_URL);
   const { problem, features, final } = REEL_SCENES;
-  const scene = (start: number, end: number) => vars({ "--start": seconds(start), "--dur": seconds(end - start) });
+  const scene = (start: number, end: number) => vars({ "--start": seconds(start), "--out": seconds(end - SCENE_OUT) });
   return (
     <main className="reel" style={vars({ "--total": seconds(REEL_SECONDS) })}>
       <ReelPlayer>
