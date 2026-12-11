@@ -52,7 +52,7 @@ export const FEATURES: Feature[] = [
   {
     id: "wycena",
     title: "Wyceny policzone, nie zgadnięte",
-    text: "Cenę i stawkę VAT bierze z cennika, a netto, VAT i brutto liczy narzędziem.",
+    text: "Cenę i stawkę VAT bierze z cennika, a kwoty liczy narzędziem. Gdy w cenniku nie ma stawki VAT, nie zgaduje jej i podaje tylko to, co w nim jest.",
   },
   {
     id: "triage",

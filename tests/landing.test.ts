@@ -53,6 +53,9 @@ test("treść ma pokrycie w kodzie: baza wiedzy, policzCene, Triage do 10 maili,
   const agent = read("app/api/agent/route.ts");
   assert.match(agent, /searchKnowledge: createKnowledgeTool\(/);
   assert.match(agent, /policzCene/);
+  const { AGENT_INSTRUCTIONS } = await import("../lib/chat-instructions.ts");
+  assert.match(AGENT_INSTRUCTIONS, /Gdy bazie nie ma stawki VAT, pomiń stawkaVatProc/);
+  assert.match(FEATURES.find((feature) => feature.id === "wycena")!.text, /Gdy w cenniku nie ma stawki VAT, nie zgaduje jej/, "strona nie obiecuje rozbicia na netto i VAT, gdy bazie brakuje stawki");
   const { AGENT_RULES } = await import("../lib/agent-rules.ts");
   assert.match(AGENT_RULES, /Przygotowujesz wyłącznie szkic\. Nie wysyłasz wiadomości/);
   assert.match(AGENT_RULES, /Nie obiecujesz działań ani wyników \(zwrotu, terminu, rabatu/);
