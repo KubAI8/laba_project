@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
-import { CLOSING, CTA_LABEL, FEATURES, HERO, PRODUCT_NAME, PROBLEM, type Feature } from "../../lib/landing";
+import { CLOSING, CTA_LABEL, FEATURES, HERO, PRODUCT_NAME, PROBLEM, SIGNUP_HREF, type Feature } from "../../lib/landing";
 import { FEATURE_SIGILS, REEL_SCENES, REEL_SECONDS, SCENE_OUT, seconds, siteLabel, slideTimes } from "../../lib/reel";
 import { vars } from "../landing/vars";
 import ReelPlayer from "./reel-player";
@@ -152,9 +152,9 @@ export default function ReelPage() {
             <p className="reel-cta reel-item" style={k(2)}>
               {CLOSING.text}
             </p>
-            <span className="btn reel-pill reel-item" style={k(3)}>
+            <a className="btn reel-pill reel-item" href={SIGNUP_HREF} style={k(3)}>
               {CTA_LABEL} <span aria-hidden="true">→</span>
-            </span>
+            </a>
             {address && (
               <p className="reel-address reel-item" style={k(4)}>
                 {address}

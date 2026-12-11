@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read } from "./helpers.ts";
-import { CLOSING, FEATURES, HERO, PROBLEM } from "../lib/landing.ts";
+import { CLOSING, FEATURES, HERO, PROBLEM, SIGNUP_HREF } from "../lib/landing.ts";
 import { FEATURE_SIGILS, REEL_SCENES, REEL_SECONDS, SCENE_OUT, seconds, siteLabel, slideTimes } from "../lib/reel.ts";
 
 test("dostęp: bez logowania przechodzi tylko dokładnie „/rolka”, reszta zasad bez zmian", () => {
@@ -110,5 +110,10 @@ test("odtwarzanie od początku: kliknięcie (przycisk) i klawisz R, pierwsze odt
   assert.match(player, /event\.key\.toLowerCase\(\) !== "r"/);
   assert.match(player, /event\.metaKey \|\| event\.ctrlKey \|\| event\.altKey/, "Cmd+R (odśwież) nie jest przechwytywane");
   assert.match(player, /<button type="button" className="reel-replay" onClick=\{replay\}>/);
+  assert.match(player, /closest\("a"\)\) replay\(\)/, "kliknięcie linku nie odtwarza od nowa");
+  // „Zacznij za darmo” to prawdziwy link do rejestracji (tak samo jak na stronie powitalnej) i leży nad przyciskiem odtwarzania.
+  assert.match(read("app/rolka/page.tsx"), /<a className="btn reel-pill reel-item" href=\{SIGNUP_HREF\}/);
+  assert.equal(SIGNUP_HREF, "/login?konto=nowe");
+  assert.match(read("app/rolka/reel.css"), /\.reel-frame \{\s*position: relative;\s*z-index: 1;/);
   assert.doesNotMatch(player, /useEffect\([^)]*setRun\(/, "bez automatycznego restartu w pętli");
 });

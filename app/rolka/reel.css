@@ -20,6 +20,8 @@
 
 /* Ekran 9:16: szerokość to mniejsza z szerokości okna i wysokości okna (bez paska podpowiedzi) przeliczonej na 9:16. */
 .reel-frame {
+  position: relative;
+  z-index: 1; /* nad przezroczystym przyciskiem odtwarzania, żeby link w ekranie był klikalny */
   width: min(100vw, calc((100svh - 2.6rem) * 9 / 16));
 }
 .reel-stage {
@@ -286,6 +288,7 @@
 }
 .reel-pill {
   margin-top: 2cqw;
+  text-decoration: none;
   padding: 3cqw 7cqw;
   border-radius: 3cqw;
   font-size: 5.4cqw;

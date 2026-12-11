@@ -19,7 +19,14 @@ export default function ReelPlayer({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="reel-frame" key={run}>
+      {/* Kliknięcie ekranu odtwarza od początku, ale link „Zacznij za darmo” przechodzi do rejestracji (nie przechwytujemy kliknięcia w <a>). */}
+      <div
+        className="reel-frame"
+        key={run}
+        onClick={(event) => {
+          if (!(event.target as HTMLElement).closest("a")) replay();
+        }}
+      >
         {children}
       </div>
       <button type="button" className="reel-replay" onClick={replay}>
