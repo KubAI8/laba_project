@@ -11,7 +11,7 @@ import { useIsAdmin } from "./admin-context";
 import { logout, openCommandPalette } from "./actions";
 import { usePaletteShortcut } from "./palette-shortcut";
 
-export type NavPage = "chat" | "history" | "profile" | "upload" | "triage" | "misje" | "briefings" | "security";
+export type NavPage = "chat" | "history" | "profile" | "upload" | "triage" | "misje" | "briefings" | "panel";
 
 // Dwa poziomy nawigacji. Poziom 1 to ten dok: wyłącznie STRONY aplikacji. Poziom 2 to tryby pracy wewnątrz czatu
 // (Rozmowa, Analiza wiadomości, Podróż) — zakładki w chat.tsx. Dlatego tryb nazywa się „Rozmowa”, a nie „Czat”.
@@ -22,10 +22,10 @@ const LINKS: { page: NavPage; href: string; label: string; icon: string; title: 
   { page: "triage", href: "/email-triage", label: "Triage", icon: "☰", title: "Posortuj maile i przygotuj szkice odpowiedzi" },
   { page: "misje", href: "/misje", label: "Misje", icon: "◎", title: "Zadania, które agent wykonuje od początku do końca" },
   { page: "briefings", href: "/briefings", label: "Briefingi", icon: "☼", title: "Poranne briefingi i notatki z webhooka" },
-  { page: "security", href: "/admin/security", label: "Bezpieczeństwo", icon: "⛨", title: "Zdarzenia bezpieczeństwa i zużycie tokenów" },
+  { page: "panel", href: "/admin/dashboard", label: "Panel", icon: "⛨", title: "Panel administratora: wykresy, użytkownicy, bezpieczeństwo" },
 ];
 // Te pozycje widzi tylko administrator (a serwer i tak sprawdza to na każdej z tych stron).
-const ADMIN_ONLY: NavPage[] = ["upload", "security"];
+const ADMIN_ONLY: NavPage[] = ["upload", "panel"];
 // Profil nie jest zwykłą pozycją doku: prowadzi do niego chip z avatarem i imieniem zalogowanej osoby (ProfileChip niżej).
 
 // Menu „⚙”: narzędzia konta, a nie nawigacja — motyw i wylogowanie. Zamyka się po kliknięciu poza menu i klawiszem Escape.

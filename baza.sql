@@ -56,3 +56,34 @@ alter table public.api_usage enable row level security;
 alter table public.security_events enable row level security;
 grant all on table public.api_usage to service_role;
 grant all on table public.security_events to service_role;
+
+-- Panel administratora (/admin/dashboard, /admin/users): LICZBY rozmów, bez ich treści. Rozmowy mają RLS „tylko własne”, więc klucz secret
+-- nie czyta ich bezpośrednio (AGENTS.md); zamiast tego dwie funkcje zwracają same liczby. Działają jako właściciel tabel (security definer),
+-- a wywołać je może wyłącznie service_role (klucz secret po stronie serwera). Dzień liczymy w czasie polskim.
+create or replace function public.admin_conversation_days(since timestamptz)
+returns table (user_id uuid, day date, n bigint)
+language sql
+security definer
+set search_path = ''
+as $$
+  select c.user_id, (c.created_at at time zone 'Europe/Warsaw')::date as day, count(*) as n
+  from public.conversations c
+  where c.created_at >= since
+  group by c.user_id, day;
+$$;
+
+create or replace function public.admin_conversation_totals()
+returns table (user_id uuid, n bigint)
+language sql
+security definer
+set search_path = ''
+as $$
+  select c.user_id, count(*) as n
+  from public.conversations c
+  group by c.user_id;
+$$;
+
+revoke all on function public.admin_conversation_days(timestamptz) from public, anon, authenticated;
+revoke all on function public.admin_conversation_totals() from public, anon, authenticated;
+grant execute on function public.admin_conversation_days(timestamptz) to service_role;
+grant execute on function public.admin_conversation_totals() to service_role;

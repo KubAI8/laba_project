@@ -7,6 +7,8 @@ import { loadSecurityReport } from "../../../lib/security-report";
 import { formatWarsaw } from "../../../lib/warsaw-time";
 import { DailyCostCounter } from "../../cost";
 import SiteNav from "../../site-nav";
+import AdminNav from "../admin-nav";
+import "../admin.css";
 
 // Panel bezpieczeństwa: tylko administrator. Sprawdzenie jest tutaj, na serwerze, PRZED odczytem czegokolwiek.
 export default async function SecurityPage() {
@@ -18,14 +20,16 @@ export default async function SecurityPage() {
         <h1 className="title">Bezpieczeństwo</h1>
         <DailyCostCounter />
       </div>
-      <SiteNav current="security" />
+      <SiteNav current="panel" />
     </div>
   );
+  const adminNav = <AdminNav current="security" />;
   if (!isAdminEmail(user.email)) {
     await recordEvent("brak dostępu", "wejście na stronę /admin/security");
     return (
-      <main className="app">
+      <main className="app admin">
         {header}
+        {adminNav}
         <div className="panel">
           <p className="error">Brak dostępu. Tę stronę widzi tylko administrator.</p>
         </div>
@@ -42,8 +46,9 @@ export default async function SecurityPage() {
     : null;
 
   return (
-    <main className="app">
+    <main className="app admin">
       {header}
+      {adminNav}
       {!report ? (
         <div className="panel">
           <p className="error">Nie udało się odczytać danych. Odśwież stronę za chwilę.</p>

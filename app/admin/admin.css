@@ -1,0 +1,131 @@
+/* Panel administratora (/admin/dashboard, /admin/users): tylko układ. Kolory, kroje i panele z aplikacji (--text, --muted, --border,
+   --solar, .panel, .btn, .input). Charakter jak strona powitalna i czat: spokojnie, rzeczowo, dużo wolnego miejsca. */
+.admin .tabs {
+  margin-bottom: 16px;
+}
+.admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0 18px;
+}
+/* Globalna reguła „.panel + .panel” dodaje odstęp nad kolejnym panelem; w siatce odstępy robi gap. */
+.admin .admin-tiles > .panel,
+.admin .admin-charts > .panel {
+  margin: 0;
+}
+.admin-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.admin-tile .profile-hint {
+  margin: 0;
+  line-height: 1.45;
+}
+.admin-tile-label {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.admin-tile-value {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.admin-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.admin-chart h2 {
+  margin: 0 0 4px;
+}
+.admin-chart-box {
+  min-width: 0;
+  margin-top: 8px;
+}
+.admin-empty {
+  margin: 28px 0 12px;
+  color: var(--muted);
+}
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+.admin-field {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 14rem;
+}
+/* Tabela przewija się w poziomie (na telefonie), a nie wychodzi poza ekran. */
+.admin-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.admin-table {
+  width: 100%;
+  min-width: 56rem;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.admin-table th,
+.admin-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.admin-table thead th {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.admin-table tbody th {
+  font-weight: 600;
+}
+.admin-table tbody tr:last-child th,
+.admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.admin-state {
+  display: inline-block;
+  padding: 1px 10px;
+  border: 1px solid var(--ion);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.admin-state[data-blocked="true"] {
+  border-color: var(--danger);
+}
+@media (max-width: 900px) {
+  .admin-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .admin-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

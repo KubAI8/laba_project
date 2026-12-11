@@ -8,9 +8,25 @@ export type EventKind =
   | "zatrzymana odpowiedź"
   | "limit godzinowy"
   | "limit dzienny"
-  | "brak dostępu";
+  | "brak dostępu"
+  | "zablokowane konto"
+  | "konto zablokowane"
+  | "konto odblokowane";
 
 export const LIMIT_KINDS: EventKind[] = ["limit godzinowy", "limit dzienny"];
+// Zdarzenia, które powtarzają się seriami (wiele zapytań naraz): zapisujemy najwyżej jedno na 10 minut na osobę i rodzaj.
+// Próba zablokowanego konta jest tu, ale nie w LIMIT_KINDS — alerty limitów w panelu bezpieczeństwa dotyczą tylko limitów.
+const REPEAT_KINDS: EventKind[] = [...LIMIT_KINDS, "zablokowane konto"];
+// „Zablokowane próby” w tabeli użytkowników: to, co system odrzucił. Ręczna blokada i odblokowanie konta (wpisy administratora) nie wchodzą.
+export const BLOCKED_ATTEMPT_KINDS: EventKind[] = [
+  "odrzucone wejście",
+  "odrzucony dokument",
+  "zatrzymana odpowiedź",
+  "limit godzinowy",
+  "limit dzienny",
+  "brak dostępu",
+  "zablokowane konto",
+];
 const LIMIT_REPEAT_MS = 10 * 60 * 1000;
 
 // Przekroczenia limitów zapisywane właśnie teraz — żeby seria zapytań naraz nie dała serii wpisów.
@@ -25,7 +41,7 @@ export async function logSecurityEvent(
   now: number = Date.now(),
 ): Promise<void> {
   if (!db) return;
-  const isLimit = LIMIT_KINDS.includes(kind);
+  const isLimit = REPEAT_KINDS.includes(kind);
   const key = `${caller?.id}:${kind}`;
   if (isLimit) {
     if (writing.has(key)) return;

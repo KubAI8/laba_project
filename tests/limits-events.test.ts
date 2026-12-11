@@ -170,5 +170,5 @@ test("panel i link: administrator sprawdzany na serwerze przed odczytem danych",
   const check = page.indexOf("!isAdminEmail(user.email)");
   assert.ok(check > 0 && check < page.indexOf("getSupabase()", check) && check < page.indexOf("loadSecurityReport(db)"));
   assert.match(page, /recordEvent\("brak dostępu"/);
-  assert.match(await readFile("app/site-nav.tsx", "utf8"), /ADMIN_ONLY: NavPage\[\] = \["upload", "security"\]/);
+  assert.match(await readFile("app/site-nav.tsx", "utf8"), /ADMIN_ONLY: NavPage\[\] = \["upload", "panel"\]/);
 });

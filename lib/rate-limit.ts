@@ -25,9 +25,27 @@ export function dailyTokenLimit(value: string | undefined = process.env.DAILY_TO
 }
 
 export type Caller = { id: string; email: string | null };
+
+export const ACCOUNT_BLOCKED_MESSAGE = "To konto zostało zablokowane przez administratora.";
+
+// Blokada konta (panel /admin/users, Supabase Auth: banned_until) ma działać od razu, a sama sesja jeszcze przez jakiś czas jest
+// ważna (token odświeża się najpóźniej po godzinie). Dlatego przed każdym wywołaniem modelu pytamy Auth o stan konta.
+// Gdy Auth nie odpowie, nie zamykamy wszystkim dostępu: blokadę i tak wyegzekwuje Supabase przy odświeżeniu sesji.
+export async function accountBlocked(db: SupabaseClient, userId: string, now: number = Date.now()): Promise<boolean> {
+  if (!db.auth?.admin?.getUserById) return false;
+  try {
+    const { data, error } = await db.auth.admin.getUserById(userId);
+    if (error) throw error;
+    const until = data.user?.banned_until;
+    return !!until && Date.parse(until) > now;
+  } catch (error) {
+    console.warn("Nie udało się sprawdzić blokady konta:", error);
+    return false;
+  }
+}
 export type Quota =
   | { ok: true; usageId?: number }
-  | { ok: false; status: 429 | 503; message: string; retryAfterSeconds?: number; kind?: "limit godzinowy" | "limit dzienny" };
+  | { ok: false; status: 403 | 429 | 503; message: string; retryAfterSeconds?: number; kind?: "limit godzinowy" | "limit dzienny" | "zablokowane konto" };
 
 const unavailable: Quota = { ok: false, status: 503, message: LIMIT_UNAVAILABLE_MESSAGE };
 
@@ -64,6 +82,9 @@ export async function consumeQuota(
 ): Promise<Quota> {
   if (!db || !caller) return unavailable;
   try {
+    if (await accountBlocked(db, caller.id, now)) {
+      return { ok: false, status: 403, kind: "zablokowane konto", message: ACCOUNT_BLOCKED_MESSAGE };
+    }
     if ((await tokensToday(db, caller.id, now)) >= dailyLimit) {
       const { minutes, text } = untilReset(now);
       return {

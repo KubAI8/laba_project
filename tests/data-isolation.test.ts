@@ -89,7 +89,9 @@ test("aplikacja nigdy nie zna ani nie wysyła user_id (wypełnia go baza), a to�
   // Wyjątek: tabele api_usage i security_events są bez polityk i obsługuje je klucz secret, więc tylko te pliki
   // same podają user_id (ze zweryfikowanej sesji).
   const limiter = join("lib", "rate-limit.ts");
-  const secretTables = [limiter, join("lib", "security-events.ts"), join("lib", "security-report.ts")];
+  // Panel administratora (tylko serwer, po sprawdzeniu ADMIN_EMAILS) czyta te same tabele i Auth kluczem secret, więc też podaje user_id.
+  const adminModules = [join("lib", "admin-data.ts"), join("lib", "admin-stats.ts"), join("lib", "admin-users.ts")];
+  const secretTables = [limiter, join("lib", "security-events.ts"), join("lib", "security-report.ts"), ...adminModules];
   for (const file of files.filter((file) => !secretTables.includes(file))) {
     assert.doesNotMatch(await code(file), /user_id|userId/, `${file} nie operuje identyfikatorem użytkownika`);
   }
