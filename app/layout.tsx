@@ -34,8 +34,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: META.title, description: META.description },
 };
 
-// Kolor paska przeglądarki w telefonie: ciemne tło (jak w manifeście), bez wpływu na motyw strony.
-export const viewport: Viewport = { themeColor: BRAND.bg };
+// Kolor paska przeglądarki w telefonie: ciemne tło (jak w manifeście) przy ciemnym trybie systemu, jasne tło strony przy jasnym.
+// Przełącznik motywu w aplikacji tego nie zmienia (przeglądarka czyta tylko tryb systemu).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: BRAND.lightBg },
+    { media: "(prefers-color-scheme: dark)", color: BRAND.bg },
+  ],
+};
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const isAdmin = isAdminEmail((await getUser())?.email);

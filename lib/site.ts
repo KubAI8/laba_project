@@ -13,4 +13,4 @@ export function siteUrl(value: string | undefined): URL | null {
 
 // Kolory marki (ciemny motyw NEXUS 2100, jak w app/nexus.css): tło, cyjan, fiolet, złoto, tekst. Do ikon, obrazu podglądu i manifestu,
 // gdzie nie ma zmiennych CSS. Jeśli zmieniasz paletę w nexus.css, zmień i tutaj (pilnuje tego tests/brand.test.ts).
-export const BRAND = { bg: "#04050c", ion: "#5ef2ff", plasma: "#b86bff", solar: "#ffd36b", text: "#f1eef8", muted: "#a49bbd" } as const;
+export const BRAND = { bg: "#04050c", ion: "#5ef2ff", plasma: "#b86bff", solar: "#ffd36b", text: "#f1eef8", muted: "#a49bbd", lightBg: "#e6dff6" } as const;

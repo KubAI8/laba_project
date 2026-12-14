@@ -384,7 +384,7 @@
   color: var(--border);
 }
 .pt-straight {
-  color: var(--solar);
+  color: var(--warn);
 }
 .pt-compare-arrow {
   display: grid;
@@ -395,7 +395,7 @@
   border: 1px solid var(--pt-accent-line);
   border-radius: 50%;
   background: var(--surface);
-  color: var(--solar);
+  color: var(--warn);
 }
 .pt-compare-arrow svg {
   width: 24px;
@@ -511,7 +511,7 @@
   font-size: 0.78rem;
 }
 .pt-tool-sigil {
-  color: var(--solar);
+  color: var(--warn);
 }
 .pt-price-row {
   display: grid;

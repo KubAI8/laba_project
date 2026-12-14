@@ -297,12 +297,14 @@ html::before {
 .answer-flag > span {
   color: var(--ion);
 }
+/* „Do weryfikacji”: tekst i ramka w kolorze --warn (ciemny: złoty, jasny: ciemny bursztyn ≈5:1). Sam --solar w jasnym motywie to #ff7a00,
+   czyli 2:1 na jasnym tle, za mało dla tekstu i obrysu. Poświata zostaje w --solar, bo jest tylko ozdobą. */
 .answer-review[data-review="true"] .answer-flag {
-  border-color: var(--solar);
+  border-color: var(--warn);
   box-shadow: 0 0 12px color-mix(in srgb, var(--solar) 45%, transparent);
 }
 .answer-review[data-review="true"] .answer-flag > span {
-  color: var(--solar);
+  color: var(--warn);
 }
 .answer-note {
   color: var(--muted);

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { BrandMark } from "../lib/brand-art";
 import { HERO, META, PRODUCT_NAME } from "../lib/landing";
+import { siteLabel } from "../lib/reel";
 import { BRAND } from "../lib/site";
 
 // Podgląd linku (Facebook, Messenger, Slack, WhatsApp…): 1200 × 630, ciemne tło NEXUS z poświatami, znak „◉”, nazwa agenta
@@ -10,6 +11,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default function OpenGraphImage() {
+  const address = siteLabel(process.env.NEXT_PUBLIC_SITE_URL);
   return new ImageResponse(
     (
       <div
@@ -32,7 +34,10 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex" }}>{HERO.titleStart}</div>
           <div style={{ display: "flex", color: BRAND.solar }}>{HERO.titleAccent}</div>
         </div>
-        <div style={{ display: "flex", marginTop: 40, fontSize: 32, color: BRAND.muted }}>{META.title.split("·")[1]?.trim() ?? ""}</div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 40, fontSize: 32, color: BRAND.muted }}>
+          <div style={{ display: "flex" }}>{META.title.split("·")[1]?.trim() ?? ""}</div>
+          {address ? <div style={{ display: "flex", color: BRAND.solar, letterSpacing: 2 }}>{address}</div> : null}
+        </div>
       </div>
     ),
     { ...size },

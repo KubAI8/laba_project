@@ -19,7 +19,7 @@ test("adres bazowy: NEXT_PUBLIC_SITE_URL z „https://” albo bez, śmieci i br
   assert.match(layout, /description: META\.description/);
   assert.match(layout, /openGraph: \{ type: "website", siteName: PRODUCT_NAME, locale: "pl_PL", title: META\.title/);
   assert.match(layout, /twitter: \{ card: "summary_large_image"/);
-  assert.match(layout, /viewport: Viewport = \{ themeColor: BRAND\.bg \}/);
+  assert.match(layout, /themeColor: \[[\s\S]*?prefers-color-scheme: light[\s\S]*?BRAND\.lightBg[\s\S]*?prefers-color-scheme: dark[\s\S]*?BRAND\.bg/, "pasek przeglądarki: jasny i ciemny wariant");
 });
 
 test("kolory marki w kodzie obrazów zgadzają się z paletą NEXUS w nexus.css (ciemny motyw)", () => {
@@ -121,4 +121,37 @@ test("ekrany stanów po polsku, zwykłym językiem: ładowanie panelu, błąd ap
   assert.doesNotMatch(error.slice(error.indexOf("return (")), /\{error\b/, "szczegóły błędu tylko do konsoli, nie na ekran");
   assert.match(read("app/not-found.tsx"), /Nie ma takiej strony/);
   assert.doesNotMatch(read("app/not-found.tsx") + error, /!/, "bez wykrzykników");
+});
+
+// Kontrast WCAG (patrz też docs): tekst i obrysy ostrzeżeń muszą być czytelne w obu motywach.
+function luminance(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+test("kontrast: „Do weryfikacji” i ostrzeżenia czytelne w jasnym i ciemnym motywie (≥ 4,5:1), a nie w --solar", async () => {
+  const globals = await readFile("app/globals.css", "utf8");
+  const light = globals.match(/:root\[data-theme="light"\] \{[^}]*\}/)![0];
+  const lightBg = light.match(/--bg: (#[0-9a-f]{6})/i)![1];
+  const lightWarn = light.match(/--warn: (#[0-9a-f]{6})/i)![1];
+  const darkWarn = globals.match(/:root \{[^}]*?--warn: (#[0-9a-f]{6})/i)![1];
+  assert.ok(contrast(lightWarn, lightBg) >= 4.5, `jasny: ${lightWarn} na ${lightBg} = ${contrast(lightWarn, lightBg).toFixed(1)}`);
+  assert.ok(contrast(darkWarn, BRAND.bg) >= 4.5, "ciemny: ostrzeżenie na tle");
+  assert.ok(contrast("#ff7a00", lightBg) < 3, "pomarańcz --solar w jasnym motywie jest za słaby dla tekstu (dlatego flaga używa --warn)");
+  assert.equal(BRAND.lightBg, lightBg, "theme-color jasny = tło jasnego motywu");
+  const nexus = await readFile("app/nexus.css", "utf8");
+  assert.match(nexus, /data-review="true"\] \.answer-flag \{\s*border-color: var\(--warn\);/);
+  assert.match(nexus, /data-review="true"\] \.answer-flag > span \{\s*color: var\(--warn\);/);
+  const landing = await readFile("app/landing/landing.css", "utf8");
+  assert.ok(!/(^|[^-])color: var\(--solar\)/.test(landing), "strona powitalna: tekst i ikony nie używają --solar (2:1 w jasnym motywie)");
+});
+
+test("podgląd linku: pokazuje adres strony ze zmiennej NEXT_PUBLIC_SITE_URL", async () => {
+  const og = await readFile("app/opengraph-image.tsx", "utf8");
+  assert.match(og, /siteLabel\(process\.env\.NEXT_PUBLIC_SITE_URL\)/);
+  assert.match(og, /color: BRAND\.solar/);
 });
