@@ -74,6 +74,7 @@ export default function UsersTable({ rows }: { rows: UserRow[] }) {
           {message.text}
         </p>
       )}
+      <p className="profile-hint admin-scroll-hint">Tabela przewija się w bok: przesuń ją palcem, żeby zobaczyć wszystkie kolumny.</p>
       <div className="admin-table-scroll" tabIndex={0} role="region" aria-label="Tabela użytkowników (przewijana poziomo)">
         <table className="admin-table">
           <thead>

@@ -86,9 +86,11 @@ test("wspólne skale w globals.css i ich użycie w sekcji „Wspólne zasady” 
   const nexus = read("app/nexus.css");
   const common = nexus.slice(nexus.indexOf("Wspólne zasady"));
   assert.ok(common.length > 500, "sekcja jest na końcu arkusza (dalej tylko drobne uzupełnienia)");
-  for (const rule of [".page-lead", ".panel + .panel", ".panel h2", ".state-box", ".briefing-summary", ".header .title", ".input", ".subtle"]) assert.ok(common.includes(rule), rule);
+  for (const rule of [".page-lead", ".panel + .panel", ".panel > h2:not([class])", ".state-box", ".briefing-summary", ".header .title", ".input", ".subtle"]) assert.ok(common.includes(rule), rule);
   assert.match(common, /font-size: var\(--text-sm\)/);
   assert.match(nexus.slice(nexus.indexOf("Wspólne zasady")), /a\.btn,[\s\S]*text-decoration: none;/, "linki-przyciski bez podkreślenia");
+  assert.match(nexus, /\.tabs a\.btn\[aria-current\] \{[^}]*outline: 2px solid var\(--focus\)/, "bieżąca zakładka-link jest wyraźnie zaznaczona");
+  assert.match(read("app/briefings/page.tsx"), /formatWarsawShort\(briefing\.created_at\)/, "data briefingu krótko, bez strefy w nawiasie");
   assert.doesNotMatch(common.replace(/\/\*[\s\S]*?\*\//g, ""), /#[0-9a-f]{3,8}\b|rgba?\(/i, "sekcja używa tylko zmiennych");
   const px = (name: string) => Number(tokenOf(globals, name)?.replace("px", ""));
   assert.deepEqual([px("space-1"), px("space-2"), px("space-3"), px("space-4"), px("space-5"), px("space-6")], [4, 8, 12, 16, 24, 32]);

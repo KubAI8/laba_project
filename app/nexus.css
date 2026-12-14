@@ -1904,7 +1904,8 @@ html[data-motion="off"] .composer::after {
 .panel + .panel {
   margin-top: var(--space-4);
 }
-.panel h2 {
+/* Tylko zwykłe nagłówki bez własnej klasy (panele administratora): nagłówki z klasą (profil, historia, podróż) mają własne style. */
+.panel > h2:not([class]) {
   margin: 0 0 var(--space-2);
   font-size: var(--text-lg);
   line-height: 1.25;
@@ -1997,4 +1998,19 @@ a.btn,
 .state-box .title {
   font-size: clamp(1.15rem, 6vw, 1.7rem);
   overflow-wrap: anywhere;
+}
+
+/* Bieżąca zakładka-link (panel, okres 7/30 dni) wygląda jak aktywna zakładka w czacie: poświata, wgłębienie i obrys. */
+.tabs a.btn[aria-current] {
+  border-color: var(--ion);
+  background-color: color-mix(in srgb, var(--ion) 16%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--ion) 35%, transparent), inset 0 0 12px color-mix(in srgb, var(--ion) 18%, transparent);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  transform: translateY(1px);
+}
+
+/* Sekcje w panelu profilu (avatar, hasło) oddzielone odstępem od tego, co nad nimi. */
+.panel > section[aria-labelledby] {
+  margin-top: var(--space-5);
 }

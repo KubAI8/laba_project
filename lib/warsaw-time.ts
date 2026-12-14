@@ -37,3 +37,7 @@ export function untilReset(now: number): { minutes: number; text: string } {
 
 const readable = new Intl.DateTimeFormat("pl-PL", { timeZone: ZONE, dateStyle: "short", timeStyle: "medium" });
 export const formatWarsaw = (iso: string) => readable.format(new Date(iso));
+
+// Krótko, bez sekund i strefy: „14.12.2026, 09:57” (listy, w których strefa i tak jest zawsze polska).
+const compact = new Intl.DateTimeFormat("pl-PL", { timeZone: ZONE, dateStyle: "short", timeStyle: "short" });
+export const formatWarsawShort = (iso: string) => compact.format(new Date(iso));

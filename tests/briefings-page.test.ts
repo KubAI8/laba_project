@@ -26,7 +26,7 @@ test("strona /briefings: najpierw zalogowana osoba, potem klucz secret; treść 
   assert.doesNotMatch(page, /dangerouslySetInnerHTML/);
   // Wpis zwinięty: w <summary> czas polski, wyzwalacz i status; pełna treść dopiero po rozwinięciu.
   const summary = page.slice(page.indexOf("<summary"), page.indexOf("</summary>"));
-  assert.match(summary, /polishTime\([\s\S]*briefing\.trigger_type[\s\S]*briefing\.status/);
+  assert.match(summary, /formatWarsawShort\([\s\S]*briefing.trigger_type[\s\S]*briefing\.status/);
   assert.ok(page.indexOf("<details") < page.indexOf("<summary") && page.indexOf("splitLinks(briefing.content)") > page.indexOf("</summary>"));
   assert.doesNotMatch(page, /<details[^>]*\sopen/);
   assert.match(readFileSync("app/site-nav.tsx", "utf8"), /href: "\/briefings", label: "Briefingi"/);

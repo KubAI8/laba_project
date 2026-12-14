@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser } from "../../lib/auth/user";
 import { getSupabase } from "../../lib/supabase";
-import { polishTime } from "../../lib/briefing";
+import { formatWarsawShort } from "../../lib/warsaw-time";
 import { listBriefings, splitLinks, type StoredBriefing } from "../../lib/briefing-list";
 import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
@@ -48,7 +48,7 @@ export default async function BriefingsPage() {
         briefings.map((briefing) => (
           <details key={briefing.id} className="panel">
             <summary className="briefing-summary">
-              <time dateTime={briefing.created_at}>{polishTime(new Date(briefing.created_at))}</time>
+              <time dateTime={briefing.created_at}>{formatWarsawShort(briefing.created_at)}</time>
               <span className="travel-badge travel-badge-loading">{briefing.trigger_type}</span>
               <span className={`travel-badge ${briefing.status === "ok" ? "travel-badge-ok" : "travel-badge-missing"}`}>
                 {briefing.status === "ok" ? "gotowy" : briefing.status}
