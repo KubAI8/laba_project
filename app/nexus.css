@@ -2014,3 +2014,13 @@ a.btn,
 .panel > section[aria-labelledby] {
   margin-top: var(--space-5);
 }
+
+/* Tablet (do ok. 900 px): dok z przyciskiem „Panel” i nazwą konta jest szerszy niż ekran, więc przyciski zawijają się do kolejnego wiersza
+   zamiast wypychać stronę w bok. Na komputerze zostaje jeden wiersz. */
+@media (max-width: 900px) {
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+  }
+}

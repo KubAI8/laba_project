@@ -156,7 +156,10 @@ const PAIRS: [string, string, string[], number][] = [
 test("dok: jeden wiersz z etykietami (pod tytułem, gdy brak miejsca), linki bez podkreślenia i tej samej wysokości co ⚙", () => {
   assert.match(nexusCode, /\n\.header \{\s*flex-wrap: wrap;/, "nagłówek się zawija, dok przechodzi pod tytuł w całości");
   assert.match(nexusCode, /\n\.header-actions \{\s*flex-wrap: nowrap;[^}]*margin-left: auto;/);
-  assert.ok(!/@media \(max-width: 900px\)/.test(nexusCode), "etykiety nie znikają na średnich ekranach (tylko na telefonie, reguła z B)");
+  const tablet = nexusCode.match(/@media \(max-width: 900px\) \{([\s\S]*?)\n\}/);
+  assert.ok(tablet, "na tablecie dok się zawija, żeby nie wypychać strony w bok");
+  assert.match(tablet[1], /\.header-actions \{[^}]*flex-wrap: wrap;[^}]*max-width: 100%;/);
+  assert.ok(!/nav-label|display: none/.test(tablet[1]), "etykiety nie znikają na średnich ekranach (tylko na telefonie, reguła z B)");
   assert.match(nexusCode, /\.header-actions a\.btn \{[^}]*min-height: 30px;[^}]*white-space: nowrap;[^}]*text-decoration: none;/);
   assert.match(base, /\.account-menu \.row-menu-button \{[^}]*min-height: 30px;/, "⚙ ma tę samą wysokość");
   assert.match(nexusCode, /\.tabs-bar > \.btn,\s*\.page-actions > \.btn,/, "„Nowa rozmowa” w tym samym kroju co zakładki");
