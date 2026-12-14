@@ -43,6 +43,21 @@
   --user-2: #8a35d6;
   --user-meta: #e6dcff;
   --radius: 14px;
+  /* Wspólne skale dla wszystkich stron (oba motywy): odstępy, rozmiary tekstu i zaokrąglenia. Nowe style bierzą wartości stąd,
+     zamiast wpisywać własne piksele; zasady stosujące je do paneli, podpowiedzi i pól są w sekcji „Wspólne zasady” na końcu nexus.css. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --radius-sm: 10px;
+  --control-height: 2.5rem;
 }
 
 :root[data-theme="light"] {

@@ -5,11 +5,12 @@ import { recordEvent } from "../../lib/auth/security-log";
 import { getUser, type AuthUser } from "../../lib/auth/user";
 import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
+import PageLead from "../page-lead";
 import AdminNav, { type AdminPage } from "./admin-nav";
 import "./admin.css";
 
 // Wspólna rama stron panelu: nagłówek z nawigacją aplikacji („Panel” podświetlony) i menu panelu.
-export function AdminShell({ current, title, children }: { current: AdminPage; title: string; children: ReactNode }) {
+export function AdminShell({ current, title, lead, children }: { current: AdminPage; title: string; lead?: string; children: ReactNode }) {
   return (
     <main className="app admin">
       <div className="header">
@@ -20,6 +21,7 @@ export function AdminShell({ current, title, children }: { current: AdminPage; t
         <SiteNav current="panel" />
       </div>
       <AdminNav current={current} />
+      {lead && <PageLead>{lead}</PageLead>}
       {children}
     </main>
   );

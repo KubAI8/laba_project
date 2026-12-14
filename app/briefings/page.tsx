@@ -5,6 +5,7 @@ import { polishTime } from "../../lib/briefing";
 import { listBriefings, splitLinks, type StoredBriefing } from "../../lib/briefing-list";
 import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
+import PageLead from "../page-lead";
 
 // Zapisane raporty (poranne briefingi i notatki z webhooka) — tylko po zalogowaniu. Dane czyta serwer.
 export default async function BriefingsPage() {
@@ -32,33 +33,28 @@ export default async function BriefingsPage() {
         </div>
         <SiteNav current="briefings" />
       </div>
+      <PageLead>Poranne briefingi przygotowane z harmonogramu oraz notatki z webhooka. Kliknij wiersz, żeby zobaczyć całą treść.</PageLead>
 
       {!supabase || failed || briefings.length === 0 ? (
         <div className="panel">
           <p className="empty">
-            {!supabase
-              ? "Baza nie jest skonfigurowana (SUPABASE_URL, SUPABASE_SECRET_KEY)."
-              : failed
-                ? "Nie udało się wczytać briefingów. Spróbuj odświeżyć stronę."
-                : "Nie ma jeszcze żadnego briefingu. Pierwszy pojawi się po uruchomieniu z harmonogramu."}
+            {!supabase || failed
+              ? "Nie udało się wczytać briefingów. Spróbuj odświeżyć stronę za chwilę."
+              : "Nie ma jeszcze żadnego briefingu. Pierwszy pojawi się rano, gdy agent uruchomi się z harmonogramu."}
           </p>
         </div>
       ) : (
         // Zwinięta lista (natywne <details>): w nagłówku czas, wyzwalacz i status, po kliknięciu pełna treść.
         briefings.map((briefing) => (
           <details key={briefing.id} className="panel">
-            <summary style={{ cursor: "pointer", lineHeight: 2 }}>
-              <time dateTime={briefing.created_at} style={{ fontWeight: 600, marginRight: 8 }}>
-                {polishTime(new Date(briefing.created_at))}
-              </time>
-              <span className="travel-badge travel-badge-loading" style={{ marginRight: 6 }}>
-                {briefing.trigger_type}
-              </span>
+            <summary className="briefing-summary">
+              <time dateTime={briefing.created_at}>{polishTime(new Date(briefing.created_at))}</time>
+              <span className="travel-badge travel-badge-loading">{briefing.trigger_type}</span>
               <span className={`travel-badge ${briefing.status === "ok" ? "travel-badge-ok" : "travel-badge-missing"}`}>
-                {briefing.status}
+                {briefing.status === "ok" ? "gotowy" : briefing.status}
               </span>
             </summary>
-            <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginBottom: 0 }}>
+            <p className="briefing-body">
               {splitLinks(briefing.content).map((part, i) =>
                 i % 2 ? (
                   <a key={i} href={part} target="_blank" rel="noopener noreferrer" title={part}>

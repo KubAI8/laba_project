@@ -17,7 +17,7 @@ export default async function UsersPage() {
       })
     : null;
   return (
-    <AdminShell current="users" title="Użytkownicy">
+    <AdminShell current="users" title="Użytkownicy" lead="Konta i ich zużycie. Zablokowane konto nie może korzystać z agenta; blokadę zdejmiesz tym samym przyciskiem.">
       {!rows ? (
         <div className="panel">
           <p className="error">Nie udało się odczytać danych. Odśwież stronę za chwilę.</p>

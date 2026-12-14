@@ -9,7 +9,7 @@ test("dostęp: bez logowania przechodzi tylko dokładnie „/rolka”, reszta za
   const proxy = read("lib/auth/proxy.ts");
   assert.match(proxy, /const isReel = path === "\/rolka";/);
   assert.doesNotMatch(proxy, /isReel = [^;]*startsWith/, "żadnych prefiksów");
-  assert.match(proxy, /if \(!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding && !isReel\)/);
+  assert.match(proxy, /if \(!signedIn && !isApi && !isLogin && !isAuthFlow && !isLanding && !isReel && !isBrandFile\)/);
   assert.match(proxy, /const isLanding = path === "\/";/, "strona powitalna nadal tylko „/”");
 });
 

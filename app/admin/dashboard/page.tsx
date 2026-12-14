@@ -35,7 +35,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const cost = tiles.costUsd === null ? "brak danych" : `≈ $${tiles.costUsd.toLocaleString("pl-PL", { maximumFractionDigits: 4 })}`;
   const unknown = tiles.costUnknownCalls;
   return (
-    <AdminShell current="dashboard" title="Panel">
+    <AdminShell current="dashboard" title="Panel" lead="Cztery liczby i wykresy z wybranego okresu. Dane są tylko do odczytu; wybierz 7 albo 30 dni.">
       <div className="admin-period">
         <nav className="tabs" aria-label="Okres">
           {PERIODS.map((option) => (

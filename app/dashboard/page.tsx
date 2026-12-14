@@ -3,6 +3,7 @@ import { getUser } from "../../lib/auth/user";
 import { tomorrowWarsaw } from "../../lib/travel";
 import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
+import PageLead from "../page-lead";
 import TravelAssistant from "../travel-assistant";
 
 // Asystent podróży pod osobnym adresem — tylko po zalogowaniu. Decyzję podejmuje serwer, tak jak na stronie czatu.
@@ -18,6 +19,7 @@ export default async function DashboardPage() {
         </div>
         <SiteNav />
       </div>
+      <PageLead>Podaj miasto i datę wyjazdu. Agent zbierze potrzebne informacje, a Ty zdecydujesz, co z nich wykorzystać.</PageLead>
       {/* Domyślna data liczona na serwerze — przeglądarka dostaje gotową wartość, bez rozjazdu przy hydratacji. */}
       <TravelAssistant defaultDate={tomorrowWarsaw()} />
     </main>

@@ -7,6 +7,7 @@ import { loadSecurityReport } from "../../../lib/security-report";
 import { formatWarsaw } from "../../../lib/warsaw-time";
 import { DailyCostCounter } from "../../cost";
 import SiteNav from "../../site-nav";
+import PageLead from "../../page-lead";
 import AdminNav from "../admin-nav";
 import "../admin.css";
 
@@ -23,7 +24,12 @@ export default async function SecurityPage() {
       <SiteNav current="panel" />
     </div>
   );
-  const adminNav = <AdminNav current="security" />;
+  const adminNav = (
+    <>
+      <AdminNav current="security" />
+      <PageLead>Limity, alerty i ostatnie zdarzenia bezpieczeństwa: kto trafił na limit, kogo zatrzymał filtr i kto zablokował konto.</PageLead>
+    </>
+  );
   if (!isAdminEmail(user.email)) {
     await recordEvent("brak dostępu", "wejście na stronę /admin/security");
     return (

@@ -7,6 +7,7 @@ import { getSupabase } from "../../lib/supabase";
 import { formatAddedAt, listDocuments } from "../../lib/knowledge";
 import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
+import PageLead from "../page-lead";
 import UploadForm, { type ListedDocument } from "./upload-form";
 
 // Wklejanie dokumentów do bazy wiedzy — tylko po zalogowaniu (lista dokumentów też). Zapis i usuwanie idą przez /api/knowledge.
@@ -56,6 +57,7 @@ export default async function UploadPage() {
         </div>
         <SiteNav current="upload" />
       </div>
+      <PageLead>Dodaj cennik, regulamin lub opis promocji. Agent odpowiada klientom wyłącznie na podstawie tych dokumentów.</PageLead>
 
       <UploadForm documents={documents} listFailed={failed} />
     </main>

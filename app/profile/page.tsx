@@ -4,6 +4,7 @@ import { getUserDb } from "../../lib/auth/user-db";
 import { profileRows, readProfile, type Profile } from "../../lib/profile";
 import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
+import PageLead from "../page-lead";
 import { identityCard } from "../../lib/profile-card";
 import ProfileCard from "../profile-card";
 import ProfileEditor from "./profile-editor";
@@ -45,6 +46,7 @@ export default async function ProfilePage() {
         </div>
         <SiteNav current="profile" />
       </div>
+      <PageLead>To, co agent o Tobie wie, pozwala mu odpowiadać trafniej. Każdą informację możesz poprawić albo usunąć.</PageLead>
 
       <div className="panel">
         {failed ? (

@@ -1883,3 +1883,118 @@ html[data-motion="off"] .composer::after {
   gap: 6px 14px;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Wspólne zasady (jedna skala odstępów, tekstu i kontrolek; zmienne --space-*, --text-* są w globals.css) ----------
+   Ostatnia sekcja arkusza: ujednolica to, co na różnych stronach wychodziło trochę inaczej. Zmieniasz skalę w globals.css, nie tutaj. */
+
+/* Jedno zdanie pod tytułem każdej strony: co tu jest i co zrobić. */
+.page-lead {
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-1);
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+/* Panele: ten sam oddech wewnątrz i między sobą; nagłówek panelu zawsze tego samego rozmiaru. */
+.panel {
+  padding: var(--space-4);
+}
+.panel + .panel {
+  margin-top: var(--space-4);
+}
+.panel h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+
+/* Drobny tekst nigdzie nie schodzi poniżej 13 px (wcześniej 11–12 px, trudne do czytania na telefonie). */
+.subtle,
+.profile-hint,
+.travel-badge,
+.msg-meta {
+  font-size: var(--text-sm);
+}
+.profile-hint {
+  line-height: 1.45;
+}
+
+/* Puste miejsca i komunikaty: zawsze wyśrodkowane w panelu, z odstępem; błąd czytelny i z ikoną w tekście, nie samym kolorem. */
+.empty {
+  padding: var(--space-4) var(--space-2);
+  line-height: 1.5;
+}
+.error {
+  line-height: 1.45;
+}
+
+/* Ekrany stanów (ładowanie, błąd, brak strony). */
+.state-box {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+}
+.state-box p {
+  margin: 0;
+}
+.state-box .login-status {
+  margin-top: 0;
+}
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Briefingi: lista rozwijana bez wpisywania stylów w kodzie. */
+.briefing-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+.briefing-summary time {
+  font-weight: 600;
+}
+.briefing-body {
+  margin: var(--space-3) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Tytuł strony w nagłówku nie wychodzi poza ekran telefonu (długie słowa z szerokim rozstawem liter: „Bezpieczeństwo”, „Użytkownicy”). */
+.header .title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.05rem, 6.4vw, 1.45rem);
+}
+.header > div:first-child {
+  min-width: 0;
+}
+
+/* Pola i przyciski: ta sama minimalna wysokość i ten sam promień (łatwy cel dla palca). */
+.input {
+  min-height: var(--control-height);
+  border-radius: var(--radius-sm);
+}
+.btn:not(.btn-small) {
+  min-height: var(--control-height);
+}
+
+/* Przyciski-linki (<a class="btn">) nie są podkreślone: wyglądają tak samo jak przyciski. */
+a.btn,
+.tabs a.btn,
+.header-actions a.btn {
+  text-decoration: none;
+}
+.state-box .title {
+  font-size: clamp(1.15rem, 6vw, 1.7rem);
+  overflow-wrap: anywhere;
+}

@@ -8,6 +8,7 @@ import { groupByDay, nodeSize, timeLabel } from "../../lib/history-timeline";
 import NewConversationButton from "../new-conversation-button";
 import { DailyCostCounter } from "../cost";
 import SiteNav from "../site-nav";
+import PageLead from "../page-lead";
 import AutoRefresh from "./auto-refresh";
 import HistoryItem from "./history-item";
 
@@ -37,6 +38,7 @@ export default async function HistoryPage() {
         </div>
         <SiteNav current="history" />
       </div>
+      <PageLead>Tu są Twoje zapisane rozmowy z agentem. Wybierz jedną, żeby do niej wrócić, albo zacznij nową.</PageLead>
 
       <AutoRefresh active={conversations.some((conversation) => conversation.running)} />
       <div className="page-actions">
