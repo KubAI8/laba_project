@@ -114,3 +114,12 @@ Zmiany od audytu: README i `.env.example`, `schema.sql` z eksportu bazy, testy n
 4. **Do potwierdzenia przez Ciebie:** wartość `DAILY_TOKEN_LIMIT` na Vercelu (dokument o rowerach usunięty wg Ciebie; podwójna notatka „4711” wyjaśniona: wysłana dwa razy, nie jest błędem).
 5. **Znane, nienaprawione:** persona w szkicu; brak bucketu `avatars`; baza wiedzy w Supabase różni się od `docs/baza-wiedzy/`.
 6. **Nie dodawałem już nowych funkcji.** Zostały tylko poprawki i dokumenty.
+
+---
+
+## Aktualizacja po audycie prezentacji (15.12.2026, po 17:50)
+
+Źródło: `07_audyt_prezentacji.md`. Zmiany: slajdy 2, 5, 6, 7, 8, 9 (pptx i tekst mówiony), `02_testy.md` (test 8: 20 tras po ponownym sprawdzeniu, test 9: dowód z 11.12), `05_scenariusz.md` (krok z kontem A→B, 10 pytań, linki do Canvy), trzy poprawki agenta opisane w `04_opis_poprawki.md` (dziś 779/779 testów, wersja online ma dwie pierwsze; trzecia czeka na wdrożenie i test).
+
+Co w audycie się zmieniło lub okazało nieścisłe: (1) „308 zamiast 401” wynikało z adresu `http://`, `www.` albo ze znaku `/` na końcu; na `https://agentnova.pl` wszystkie 20 tras zwraca 401; (2) „lokalny `main` 2 commity przed” dotyczyło `0cf28e4` i `42a43d0`, które są już wypchnięte; dziś przed zdalnym są inne dwa commity; (3) limity na osobę zostały sprawdzone na żywo 11.12 (dowód w `docs/`), więc „nie sprawdzono” dotyczy tylko dzisiejszego powtórzenia; (4) liczba testów to dziś 779, nie 771.
+Czego nie zmieniłem, bo wymaga Ciebie: wartość `DAILY_TOKEN_LIMIT` i zużycie konta A na Vercelu, udostępnianie repozytorium i projektu Canva, plan B w postaci nagrania ekranu i PDF z Canvy.

@@ -32,7 +32,7 @@ W instrukcji nie ma kwot ani stawek firmy (pilnują tego istniejące testy), tyl
 
 ## Ponowny test
 
-- **Automatyczny:** `npm test` → 771/771 (wcześniej 767 plus 4 nowe), `tsc` bez błędów. Dwa istniejące testy początkowo padły (pilnują braku kwot i stawki w instrukcji), więc przeredagowałem przykład w instrukcji.
+- **Automatyczny:** `npm test` → 771/771 w chwili poprawki (wcześniej 767 plus 4 nowe; dziś 779 po dwóch kolejnych poprawkach), `tsc` bez błędów. Dwa istniejące testy początkowo padły (pilnują braku kwot i stawki w instrukcji), więc przeredagowałem przykład w instrukcji.
 - **Na żywo po wdrożeniu**, ten sam prompt, nowa rozmowa:
   - „… trwa 45 minut i kosztuje 150 zł brutto (121,95 zł netto + 28,05 zł VAT)” bez komunikatu o braku stawki,
   - dla 6 konsultacji: „900 zł brutto (731,71 zł netto + 168,29 zł VAT)”.
@@ -65,3 +65,11 @@ Model nie zawsze reaguje identycznie, więc jeden udany test na żywo nie jest g
 **Ponowny test na żywo** (po wdrożeniu, nowa rozmowa, ta sama wiadomość): karta tylko „baza wiedzy”, brak wyszukiwania w internecie, brak linku i porady zdrowotnej, sprawa przekazana pracownikowi. Zrzut: `zrzuty/14-test11-po-poprawce-krok3.png`. `npm test`: 775/775.
 
 **Nie załatwia:** jakość i ciepło szkicu przy skargach są oceniane jako średnie (szkic jest poprawny, ale sztywny, powtarza szczegół zdrowotny klienta i kończy się terminem reklamacji). To osobny, nienaprawiony problem.
+
+---
+
+# Trzecia zmiana (ten sam dzień): jakość szkicu przy skargach
+
+**Skąd:** ocena właściciela po teście 11 (szkic poprawny, ale słaby: sztywny, powtarzał szczegół zdrowotny klienta, kończył się terminem reklamacji „w ciągu 14 dni”).
+**Zmiana** (commit `37334a4`, `lib/chat-instructions.ts`, `tests/agent-complaint-tone.test.ts`, 4 testy): sekcja „Skargi i trudne sytuacje klienta” opisuje szkic z czterech części (zrozumienie, podziękowanie, przejęcie sprawy przez pracownika, jedno pytanie) i zabrania obietnic, przyznania winy, terminów z regulaminu bez pytania klienta i urzędowych formułek.
+**Ponowny test na żywo:** [DO UZUPEŁNIENIA po wdrożeniu, patrz test 12 w `02_testy.md`]. Test automatyczny pilnuje tylko treści instrukcji. `npm test`: 779/779.
