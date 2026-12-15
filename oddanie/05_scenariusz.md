@@ -5,7 +5,7 @@ Limit czasu: ok. 10 minut. Tempo: 120 słów na minutę.
 
 ## Czas
 
-Tekst mówiony: 832 słów, czyli ok. 6.9 minuty. Zostaje ok. 3.1 minuty na **demo na żywo** (slajd 3) i ewentualne pytania. Jeśli demo się wydłuży, skróć slajdy 4 i 6 do dwóch zdań.
+Tekst mówiony: 840 słów, czyli ok. 7.0 minuty. Zostaje ok. 3.0 minuty na **demo na żywo** (slajd 3) i ewentualne pytania. Jeśli demo się wydłuży, skróć slajdy 4 i 6 do dwóch zdań.
 
 | Slajd | Temat | Słowa | Czas | Narastająco |
 |---|---|---|---|---|
@@ -13,11 +13,11 @@ Tekst mówiony: 832 słów, czyli ok. 6.9 minuty. Zostaje ok. 3.1 minuty na **de
 | 2 | Dla kogo i jaki problem | 82 | 41 s | 0:31–1:12 |
 | 3 | Demo: jedna wiadomość klienta | 102 | 51 s | 1:12–2:03 |
 | 4 | Narzędzia, pamięć i RAG razem | 98 | 49 s | 2:03–2:52 |
-| 5 | Logowanie, izolacja, koszty | 107 | 54 s | 2:52–3:46 |
-| 6 | Kluczowe decyzje | 83 | 42 s | 3:46–4:28 |
-| 7 | Testy i wyniki | 102 | 51 s | 4:28–5:19 |
-| 8 | Feedback i poprawka | 108 | 54 s | 5:19–6:13 |
-| 9 | Ograniczenia, wnioski, linki | 89 | 45 s | 6:13–6:58 |
+| 5 | Logowanie, izolacja, koszty | 115 | 58 s | 2:52–3:50 |
+| 6 | Kluczowe decyzje | 83 | 42 s | 3:50–4:32 |
+| 7 | Testy i wyniki | 102 | 51 s | 4:32–5:23 |
+| 8 | Feedback i poprawka | 108 | 54 s | 5:23–6:17 |
+| 9 | Ograniczenia, wnioski, linki | 89 | 45 s | 6:17–7:02 |
 
 ## Tekst mówiony
 
@@ -37,9 +37,9 @@ Teraz demo. Jestem zalogowany na koncie testowym. Wklejam wiadomość klienta: i
 
 Jak to działa w środku. Jedna odpowiedź to jeden przebieg agenta, a nie trzy osobne funkcje. Pamięć to profil osoby i jej notatki, zapisane na jej koncie i wczytywane przed każdą odpowiedzią. RAG to wyszukiwanie w bazie wiedzy firmy: pytanie zamieniam na wektor, szukam najbliższych fragmentów dokumentów i dopuszczam tylko te, które przekroczą próg podobieństwa. Narzędzia to na przykład policzCene, które liczy kwoty i VAT w kodzie, oraz sprawdzenie dzisiejszej daty przy ofertach z terminem. Wszystko działa pod wspólnym budżetem: najwyżej sześć kroków, szesnaście wywołań narzędzi i sześćdziesiąt sekund. Na końcu wychodzi szkic, źródło i lista do sprawdzenia.
 
-### Slajd 5. Logowanie, izolacja, koszty (107 słów, ok. 54 s)
+### Slajd 5. Logowanie, izolacja, koszty (115 słów, ok. 58 s)
 
-Logowanie, izolacja danych i koszty. Logowanie to Supabase: każdy endpoint zaczyna od sprawdzenia sesji na serwerze, a bez niej odpowiada kodem 401. Sprawdziłem to na aplikacji online. Izolacja jest wymuszona w bazie, nie w interfejsie: rozmowy, notatki i profil czyta klient zalogowanej osoby, a reguły RLS oddają tylko jej wiersze. Na zrzucie konto B pyta o notatki i słyszy, że jego dziennik jest pusty, choć konto A zapisało notatkę. Dodatkowo sprawdziłem w bazie, że konto B nie może zmienić cudzych wiadomości. Koszty: pięćdziesiąt wywołań na godzinę i limit tokenów na dzień dla każdej osoby, a w jednym zadaniu szesnaście wywołań narzędzi. Koszt każdej odpowiedzi widać w groszach.
+Logowanie, izolacja danych i koszty. Logowanie to Supabase: każdy endpoint zaczyna od sprawdzenia sesji na serwerze, a bez niej odpowiada kodem 401. Sprawdziłem to na aplikacji online. Izolacja jest wymuszona w bazie, nie w interfejsie: rozmowy, notatki i profil czyta klient zalogowanej osoby, a reguły RLS oddają tylko jej wiersze. Na zrzucie konto B pyta o notatki i słyszy, że jego dziennik jest pusty, choć konto A zapisało notatkę. Dodatkowo sprawdziłem w bazie, że konto B nie może zmienić cudzych wiadomości. Koszty: pięćdziesiąt wywołań na godzinę i limit tokenów na dzień dla każdej osoby, a w jednym zadaniu szesnaście wywołań narzędzi. Koszt każdej odpowiedzi widać w centach dolara, na przykład dwa i dwie dziesiąte centa.
 
 ### Slajd 6. Kluczowe decyzje (83 słów, ok. 42 s)
 
@@ -103,7 +103,7 @@ Uwaga: odpowiedź trwa ok. 5–15 sekund. W tym czasie mów, co agent robi (szuk
    Kwoty liczy narzędzie `policzCene` w kodzie, a nie model, i szkic zawsze trafia do człowieka z listą „Do weryfikacji”; agent niczego nie wysyła. Gwarancji nie ma: w moich testach błąd był odwrotny (agent pomijał netto i VAT), znalazłem go i poprawiłem.
 
 3. **Jak kontrolujesz koszty i co, gdy ktoś zużyje budżet?**
-   Limit 50 wywołań na godzinę i limit tokenów na dzień na osobę oraz limity jednego zadania (6 kroków, 16 wywołań narzędzi, 60 s). Koszt odpowiedzi widać w groszach (w testach od ok. 0,4 do 6,4 centa). Słabości: limit dzienny sprawdzam przed odpowiedzią, więc jedna odpowiedź może go przekroczyć, nie mam limitu w dolarach, a limitów na osobę nie wyczerpywałem na żywo (pilnują ich testy automatyczne).
+   Limit 50 wywołań na godzinę i limit tokenów na dzień na osobę oraz limity jednego zadania (6 kroków, 16 wywołań narzędzi, 60 s). Koszt odpowiedzi widać w centach dolara, ¢ (OpenRouter podaje koszt w USD; w testach od ok. 0,4¢ do 6,4¢ za odpowiedź). Słabości: limit dzienny sprawdzam przed odpowiedzią, więc jedna odpowiedź może go przekroczyć, nie mam limitu w dolarach, a limitów na osobę nie wyczerpywałem na żywo (pilnują ich testy automatyczne).
 
 4. **Dlaczego poprawka nie pochodzi z feedbacku partnera?**
    Nie miałem partnera do wzajemnego feedbacku, więc karta feedbacku ma puste miejsca do uzupełnienia. Błąd znalazłem sam w testach na żywo i tak go opisuję w `04_opis_poprawki.md`.

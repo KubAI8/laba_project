@@ -30,7 +30,7 @@ Przykład: pytanie „Ile kosztuje 6 konsultacji?” uruchamia równolegle `sear
 - **Logowanie:** Supabase Auth (e-mail i hasło oraz Google). Każdy endpoint zaczyna od `requireSession()` (`lib/auth/user.ts`); bez sesji odpowiedź to 401.
 - **Izolacja danych:** rozmowy, wiadomości, profil, notatki i wyniki misji czyta i zapisuje klient bazy **zalogowanej osoby** (`lib/auth/user-db.ts`: klucz publishable + token sesji). `user_id` wpisuje baza (`auth.uid()`), a polityki RLS oddają tylko własne wiersze. Aplikacja nie zna cudzego `user_id` i nie używa klucza secret do danych prywatnych. Zasady: [AGENTS.md](AGENTS.md).
 - **Baza wiedzy jest wspólna dla firmy z założenia:** czyta ją serwer kluczem secret, a zmieniać mogą ją tylko administratorzy z `ADMIN_EMAILS`.
-- **Kontrola kosztów:** limit wywołań na osobę na godzinę (`RATE_LIMIT_PER_HOUR`) i limit tokenów na osobę na dzień (`DAILY_TOKEN_LIMIT`), `lib/rate-limit.ts`; limity zadania opisane wyżej; koszt każdej odpowiedzi w złotówkach (`lib/cost.ts`); panel `/admin/dashboard` z tokenami i kosztami.
+- **Kontrola kosztów:** limit wywołań na osobę na godzinę (`RATE_LIMIT_PER_HOUR`) i limit tokenów na osobę na dzień (`DAILY_TOKEN_LIMIT`), `lib/rate-limit.ts`; limity zadania opisane wyżej; koszt każdej odpowiedzi w centach dolara, np. „2.20¢” (OpenRouter podaje koszt w USD; `lib/cost.ts`, `lib/cost-format.ts`); panel `/admin/dashboard` z tokenami i kosztami.
 
 Znane ograniczenia: dzienny limit tokenów jest sprawdzany przed odpowiedzią, więc jedna odpowiedź może go przekroczyć; nie ma limitu w dolarach; licznik błędnych logowań jest w pamięci procesu. Pełna lista: [AUDYT_BEZPIECZENSTWA.md](AUDYT_BEZPIECZENSTWA.md).
 
