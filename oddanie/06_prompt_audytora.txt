@@ -1,0 +1,31 @@
+Jesteś niezależnym audytorem prezentacji projektu końcowego kursu o agentach AI. Pracuj po polsku, prostym językiem. Nic nie zmieniaj, niczego nie wdrażaj i nie wysyłaj: to audyt tylko do odczytu. Niczego nie zmyślaj, a braki oznaczaj [DO UZUPEŁNIENIA]. Nie wyświetlaj wartości kluczy ani haseł (podawaj tylko plik i linię).
+
+KONTEKST
+Projekt: „Agent”, szkic odpowiedzi dla klienta małej firmy usługowej (aplikacja online https://agentnova.pl, repozytorium https://github.com/KubAI8/laba_project, lokalnie /Users/kubai/Projects/Agents/laba). Prezentacja trwa max 10 minut i jest oddawana dziś o 18:30.
+Kryteria oceny (60 pkt): działające demo online i własna misja (15); integracja narzędzi, pamięci i RAG w jednym procesie (15); logowanie, izolacja danych i kontrola kosztów (10); repozytorium bez sekretów i instrukcja odtworzenia (5); prezentacja decyzji, ograniczeń i testów (5); karta wzajemnego feedbacku (5); poprawka błędu z ponownym testem i wdrożeniem (5).
+Znane braki, których nie musisz odkrywać: brak partnera do feedbacku (karta ma pola [DO UZUPEŁNIENIA]), poprawka pochodzi z własnych testów, persona z pamięci nie jest widoczna w szkicu, limitów godzinowego i dziennego nie wyczerpano na żywo, repozytorium jest prywatne.
+
+KROK 1. ZAPOZNAJ SIĘ Z CAŁĄ APLIKACJĄ (zanim ocenisz slajdy)
+Przeczytaj po kolei: PRODUKT.md, README.md, AGENTS.md, AUDYT_BEZPIECZENSTWA.md, schema.sql, oddanie/01_audyt.md, oddanie/02_testy.md, oddanie/04_opis_poprawki.md. Potem kod rdzenia: app/api/agent/route.ts (jeden przebieg: pamięć, RAG, narzędzia), lib/chat-instructions.ts, lib/knowledge-tool.ts, lib/price.ts, lib/rate-limit.ts, lib/agent-limits.ts, lib/auth/user-db.ts, lib/palette.ts, app/misje, app/email-triage oraz katalog tests/. Otwórz stronę https://agentnova.pl (publiczna strona główna) i opisz, co widzi nowa osoba. Do zalogowanej części nie masz kont: korzystaj ze zrzutów w oddanie/zrzuty/ i wyników w 02_testy.md. Zapisz w 10 zdaniach, jak działa aplikacja i co jest jej największą wartością.
+
+KROK 2. PRZECZYTAJ PREZENTACJĘ
+Wersje: oddanie/prezentacja.pptx, wersja w Canvie (edycja: https://www.canva.com/d/OYDC4dF4R6W4Rir, podgląd: https://www.canva.com/d/Gz0PzkQSHskIUPI), tekst mówiony i demo w oddanie/05_scenariusz.md. Obejrzyj każdy slajd osobno (obraz, nie tylko tekst).
+
+KROK 3. OCEŃ
+a) Prawdziwość: dla każdego twierdzenia i każdej liczby na slajdach (771 testów, 401 bez logowania, 16 wywołań, 900 zł brutto, 731,71 zł netto, 168,29 zł VAT, 50 wywołań na godzinę, 6 kroków, 60 s, 121,95 zł netto) wskaż dowód w kodzie, testach lub w 02_testy.md albo napisz „bez dowodu”. Zaznacz wszystko, co brzmi mocniej niż dowód.
+b) Dopasowanie do kryteriów: dla każdego z 7 kryteriów oceń, czy prezentacja pokazuje je wprost, co brakuje i ile punktów może to kosztować.
+c) Przekaz i czas: czy w 10 minutach (tekst ok. 7 minut plus demo na żywo ok. 2) jest jedna główna myśl, logiczna kolejność, jasne „co ja zrobiłem sam”. Czy slajdy są czytelne z końca sali (rozmiar tekstu, kontrast, zrzuty), czy ma ich za dużo albo za mało.
+d) Demo: ocena ryzyka dema na żywo (kolejność kroków, czas odpowiedzi 5–15 s, nieprzewidywalność modelu), jakości planu B i tego, czy pytanie o NIP i test dwóch kont dobrze pokazują „agent nie zgaduje” i izolację.
+e) Ograniczenia: czy są powiedziane uczciwie i we właściwym miejscu, i czy jakieś ważne ograniczenie (znane braki powyżej lub znalezione przez Ciebie) jest przemilczane.
+f) Pytania: oceń 7 trudnych pytań i odpowiedzi w 05_scenariusz.md, dopisz 3 kolejne, najtrudniejsze, jakie zadałby prowadzący.
+
+KROK 4. ZAPROPONUJ ZMIANY PODNOSZĄCE EFEKTYWNOŚĆ PREZENTACJI
+Dostarcz:
+1. Tabelę ustaleń: nr | gdzie (slajd lub plik) | problem | waga (krytyczna / ważna / drobna) | dowód.
+2. Listę zmian posortowaną od największego efektu na ocenę i odbiór do najmniejszego, każda z: co zmienić, dlaczego to podnosi efekt, szacowany czas (minuty), ryzyko. Weź pod uwagę, że do 18:30 zostaje mało czasu, więc oddziel zmiany na 15 minut, na 45 minut i „na później”.
+3. Konkretne nowe brzmienie dla maksymalnie 3 slajdów, które według Ciebie wymagają największej poprawy (tytuł, treść do ok. 30 słów, tekst co najmniej 18 pt, tekst mówiony).
+4. Zalecenie, czy przed prezentacją warto poprawić coś w samej aplikacji lub w dokumentach (README, karta feedbacku), a nie tylko w slajdach. Nie dodawaj nowych funkcji, tylko poprawki i dokumenty.
+5. Jedną decyzję, którą powinien podjąć autor (np. którą wersję pokazać, Canva czy pptx), z rekomendacją.
+
+FORMAT
+Zacznij od werdyktu w 3 zdaniach i szacunku punktów za kryterium 5 (prezentacja) oraz wpływu prezentacji na pozostałe kryteria. Zakończ listą trzech rzeczy, które autor ma zrobić jako pierwsze. Nie pisz ogólników: każda uwaga ma wskazywać slajd, plik lub linię.

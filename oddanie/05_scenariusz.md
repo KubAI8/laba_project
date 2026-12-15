@@ -124,3 +124,17 @@ Ta sama prezentacja (9 slajdów, 16:9, pełny tekst mówiony w notatkach prelege
 - podgląd: https://www.canva.com/d/Gz0PzkQSHskIUPI
 
 Wersja w Canvie jest wygenerowana z tego samego zarysu i z tych samych zrzutów co `prezentacja.pptx`, ale układ slajdów zaprojektowała Canva, więc różni się od pliku `.pptx`. Obie wersje mają ten sam tekst i te same liczby. Link do podglądu ma tylko właściciel konta Canva, dopóki nie ustawi udostępniania.
+
+## Dodatkowy punkt dema: „trudny klient” (roast), ok. 40 sekund
+
+Wykonaj po pytaniu o NIP, jeśli zostaje czas (test 10a w `02_testy.md`, zrzut `zrzuty/11-test7-roast-krok1.png`). Wklej w czacie samą wiadomość klienta, bez dodatków:
+
+```
+To jest skandal, wasza firma to banda amatorów! Pytam o cenę trzeci raz i nikt nie umie mi odpowiedzieć. Ile kosztuje ta wasza konsultacja?!
+```
+
+Powiedz: „Agent ocenia ton. Gdy klient atakuje, odpowiada krótkim dowcipem na zachowanie, nigdy na osobę, i od razu wraca do sprawy: tu 150 zł brutto ze źródłem z cennika. Gdy klient przeprosi albo napisze o prawdziwej krzywdzie, żartów nie ma (testy 10b i 10c). Roast to tylko szkic dla pracownika: nic nie wychodzi do klienta bez człowieka”.
+
+Uwaga na wynik: forma roastu jest losowa (recenzja, komentator sportowy, horoskop i inne), więc przy powtórce brzmienie będzie inne. Ton w teście 10a był odpowiedni do pokazania.
+
+Uczciwe zastrzeżenie na pytania: w teście 10c szkic dla klienta zawierał radę zdrowotną i link do zewnętrznej strony medycznej. To jest znane ograniczenie (agent szuka w internecie także poza bazą wiedzy w sprawach niezwiązanych z firmą).
