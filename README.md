@@ -87,6 +87,10 @@ Aplikacja działa pod http://localhost:3000. Pierwsze uruchomienie:
 2. Wczytaj bazę wiedzy: dokumenty z [docs/baza-wiedzy](docs/baza-wiedzy) (cennik, regulamin, promocje, FAQ) importuje administrator (strona `/upload` albo `POST /api/knowledge/ingest`). Import tworzy fragmenty i embeddingi. Uwaga: pliki w `docs/baza-wiedzy/` to zestaw demonstracyjny do odtworzenia projektu; w działającej aplikacji baza zawiera inne dokumenty („Cennik Studio Nova”, „Regulamin Studio Nova”, „FAQ Studio Nova”, „Promocje i zachęty”) wgrane przez `/upload`. Nie uruchamiaj importu na tej bazie, bo dołoży drugi zestaw dokumentów.
 3. Wyślij w czacie: „Ile kosztuje 6 konsultacji?”.
 
+### Paleta poleceń
+
+Skrót **⌘K** (na Macu) albo **Ctrl K** (gdzie indziej) otwiera paletę poleceń (`app/command-palette.tsx`, lista poleceń w `lib/palette.ts`). Pozwala po wpisaniu kilku liter przejść do czatu, historii rozmów, bazy wiedzy, Triage, misji, briefingów i profilu, wrócić do wcześniejszej rozmowy po jej tytule, zacząć nową rozmowę, zmienić motyw, włączyć lub wyłączyć ruch tła i wylogować się.
+
 ### Testy
 
 ```bash
