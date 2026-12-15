@@ -8,7 +8,7 @@ import { safeNextPath } from "./redirect";
 //  - /api/* nie jest przekierowywane: endpointy same zwracają 401 (JSON), a nie stronę HTML;
 //  - brak zmiennych środowiskowych = brak dostępu (przekierowanie na /login), a nie wyjątek;
 //  - przekierowanie niesie odświeżone ciasteczka (inaczej sesja rozjechałaby się z przeglądarką).
-const BRAND_FILES = /^\/(?:icon\/(?:karta|192|512)|apple-icon|opengraph-image|twitter-image|manifest\.webmanifest)$/;
+const BRAND_FILES = /^\/(?:icon\/(?:karta|192|512)|apple-icon|opengraph-image|twitter-image|manifest\.webmanifest|robots\.txt|sitemap\.xml|llms\.txt|\.well-known\/ard\.json)$/;
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -49,7 +49,7 @@ export async function updateSession(request: NextRequest) {
   const isLanding = path === "/";
   // Rolka (app/rolka): publiczna animacja z treści strony powitalnej, bez danych. Tylko dokładnie „/rolka”, bez prefiksu.
   const isReel = path === "/rolka";
-  // Pliki marki generowane przez Next: ikona (/icon/karta, /icon/192, /icon/512, /apple-icon), obraz podglądu linku i manifest. Muszą być
+  // Pliki marki i opis dla robotów (robots.txt, sitemap.xml, llms.txt, ard.json; lib/discovery.ts) generowane przez Next: ikona (/icon/karta, /icon/192, /icon/512, /apple-icon), obraz podglądu linku i manifest. Muszą być
   // dostępne bez logowania (przeglądarka na ekranie logowania, roboty Messengera, Slacka itd. nie mają sesji). To tylko obrazy i opis
   // aplikacji, bez żadnych danych. Wyliczone dokładnie, bez prefiksów.
   const isBrandFile = BRAND_FILES.test(path);

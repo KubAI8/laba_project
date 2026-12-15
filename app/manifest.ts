@@ -9,6 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: PRODUCT_NAME,
     description: META.description,
     lang: "pl",
+    id: "/",
     start_url: "/",
     display: "standalone",
     background_color: BRAND.bg,

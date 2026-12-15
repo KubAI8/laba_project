@@ -57,8 +57,8 @@ test("proxy: pliki marki dostępne bez logowania, dokładnie wymienione (bez pre
   const pattern = proxy.match(/const BRAND_FILES = (\/.+\/);/)?.[1];
   assert.ok(pattern);
   const re = eval(pattern!) as RegExp;
-  for (const ok of ["/icon/karta", "/icon/192", "/icon/512", "/apple-icon", "/opengraph-image", "/twitter-image", "/manifest.webmanifest"]) assert.ok(re.test(ok), ok);
-  for (const no of ["/icon", "/icon/999", "/icon/karta/x", "/opengraph-image/x", "/manifest.webmanifest/x", "/admin/dashboard", "/misje", "/apple-icon.png.x", "/icon/../misje"]) assert.ok(!re.test(no), no);
+  for (const ok of ["/icon/karta", "/icon/192", "/icon/512", "/apple-icon", "/opengraph-image", "/twitter-image", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/llms.txt", "/.well-known/ard.json"]) assert.ok(re.test(ok), ok);
+  for (const no of ["/icon", "/icon/999", "/icon/karta/x", "/opengraph-image/x", "/manifest.webmanifest/x", "/admin/dashboard", "/misje", "/apple-icon.png.x", "/icon/../misje", "/robots.txt/x", "/llms.txt.bak", "/.well-known/ard.json/x", "/.well-known/other.json", "/admin/robots.txt"]) assert.ok(!re.test(no), no);
   assert.match(proxy, /const isBrandFile = BRAND_FILES\.test\(path\);/);
 });
 
