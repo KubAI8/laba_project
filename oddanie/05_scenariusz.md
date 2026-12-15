@@ -116,3 +116,11 @@ Uwaga: odpowiedź trwa ok. 5–15 sekund. W tym czasie mów, co agent robi (szuk
 
 7. **Czy ktoś inny uruchomi to od zera według instrukcji?**
    README opisuje instalację, zmienne i wdrożenie, a `schema.sql` pochodzi z eksportu działającej bazy. Nie sprawdziłem tego na czystym projekcie Supabase. Wiem o dwóch rzeczach do ręcznego dołożenia: bucket `avatars` w Storage i import dokumentów do bazy wiedzy (produkcja ma inne dokumenty niż pliki w `docs/baza-wiedzy/`).
+
+## Wersja w Canvie
+
+Ta sama prezentacja (9 slajdów, 16:9, pełny tekst mówiony w notatkach prelegenta) jest też zbudowana w Canvie:
+- edycja: https://www.canva.com/d/OYDC4dF4R6W4Rir
+- podgląd: https://www.canva.com/d/Gz0PzkQSHskIUPI
+
+Wersja w Canvie jest wygenerowana z tego samego zarysu i z tych samych zrzutów co `prezentacja.pptx`, ale układ slajdów zaprojektowała Canva, więc różni się od pliku `.pptx`. Obie wersje mają ten sam tekst i te same liczby. Link do podglądu ma tylko właściciel konta Canva, dopóki nie ustawi udostępniania.
