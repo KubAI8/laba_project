@@ -88,3 +88,29 @@ Osobna baza wiedzy dla każdej firmy (wielu najemców), skrzynka e-mail zamiast 
 9. Krok 6: kontrola i powtórzenie tabeli.
 
 Nic nie zmieniłem w kodzie ani w repozytorium; jedyny nowy plik to ten dokument.
+
+---
+
+# Kontrola końcowa (15.12.2026, ok. 17:10)
+
+Zmiany od audytu: README i `.env.example`, `schema.sql` z eksportu bazy, testy na żywo (`02_testy.md`), poprawka netto/VAT (commit `5e1251e`, wdrożona i ponownie przetestowana), `03_karta_feedbacku.md`, `04_opis_poprawki.md`, `prezentacja.pptx` (9 slajdów), `05_scenariusz.md`. Szacunki punktów nadal są moje.
+
+| Kryterium (max) | Stan | Dowód | Co jeszcze | Szac. pkt |
+|---|---|---|---|---|
+| 1. Demo online i misja (15) | spełnione | https://agentnova.pl działa; testy 1–8 na koncie zalogowanym (`02_testy.md`), zrzuty w `oddanie/zrzuty/` | przećwiczyć demo przed prezentacją | 13–15 |
+| 2. Narzędzia + pamięć + RAG (15) | spełnione, z zastrzeżeniem | test 3 i 6: karty „baza wiedzy ×2 + zacheta → policzCene”, zapis profilu do pamięci; kod: `app/api/agent/route.ts` | persona z pamięci nie jest widoczna w szkicu dla klienta; pamięć widać tylko jako zapis profilu | 12–14 |
+| 3. Logowanie, izolacja, koszty (10) | spełnione | test 1 (dwa konta), test 2 (SQL jako B), test 8 (401 na endpointach), test 7 (limit zadania), 14 testów limitów | limitu godzinowego i dziennego nie wyczerpano na żywo; brak bucketu `avatars` w Storage | 8–9 |
+| 4. Repo bez sekretów i instrukcja (5) | spełnione, niesprawdzone od zera | 0 trafień wzorców kluczy w drzewie i historii; `README.md`, `.env.example`, `schema.sql` | uruchomienie na czystym projekcie Supabase nie było sprawdzone | 4–5 |
+| 5. Prezentacja (5) | gotowa, nieprzećwiczona | `prezentacja.pptx` (9 slajdów, 16:9, notatki), `05_scenariusz.md` | podgląd robiłem w Quick Look (Calibri i Cambria zastąpione), więc trzeba otworzyć plik w PowerPoint lub Keynote i sprawdzić; przećwiczyć na czas | 4 |
+| 6. Karta feedbacku (5) | **szablon, bez wypełnienia** | `03_karta_feedbacku.md` | brak partnera: wymaga wypełnienia przez drugą osobę ([DO UZUPEŁNIENIA]) | 0–1 |
+| 7. Poprawka z ponownym testem i wdrożeniem (5) | spełnione, własna | `04_opis_poprawki.md`, commit `5e1251e`, test 6 | nie pochodzi z feedbacku partnera; opisana uczciwie | 3–5 |
+| **Razem (60)** | | | | **ok. 44–51** |
+
+## Co jeszcze blokuje oddanie lub obniża wynik
+
+1. **Karta feedbacku (do 5 pkt):** potrzebna choćby jedna osoba, która w 15 minut przejdzie 3 zadania z karty i ją wypełni; Ty wypełniasz część 2 dla jej projektu. Bez tego kryterium 6 zostaje puste.
+2. **Nieoddane pliki:** `oddanie/` (testy, karta, opis poprawki, scenariusz, prezentacja, zrzuty) są tylko lokalnie. Do oddania link do repozytorium (po pushu) i pliki.
+3. **Sprawdzenie pliku `.pptx` w PowerPoint lub Keynote** (nie miałem tych programów do podglądu).
+4. **Do potwierdzenia przez Ciebie:** wartość `DAILY_TOKEN_LIMIT` na Vercelu; czy dokument o rowerach został usunięty z bazy wiedzy; czy notatkę „4711” wysłałeś raz.
+5. **Znane, nienaprawione:** persona w szkicu; ewentualna podwójna notatka; brak bucketu `avatars`; baza wiedzy w Supabase różni się od `docs/baza-wiedzy/`.
+6. **Nie dodawałem już nowych funkcji.** Zostały tylko poprawki i dokumenty.
