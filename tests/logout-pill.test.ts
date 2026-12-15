@@ -9,7 +9,7 @@ test("wylogowanie: znacznik w sessionStorage ustawia akcja, a ekran logowania po
   assert.equal(ACCESS_GLYPHS.loggedout, "○");
   assert.equal(LOGOUT_FLAG, "nexus:logged-out");
   const actions = read("app/actions.ts");
-  assert.match(actions, /try \{\s*sessionStorage\.setItem\(LOGOUT_FLAG, "1"\);\s*\} catch \{\}\s*try \{\s*await createClient\(\)\.auth\.signOut\(\);\s*\} finally \{\s*goToLogin\(\);\s*\}/);
+  assert.match(actions, /try \{\s*sessionStorage\.setItem\(LOGOUT_FLAG, "1"\);\s*\} catch \{\}\s*(?:\/\/.*\n\s*)*const \{ createClient, goToLogin \} = await import\("\.\.\/lib\/auth\/client"\);\s*try \{\s*await createClient\(\)\.auth\.signOut\(\);\s*\} finally \{\s*goToLogin\(\);\s*\}/, "flaga, signOut i zawsze goToLogin (biblioteka Supabase ładowana dopiero przy wylogowaniu)");
   const login = read("app/login/login-form.tsx");
   assert.match(login, /sessionStorage\.getItem\(LOGOUT_FLAG\)[\s\S]*?sessionStorage\.removeItem\(LOGOUT_FLAG\);\s*setAccess\("loggedout"\);/);
   assert.match(login, /setAccess\(\(current\) => \(current === "loggedout" \? "idle" : current\)\);/);

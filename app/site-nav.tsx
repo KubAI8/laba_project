@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createClient } from "../lib/auth/client";
 import { PROFILE_UPDATED_EVENT, accountDisplay, type AccountDisplay } from "../lib/auth/display";
 import ThemeToggle from "./theme-toggle";
 import MotionToggle from "./motion-toggle";
@@ -114,6 +113,8 @@ function useSignedInAccount() {
     let cancelled = false;
     const load = async () => {
       try {
+        // Dok jest na każdej stronie, więc biblioteka Supabase ładuje się dopiero tu (po wyrenderowaniu), a nie razem ze stroną.
+        const { createClient } = await import("../lib/auth/client");
         const supabase = createClient();
         const [{ data }, profile] = await Promise.all([
           supabase.auth.getSession(),

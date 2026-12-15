@@ -1,4 +1,3 @@
-import { createClient, goToLogin } from "../lib/auth/client";
 import { LOGOUT_FLAG } from "../lib/access-status";
 import { PALETTE_EVENT } from "../lib/palette";
 
@@ -16,6 +15,8 @@ export async function logout(): Promise<void> {
   try {
     sessionStorage.setItem(LOGOUT_FLAG, "1");
   } catch {}
+  // Biblioteka Supabase (ok. 100 KB) ładuje się dopiero tu, przy wylogowaniu, a nie razem ze stroną (Lighthouse: „Reduce unused JavaScript”).
+  const { createClient, goToLogin } = await import("../lib/auth/client");
   try {
     await createClient().auth.signOut();
   } finally {
