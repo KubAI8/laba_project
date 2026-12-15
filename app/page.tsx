@@ -9,7 +9,7 @@ import { loadProfile } from "../lib/profile";
 import { answersFrom, onboardingFor } from "../lib/onboarding";
 import { countDocuments as countStoredDocuments } from "../lib/knowledge";
 import { bootLines, profileState } from "../lib/boot";
-import Chat from "./chat";
+import Chat from "./chat-lazy";
 import Landing from "./landing/landing";
 import { META } from "../lib/landing";
 
