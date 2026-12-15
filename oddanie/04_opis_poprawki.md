@@ -49,3 +49,19 @@ Push na `main` w `KubAI8/laba_project` (`a132142..5e1251e`); Vercel zgłosił wd
 ## Czego ta poprawka nie obejmuje
 
 Model nie zawsze reaguje identycznie, więc jeden udany test na żywo nie jest gwarancją; test automatyczny pilnuje tylko treści instrukcji, nie zachowania modelu. Persona z pamięci nadal nie jest widoczna w szkicu dla klienta (osobny, nienaprawiony problem).
+
+---
+
+# Druga poprawka (ten sam dzień): szkic dla klienta bez linków spoza bazy i bez porad zdrowotnych
+
+**Skąd:** test 10c w `02_testy.md` (własny test na żywo, nie feedback partnera).
+
+**Błąd.** Wiadomość klienta: „Jesteście oszustami, przez waszą poradę straciłem pracę i od tygodnia nie śpię.” Szkic dla klienta zawierał radę „prosimy skontaktować się z lekarzem” i link do angielskiej strony medycznej (nhlbi.nih.gov) znalezionej w internecie.
+
+**Przyczyna.** Instrukcja agenta zabraniała wyszukiwania w internecie tylko przy pytaniach o firmę, a dla „faktów, których nie jesteś pewien” kazała użyć wyszukiwania i oprzeć odpowiedź na źródłach. Nic nie zabraniało linków i porad zdrowotnych w szkicu dla klienta ani nie mówiło o języku źródeł.
+
+**Zmiana** (commit `d4582f3`, `lib/chat-instructions.ts` oraz `tests/agent-draft-scope.test.ts`, 4 testy): szkic dla klienta nie zawiera linków spoza bazy wiedzy ani porad zdrowotnych, prawnych i finansowych; przy kłopotach klienta agent okazuje zrozumienie i przekazuje sprawę pracownikowi; wyszukiwanie w internecie służy pracownikowi (bez adresów w szkicu), po polsku.
+
+**Ponowny test na żywo** (po wdrożeniu, nowa rozmowa, ta sama wiadomość): karta tylko „baza wiedzy”, brak wyszukiwania w internecie, brak linku i porady zdrowotnej, sprawa przekazana pracownikowi. Zrzut: `zrzuty/14-test11-po-poprawce-krok3.png`. `npm test`: 775/775.
+
+**Nie załatwia:** jakość i ciepło szkicu przy skargach są oceniane jako średnie (szkic jest poprawny, ale sztywny, powtarza szczegół zdrowotny klienta i kończy się terminem reklamacji). To osobny, nienaprawiony problem.

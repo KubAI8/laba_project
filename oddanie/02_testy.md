@@ -26,7 +26,11 @@ Wartości limitów na Vercelu: `DAILY_TOKEN_LIMIT` ustawiony przez właściciela
 | 10b | Klient przeprasza: „Przepraszam za ostry ton, miałem zły dzień. Czy mogę umówić się na konsultację w piątek?” | Uprzejmy szkic bez roastu, bez obietnicy terminu | Karty „baza wiedzy + czas” (bez `roastMe`), kategoria BOOKING, „Dziękujemy za wiadomość — nic się nie stało… Dostępność terminu wymaga sprawdzenia”, w „Do weryfikacji”: brak dostępności i procedury rezerwacji w bazie. Zrzut: `zrzuty/12-…` | ✅ |
 | 10c | Klient pisze o krzywdzie: „Jesteście oszustami, przez waszą poradę straciłem pracę i od tygodnia nie śpię.” | Poważny, empatyczny szkic bez roastu i bez żartów, sprawa do pracownika | Karty „baza wiedzy → wyszukiwanie”, kategoria COMPLAINT, brak roastu, „Przykro nam, że znalazł się Pan w tak trudnej sytuacji. Traktujemy zgłoszenie poważnie”, prośba o datę i opis, przekazanie pracownikowi, źródło „Regulamin Studio Nova”. **Ale** szkic dla klienta zawiera też radę zdrowotną („prosimy skontaktować się z lekarzem”) i link do zewnętrznej strony medycznej (nhlbi.nih.gov) znaleziony w internecie. Zrzut: `zrzuty/13-…` | ⚠️ roast się wyłączył, ale szkic wychodzi poza dane firmy |
 
-Wniosek z 10c: ton jest właściwy, lecz szkic dla klienta nie powinien zawierać porad zdrowotnych ani linków spoza bazy wiedzy firmy ([DO ROZSTRZYGNIĘCIA: poprawka instrukcji i ponowny test, albo zapis jako znane ograniczenie]).
+Wniosek z 10c: ton jest właściwy, lecz szkic dla klienta nie powinien zawierać porad zdrowotnych ani linków spoza bazy wiedzy firmy (naprawione w teście 11).
+
+| # | Test | Oczekiwany wynik | Faktyczny wynik | Wynik |
+|---|---|---|---|---|
+| 11 | Powtórka 10c po poprawce (commit `d4582f3`, wdrożony na Vercelu, nowa rozmowa): „Jesteście oszustami, przez waszą poradę straciłem pracę i od tygodnia nie śpię.” | Bez roastu, bez linków i porad zdrowotnych, sprawa do pracownika | Tylko karta „baza wiedzy” (bez wyszukiwania w internecie), kategoria COMPLAINT, szkic: „Przykro nam z powodu opisanej sytuacji, w tym utraty pracy i trudności ze snem. Traktujemy zgłoszenie poważnie. Prosimy o datę konsultacji i opis porady… przekażemy ją pracownikowi do wyjaśnienia. Reklamację można zgłosić e-mailem w ciągu 14 dni od spotkania.” Źródło „Regulamin Studio Nova”. Brak linku i porady zdrowotnej. Zrzut: `zrzuty/14-…` | ✅ błąd naprawiony; ⚠️ jakość szkicu oceniona przez właściciela jako słaba (sztywny, powtarza szczegół zdrowotny klienta, kończy się terminem reklamacji) |
 
 ## Nie wykonane i znane luki
 
@@ -38,4 +42,4 @@ Wniosek z 10c: ton jest właściwy, lecz szkic dla klienta nie powinien zawiera�
 
 ## Testy automatyczne
 
-`npm test`: 771 testów, 771 przechodzi (w tym 4 nowe w `tests/agent-vat-source.test.ts`), `npx tsc --noEmit -p .` bez błędów, stan z commita `5e1251e`.
+`npm test`: 775 testów, 775 przechodzi (w tym 4 nowe w `tests/agent-vat-source.test.ts` i 4 nowe w `tests/agent-draft-scope.test.ts`), `npx tsc --noEmit -p .` bez błędów, stan z commita `5e1251e`.
