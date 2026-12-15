@@ -53,7 +53,7 @@ cp .env.example .env.local
 ### Baza danych (Supabase)
 
 1. Utwórz projekt w Supabase.
-2. W **SQL Editor** włącz rozszerzenie `vector` i wykonaj schemat bazy. [DO UZUPEŁNIENIA: plik `schema.sql` z pełnym schematem (10 tabel, funkcja `match_chunks`, polityki RLS, magazyn `avatars`) powstanie po eksporcie z Supabase. Do tego czasu w repozytorium jest tylko część: `baza.sql` (briefingi, notatki, licznik użycia, dziennik zdarzeń i funkcje panelu), a definicję `match_chunks` opisuje `docs/zadanie-domowe-6.md`.]
+2. W **SQL Editor** wklej i uruchom [schema.sql](schema.sql): 10 tabel, rozszerzenie `vector`, funkcja `match_chunks`, RLS i polityki. Plik pochodzi z eksportu działającej bazy. Starszy `baza.sql` to jego część. Zdjęcia profilowe wymagają jeszcze bucketu `avatars` w Storage (opis na końcu `schema.sql`).
 3. W **Authentication → Providers** włącz logowanie e-mailem; opcjonalnie Google (Client ID i Secret wpisujesz w panelu Supabase, nie w kodzie).
 4. W **Authentication → URL Configuration** dodaj adresy przekierowań: `http://localhost:3000/auth/callback` oraz `https://agentnova.pl/auth/callback`.
 
@@ -84,7 +84,7 @@ npm run dev
 Aplikacja działa pod http://localhost:3000. Pierwsze uruchomienie:
 
 1. Zarejestruj konto na `/login`. Jeśli jego adres jest w `ADMIN_EMAILS`, zobaczysz panel `/admin`.
-2. Wczytaj bazę wiedzy: dokumenty z [docs/baza-wiedzy](docs/baza-wiedzy) (cennik, regulamin, promocje, FAQ) importuje administrator (strona `/upload` albo `POST /api/knowledge/ingest`). Import tworzy fragmenty i embeddingi.
+2. Wczytaj bazę wiedzy: dokumenty z [docs/baza-wiedzy](docs/baza-wiedzy) (cennik, regulamin, promocje, FAQ) importuje administrator (strona `/upload` albo `POST /api/knowledge/ingest`). Import tworzy fragmenty i embeddingi. Uwaga: pliki w `docs/baza-wiedzy/` to zestaw demonstracyjny do odtworzenia projektu; w działającej aplikacji baza zawiera inne dokumenty („Cennik Studio Nova”, „Regulamin Studio Nova”, „FAQ Studio Nova”, „Promocje i zachęty”) wgrane przez `/upload`. Nie uruchamiaj importu na tej bazie, bo dołoży drugi zestaw dokumentów.
 3. Wyślij w czacie: „Ile kosztuje 6 konsultacji?”.
 
 ### Testy
