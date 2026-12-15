@@ -21,6 +21,7 @@
   --ion: #5ef2ff;
   --plasma: #b86bff;
   --solar: #ffd36b;
+  --title-end: var(--solar);
   --mono: var(--font-nexus-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: var(--font-nexus), system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Wypełnione przyciski, zakładki i dymek użytkownika w palecie NEXUS (biały tekst: kontrast 5,5–6,8 na każdym kolorze). */
@@ -60,6 +61,7 @@
   --ion: #2f4bff;
   --plasma: #d4009b;
   --solar: #ff7a00;
+  --title-end: #7a1fe0;
   --grid-line: rgba(47, 75, 255, 0.1);
   --aura-a: rgba(0, 170, 255, 0.26);
   --aura-b: rgba(212, 0, 155, 0.2);
@@ -72,6 +74,7 @@
     --ion: #2f4bff;
     --plasma: #d4009b;
     --solar: #ff7a00;
+    --title-end: #7a1fe0;
     --grid-line: rgba(47, 75, 255, 0.1);
     --aura-a: rgba(0, 170, 255, 0.26);
     --aura-b: rgba(212, 0, 155, 0.2);
@@ -110,7 +113,7 @@ html::before {
   font-weight: 800;
   letter-spacing: 0.26em;
   text-transform: uppercase;
-  background-image: linear-gradient(90deg, var(--ion), var(--plasma), var(--solar), var(--ion));
+  background-image: linear-gradient(90deg, var(--ion), var(--plasma), var(--title-end), var(--ion));
 }
 .header .title::before {
   content: "◉";

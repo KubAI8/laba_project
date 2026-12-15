@@ -155,3 +155,13 @@ test("podgląd linku: pokazuje adres strony ze zmiennej NEXT_PUBLIC_SITE_URL", a
   assert.match(og, /siteLabel\(process\.env\.NEXT_PUBLIC_SITE_URL\)/);
   assert.match(og, /color: BRAND\.solar/);
 });
+
+test("tytuł AGENT: w jasnym motywie gradient bez pomarańczu (≥ 3:1 dla dużego tekstu), w ciemnym dalej --solar", async () => {
+  const nexus = await readFile("app/nexus.css", "utf8");
+  assert.match(nexus, /\.title \{[^}]*linear-gradient\(90deg, var\(--ion\), var\(--plasma\), var\(--title-end\), var\(--ion\)\)/);
+  assert.match(nexus, /:root \{[\s\S]*?--title-end: var\(--solar\);/, "ciemny: koniec gradientu = --solar");
+  const light = [...nexus.matchAll(/--title-end: (#[0-9a-f]{6});/gi)].map((m) => m[1]);
+  assert.equal(light.length, 2, "jasny motyw: wartość w obu blokach (przełącznik i tryb systemu)");
+  for (const color of light) assert.ok(contrast(color, BRAND.lightBg) >= 3, `${color} na jasnym tle`);
+  assert.ok(contrast("#d4009b", BRAND.lightBg) >= 3 && contrast("#2f4bff", BRAND.lightBg) >= 3, "pozostałe kolory gradientu też ≥ 3:1");
+});
