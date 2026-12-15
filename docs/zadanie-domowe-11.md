@@ -61,6 +61,23 @@ manifest          /manifest.webmanifest  (standalone, ikony 192 i 512, kolory #0
 theme-color       #e6dff6 (jasny tryb systemu) i #04050c (ciemny)
 ```
 
+### Lighthouse na `https://agentnova.pl/` (15.12.2026, Mobile, 5 kategorii)
+
+| Kategoria | Wynik |
+|---|---|
+| Performance | 98 (pierwszy raport: 93) |
+| Accessibility | 100 |
+| Best Practices | 100 |
+| SEO | 100 (pierwszy raport: 91) |
+| Agentic browsing | 98 (pierwszy raport: 50) |
+
+Metryki: FCP 1,0 s, LCP 2,3 s, TBT 80 ms, CLS 0, Speed Index 1,7 s.
+
+- Dodałem `robots.txt`, `sitemap.xml`, `llms.txt` i `/.well-known/ard.json` (SEO 91 → 100, Agentic 50 → 98).
+- Czat (biblioteki `ai` i `zod`, ok. 350 KB) ładuje się dopiero po zalogowaniu, a biblioteka Supabase dopiero przy użyciu, więc strona powitalna jest lżejsza (Performance 93 → 98).
+- Zostało `ard-schema` (ważność Low): „text/html nie jest standardowym typem odkrywania”. Żaden standardowy typ nie pasuje do zwykłej strony WWW, a fałszywej karty agenta nie dodawałem.
+- LCP 2,3 s wynika z animacji wejścia nagłówka hero; wygląd zostawiłem bez zmian.
+
 ## Co wyszło i co poprawiłem
 
 - **Przegląd na różnych szerokościach (320–1280 px).** Przy 768 px pasek menu z przyciskiem „Panel” i nazwą konta wychodził poza ekran (857 px zamiast 768 px). Poprawione: przyciski zawijają się do drugiego wiersza.
@@ -80,13 +97,14 @@ theme-color       #e6dff6 (jasny tryb systemu) i #04050c (ciemny)
 
 ## Testy automatyczne
 
-**763 testy przechodzą, 0 błędów** (92 pliki w `tests/`, uruchamiane `node --test`). Najważniejsze dla tego zadania:
+**767 testów przechodzi, 0 błędów** (93 pliki w `tests/`, uruchamiane `node --test`). Najważniejsze dla tego zadania:
 
 - `tests/landing.test.ts`, `tests/login-landing.test.ts` — strona powitalna i przycisk CTA,
 - `tests/reel.test.ts` — rolka i jej przycisk,
 - `tests/admin-panel.test.ts` — dashboard, tabela użytkowników, blokada kont, ochrona stron `/admin`,
 - `tests/brand.test.ts` — ikony, obraz podglądu, manifest, `theme-color`, kontrast WCAG w obu motywach (etykieta „Do weryfikacji”, tytuł), brak pomarańczu jako koloru tekstu,
-- `tests/theme-contrast.test.ts`, `tests/motion.test.ts` — motywy i przełącznik ruchu.
+- `tests/theme-contrast.test.ts`, `tests/motion.test.ts` — motywy i przełącznik ruchu,
+- `tests/discovery.test.ts` — `robots.txt`, `sitemap.xml`, `llms.txt`, `ard.json`.
 
 ## Krótki opis zmian (do oddania)
 
