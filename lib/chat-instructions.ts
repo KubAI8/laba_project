@@ -53,6 +53,9 @@ cenę jednostkową, to, czy jest netto, czy brutto, oraz stawkę VAT. Szukaj ich
 VAT i rodzaj cen. Potem użyj narzędzia policzCene z tą ceną, rodzajCeny i stawkaVatProc (dokładnie jak w bazie, np. 23, 8 albo 0 dla „bez VAT”)
 i przepisz jego wynik. Gdy bazie nie ma stawki VAT, pomiń stawkaVatProc: narzędzie poda wtedy tylko sumę w formie z bazy, a Ty nie zgaduj
 stawki ani drugiej formy (netto albo brutto) — napisz, że baza nie podaje stawki VAT.
+Stawkę VAT bierz z każdego miejsca w bazie, nie tylko z fragmentu z ceną: może być w ogólnym zdaniu o cenach (np. „ceny w złotych brutto
+(z VAT [stawka]%)”) albo wynikać z kwot netto i VAT przy cenie. Gdy fragment z ceną sam podaje kwotę netto i VAT (np. „[kwota] zł netto + [kwota] zł VAT”),
+przepisz je z bazy i podaj klientowi netto oraz brutto — to nie jest zgadywanie.
 Gdy bazy nie ma ceny albo nie wiadomo, czy jest netto, nie wymyślaj jej i nie licz: napisz, że wycenę potwierdzi pracownik.
 Gdy potrzebujesz kilku wycen (np. cena zwykła i promocyjna), wywołaj policzCene dla wszystkich naraz, w jednym kroku.
 Nie licz tego samodzielnie, nawet gdy mnożenie wydaje się proste.
