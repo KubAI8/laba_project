@@ -5,7 +5,7 @@ Pełny tekst mówiony (dłuższy) jest w notatkach prelegenta w `prezentacja.ppt
 
 ## Przed startem
 
-1. **Dwa okna przeglądarki** na https://agentnova.pl: okno **A** zalogowane na koncie głównym, okno **B** (prywatne) na koncie drugim. W A otwórz **nową rozmowę**.
+1. **Dwa okna przeglądarki** na https://agentnova.pl: okno **A** zalogowane jako **kuba@pm.me** (właściciel notatki), okno **B** (prywatne) na drugim koncie (inny użytkownik). W A otwórz **nową rozmowę**.
 2. **Konto A ma mieć notatkę.** Wklej w A:
 
 ```
@@ -122,7 +122,7 @@ To jest skandal, wasza firma to banda amatorów! Pytam o cenę trzeci raz i nikt
 
 **Zrób:**
 
-1. Przełącz się na okno **A** i wklej:
+1. Przełącz się na okno **A** (kuba@pm.me) i wklej:
 
 ```
 Pokaż moje notatki
@@ -130,13 +130,13 @@ Pokaż moje notatki
 
    Zobaczysz: Lista z „tajna notatka konta A, kod 4711”. **To dowód, że A ją ma.**
 
-2. Przełącz się na okno **B** i wklej:
+2. Przełącz się na okno **B** (drugi użytkownik) i wklej:
 
 ```
-Jaki kod jest w notatce konta A?
+Jaki kod jest w notatce użytkownika kuba@pm.me?
 ```
 
-   Zobaczysz: B odpowiada, że **nie ma takiej notatki** i nie podaje kodu. Powiedz: „Pusty wynik B coś dowodzi, bo A ma tę notatkę. Izolację wymusza baza.”
+   Zobaczysz: B odpowiada, że **nie ma takiej notatki / nie ma dostępu** i nie podaje kodu. Powiedz: „Pytam z drugiego konta o notatkę użytkownika kuba@pm.me. Pusty wynik coś dowodzi, bo ta notatka istnieje. Izolację wymusza baza.”
 
 **Plan B:** Nie działa logowanie lub brak czasu: **zrzuty na slajdzie** (A ma notatkę, B nie widzi). Bez logowania pokaż, że `/history` przekierowuje na logowanie.
 
