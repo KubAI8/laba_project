@@ -5,7 +5,7 @@ Limit czasu: ok. 10 minut. Tempo: 120 słów na minutę.
 
 ## Czas
 
-Tekst mówiony: 840 słów, czyli ok. 7.0 minuty. Zostaje ok. 3.0 minuty na **demo na żywo** (slajd 3) i ewentualne pytania. Jeśli demo się wydłuży, skróć slajdy 4 i 6 do dwóch zdań.
+Tekst mówiony: 827 słów, czyli ok. 6.9 minuty. Zostaje ok. 3.1 minuty na **demo na żywo** (slajd 3) i ewentualne pytania. Jeśli demo się wydłuży, skróć slajdy 4 i 6 do dwóch zdań.
 
 | Slajd | Temat | Słowa | Czas | Narastająco |
 |---|---|---|---|---|
@@ -15,9 +15,9 @@ Tekst mówiony: 840 słów, czyli ok. 7.0 minuty. Zostaje ok. 3.0 minuty na **de
 | 4 | Narzędzia, pamięć i RAG razem | 98 | 49 s | 2:03–2:52 |
 | 5 | Logowanie, izolacja, koszty | 115 | 58 s | 2:52–3:50 |
 | 6 | Kluczowe decyzje | 83 | 42 s | 3:50–4:32 |
-| 7 | Testy i wyniki | 102 | 51 s | 4:32–5:23 |
-| 8 | Feedback i poprawka | 108 | 54 s | 5:23–6:17 |
-| 9 | Ograniczenia, wnioski, linki | 89 | 45 s | 6:17–7:02 |
+| 7 | Testy i wyniki | 89 | 45 s | 4:32–5:17 |
+| 8 | Feedback i poprawka | 108 | 54 s | 5:17–6:11 |
+| 9 | Ograniczenia, wnioski, linki | 89 | 45 s | 6:11–6:56 |
 
 ## Tekst mówiony
 
@@ -45,9 +45,9 @@ Logowanie, izolacja danych i koszty. Logowanie to Supabase: każdy endpoint zacz
 
 Kluczowe decyzje. Po pierwsze, kwoty liczy narzędzie, a nie model, bo modele mylą się przy VAT i zaokrągleniach. Odrzuciłem liczenie w odpowiedzi. Po drugie, baza wiedzy jest wspólna dla firmy, a zapisywać do niej mogą tylko administratorzy. Odrzuciłem osobną bazę dla każdego użytkownika, bo misja dotyczy dokumentów firmy, a nie prywatnych plików. Po trzecie, limity liczę na osobę i na zadanie, a nie jako budżet w dolarach. To prostsze i wystarczy do pokazania działania, ale to też moje ograniczenie, o którym zaraz powiem.
 
-### Slajd 7. Testy i wyniki (102 słów, ok. 51 s)
+### Slajd 7. Testy i wyniki (89 słów, ok. 45 s)
 
-Testy i wyniki. Mam siedemset siedemdziesiąt jeden testów automatycznych i wszystkie przechodzą. Na żywo sprawdziłem pełną misję z narzędziem, pamięcią i bazą wiedzy, pytanie z odpowiedzią i bez niej, dwa konta, limit zadania i wejście bez logowania. Bez logowania sprawdzone endpointy odpowiadają kodem 401, a strony prywatne przekierowują na logowanie. Limit zadania zadziałał: agent zatrzymał się po szesnastu wywołaniach i napisał, czego nie sprawdził. Dwa wyniki nie są idealne: w szkicu nie widać persony zapisanej w pamięci, a jedna notatka pojawiła się dwa razy; nie wiem jeszcze, czy to błąd. Limitu godzinowego ani dziennego nie wyczerpywałem na żywo, pilnują go testy automatyczne.
+Testy i wyniki. Mam siedemset siedemdziesiąt jeden testów automatycznych i wszystkie przechodzą. Na żywo sprawdziłem pełną misję z narzędziem, pamięcią i bazą wiedzy, pytanie z odpowiedzią i bez niej, dwa konta, limit zadania i wejście bez logowania. Bez logowania sprawdzone endpointy odpowiadają kodem 401, a strony prywatne przekierowują na logowanie. Limit zadania zadziałał: agent zatrzymał się po szesnastu wywołaniach i napisał, czego nie sprawdził. Jeden wynik nie jest idealny: w szkicu nie widać persony zapisanej w pamięci. Limitu godzinowego ani dziennego nie wyczerpywałem na żywo, pilnują go testy automatyczne.
 
 ### Slajd 8. Feedback i poprawka (108 słów, ok. 54 s)
 

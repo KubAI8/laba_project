@@ -111,6 +111,6 @@ Zmiany od audytu: README i `.env.example`, `schema.sql` z eksportu bazy, testy n
 1. **Karta feedbacku (do 5 pkt):** potrzebna choćby jedna osoba, która w 15 minut przejdzie 3 zadania z karty i ją wypełni; Ty wypełniasz część 2 dla jej projektu. Bez tego kryterium 6 zostaje puste.
 2. **Nieoddane pliki:** `oddanie/` (testy, karta, opis poprawki, scenariusz, prezentacja, zrzuty) są tylko lokalnie. Do oddania link do repozytorium (po pushu) i pliki.
 3. **Sprawdzenie pliku `.pptx` w PowerPoint lub Keynote** (nie miałem tych programów do podglądu).
-4. **Do potwierdzenia przez Ciebie:** wartość `DAILY_TOKEN_LIMIT` na Vercelu; czy dokument o rowerach został usunięty z bazy wiedzy; czy notatkę „4711” wysłałeś raz.
-5. **Znane, nienaprawione:** persona w szkicu; ewentualna podwójna notatka; brak bucketu `avatars`; baza wiedzy w Supabase różni się od `docs/baza-wiedzy/`.
+4. **Do potwierdzenia przez Ciebie:** wartość `DAILY_TOKEN_LIMIT` na Vercelu (dokument o rowerach usunięty wg Ciebie; podwójna notatka „4711” wyjaśniona: wysłana dwa razy, nie jest błędem).
+5. **Znane, nienaprawione:** persona w szkicu; brak bucketu `avatars`; baza wiedzy w Supabase różni się od `docs/baza-wiedzy/`.
 6. **Nie dodawałem już nowych funkcji.** Zostały tylko poprawki i dokumenty.

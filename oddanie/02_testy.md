@@ -21,10 +21,10 @@ Wartości limitów na Vercelu: `DAILY_TOKEN_LIMIT` ustawiony przez właściciela
 ## Nie wykonane i znane luki
 
 - **Test limitu na osobę na żywo:** [DO UZUPEŁNIENIA, opcjonalnie]. Aby go zobaczyć, ustaw na Vercelu `DAILY_TOKEN_LIMIT=1000`, wdróż ponownie, wyślij jedno pytanie na koncie testowym (powinien pojawić się komunikat „Dzienny limit 1000 tokenów się skończył…”), potem przywróć poprzednią wartość i wdróż ponownie.
-- **Podwójna notatka „4711” u konta A:** w teście 1 notatka pojawiła się dwa razy. [DO UZUPEŁNIENIA: właściciel ma potwierdzić, czy wysłał polecenie raz. Jeśli raz, to drobny błąd podwójnego zapisu, jeszcze nienaprawiony.]
+- **Podwójna notatka „4711” u konta A:** w teście 1 notatka pojawiła się dwa razy. Właściciel potwierdził, że wysłał to polecenie dwa razy, więc to nie jest błąd aplikacji (agent zapisał dokładnie to, o co go dwukrotnie poproszono).
 - **Persona z pamięci nie widoczna w szkicu odpowiedzi** (test 3): profil zapisał się, ale w szkicu dla klienta nie widać zblazowanego tonu. Nienaprawione; opisane w ograniczeniach.
 - **Bucket `avatars` w Storage:** w eksporcie bazy z 15.12.2026 nie było żadnego bucketu, więc zdjęcia profilowe mogą nie działać [DO SPRAWDZENIA w Supabase → Storage].
-- **Baza wiedzy w Supabase różni się od `docs/baza-wiedzy/`** (inne tytuły i treść); jest w niej dokument testowy o rowerach „Dwa Kółka” [DO POTWIERDZENIA: czy został usunięty].
+- **Baza wiedzy w Supabase różni się od `docs/baza-wiedzy/`** (inne tytuły i treść); był w niej dokument testowy o rowerach „Dwa Kółka”; według właściciela został usunięty 15.12.2026 [nie sprawdzałem tego ponownie w bazie].
 
 ## Testy automatyczne
 
