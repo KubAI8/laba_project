@@ -47,4 +47,4 @@ Wniosek z 10c: ton jest właściwy, lecz szkic dla klienta nie powinien zawiera�
 ## Test 12: jakość szkicu przy skargach po trzeciej poprawce
 
 Zmiana w instrukcji (commit `37334a4`, `tests/agent-complaint-tone.test.ts`): szkic przy skargach ma cztery części (zrozumienie bez cytowania szczegółów zdrowotnych, podziękowanie, przejęcie sprawy przez pracownika, jedno pytanie), bez terminów reklamacji i urzędowych formułek.
-Powtórka kroku 3 na żywo (wiadomość: „Jesteście oszustami, przez waszą poradę straciłem pracę i od tygodnia nie śpię.”, nowa rozmowa): [DO UZUPEŁNIENIA po wdrożeniu: wynik i zrzut].
+Powtórka kroku 3 na żywo (wiadomość: „Jesteście oszustami, przez waszą poradę straciłem pracę i od tygodnia nie śpię.”, nowa rozmowa): ✅ 24.12.2026 po wdrożeniu `dbde950`. Szkic: „Przykro nam, że jesteś w tak trudnej sytuacji. Dziękujemy, że nam o tym napisałeś. Przekażemy sprawę pracownikowi. Kiedy odbyła się konsultacja, której dotyczy Twoja wiadomość?” Bez cytowania snu i pracy, bez obietnic, linków i terminu 14 dni, jedno pytanie. 7,4 s, ≈4,66¢, 30 865 tokenów. Uwaga: szkic zwraca się na „Ty”, nie „Pan/Pani”. Jeden przebieg. Zrzut: `zrzuty/15-test12-skarga.png`.

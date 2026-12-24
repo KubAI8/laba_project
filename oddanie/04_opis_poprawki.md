@@ -72,4 +72,4 @@ Model nie zawsze reaguje identycznie, więc jeden udany test na żywo nie jest g
 
 **Skąd:** ocena właściciela po teście 11 (szkic poprawny, ale słaby: sztywny, powtarzał szczegół zdrowotny klienta, kończył się terminem reklamacji „w ciągu 14 dni”).
 **Zmiana** (commit `37334a4`, `lib/chat-instructions.ts`, `tests/agent-complaint-tone.test.ts`, 4 testy): sekcja „Skargi i trudne sytuacje klienta” opisuje szkic z czterech części (zrozumienie, podziękowanie, przejęcie sprawy przez pracownika, jedno pytanie) i zabrania obietnic, przyznania winy, terminów z regulaminu bez pytania klienta i urzędowych formułek.
-**Ponowny test na żywo:** [DO UZUPEŁNIENIA po wdrożeniu, patrz test 12 w `02_testy.md`]. Test automatyczny pilnuje tylko treści instrukcji. `npm test`: 779/779.
+**Ponowny test na żywo:** ✅ 24.12.2026 (test 12 w `02_testy.md`, `zrzuty/15-test12-skarga.png`), jeden przebieg. Test automatyczny pilnuje tylko treści instrukcji. `npm test`: 779/779.
